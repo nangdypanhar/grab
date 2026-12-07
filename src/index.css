@@ -33,3 +33,42 @@ select {
 table {
   border-collapse: collapse;
 }
+
+@keyframes highlightNew {
+  0% { background-color: rgba(0, 177, 79, 0.15); }
+  100% { background-color: transparent; }
+}
+
+.highlight-new {
+  animation: highlightNew 2s ease-out;
+}
+
+/* Smooth collapsible sections */
+.collapsible {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 350ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.collapsible.open {
+  grid-template-rows: 1fr;
+}
+.collapsible > .collapsible-inner {
+  overflow: hidden;
+}
+.collapsible > .collapsible-inner > * {
+  opacity: 0;
+  transition: opacity 250ms ease 0ms;
+}
+.collapsible.open > .collapsible-inner > * {
+  opacity: 1;
+  transition: opacity 250ms ease 100ms;
+}
+
+/* Fade-in for action screens */
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.fade-slide-up {
+  animation: fadeSlideUp 350ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}

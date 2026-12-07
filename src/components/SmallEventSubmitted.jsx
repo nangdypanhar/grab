@@ -9,7 +9,7 @@ export default function SmallEventSubmitted({ formData, onNavigate }) {
         </div>
         <h1 className="text-xl font-bold text-gray-900 mb-1">Request Submitted</h1>
         <p className="text-sm text-gray-500">
-          Your promotional code request has been received and will be reviewed by the Grab team.
+          Your promotional code request has been submitted successfully.
         </p>
       </div>
 
@@ -24,8 +24,11 @@ export default function SmallEventSubmitted({ formData, onNavigate }) {
         </div>
       </div>
 
-      <div className="bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 mb-6 text-sm text-amber-800">
-        Your event will be reviewed by the Grab Partnership team. You'll receive a notification once a decision is made.
+      <div className="bg-green-50 border border-green-200 rounded-lg px-4 py-3 mb-6 flex items-center gap-3">
+        <div className="w-2 h-2 rounded-full bg-[#00B14F] animate-pulse shrink-0" />
+        <p className="text-sm text-green-800">
+          <span className="font-semibold">Submitted to Grab</span> — The Grab Partnership team will review your request. You'll be notified once they respond.
+        </p>
       </div>
 
       <div className="flex justify-center gap-3">
@@ -33,7 +36,7 @@ export default function SmallEventSubmitted({ formData, onNavigate }) {
           View Status
         </button>
         <button onClick={() => onNavigate('dashboard')} className="px-5 py-2.5 rounded-md text-sm font-semibold border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors">
-          Dashboard
+          My Submissions
         </button>
       </div>
     </div>

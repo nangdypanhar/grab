@@ -1,160 +1,521 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 
-const STATUS_STYLE = {
-  Pending: { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200' },
-  Approved: { bg: 'bg-green-50', text: 'text-green-700', border: 'border-green-200' },
-  Rejected: { bg: 'bg-red-50', text: 'text-red-700', border: 'border-red-200' },
-  'Under Review': { bg: 'bg-purple-50', text: 'text-purple-700', border: 'border-purple-200' },
-  Clarification: { bg: 'bg-blue-50', text: 'text-blue-700', border: 'border-blue-200' },
-};
+const LIFECYCLE_STEPS = [
+  { key: 'review', label: 'To Review', desc: 'New applications' },
+  { key: 'waiting', label: 'Waiting on Reply', desc: 'Sent back to organizer' },
+  { key: 'decision', label: 'Offer Sent', desc: 'Pending organizer response' },
+  { key: 'closed', label: 'Completed', desc: 'Accepted or declined' },
+];
 
 const POTENTIAL_COLOR = { High: '#10b981', Medium: '#f59e0b', Low: '#ef4444' };
 
+function formatDate(d) {
+  if (!d) return '—';
+  const date = new Date(d + 'T00:00:00');
+  if (isNaN(date)) return d;
+  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}
+
+function getScoreGrade(score) {
+  if (score >= 80) return { label: 'Excellent', color: '#10b981', bg: 'bg-emerald-50 border-emerald-200' };
+  if (score >= 60) return { label: 'Good', color: '#f59e0b', bg: 'bg-amber-50 border-amber-200' };
+  if (score >= 40) return { label: 'Fair', color: '#f97316', bg: 'bg-orange-50 border-orange-200' };
+  return { label: 'Low', color: '#ef4444', bg: 'bg-red-50 border-red-200' };
+}
+
 export default function Dashboard({ submissions, onNavigate, isAdmin, onSelectEvent }) {
-  const [filter, setFilter] = useState('all');
+  const [activeStep, setActiveStep] = useState('review');
+  const [search, setSearch] = useState('');
+  const [sizeFilter, setSizeFilter] = useState('all');
+  const [previewId, setPreviewId] = useState(null);
 
-  const filtered = filter === 'all'
-    ? submissions
-    : submissions.filter(s => s.type.toLowerCase() === filter);
+  const counts = useMemo(() => {
+    const c = { review: 0, waiting: 0, decision: 0, closed: 0 };
+    submissions.forEach(s => { if (c[s.lifecycle] !== undefined) c[s.lifecycle]++; });
+    return c;
+  }, [submissions]);
 
-  const counts = {
-    all: submissions.length,
-    small: submissions.filter(s => s.type === 'Small').length,
-    big: submissions.filter(s => s.type === 'Big').length,
-  };
+  const filtered = useMemo(() => {
+    let list = submissions.filter(s => s.lifecycle === activeStep);
+    if (search) {
+      const q = search.toLowerCase();
+      list = list.filter(s => s.title.toLowerCase().includes(q) || s.organizer.toLowerCase().includes(q));
+    }
+    if (sizeFilter !== 'all') list = list.filter(s => s.type.toLowerCase() === sizeFilter);
+    return [...list].sort((a, b) => b.aiScore - a.aiScore);
+  }, [submissions, activeStep, search, sizeFilter]);
+
+  const previewEvent = filtered.find(s => s.id === previewId) || null;
+
+  if (!isAdmin) {
+    return <OrganizerDashboard submissions={submissions} onNavigate={onNavigate} onSelectEvent={onSelectEvent} />;
+  }
+
+  return (
+    <div className="max-w-[1320px] mx-auto px-6 py-6">
+      {/* Header row */}
+      <div className="flex items-end justify-between mb-6">
+        <div>
+          <p className="text-xs font-semibold text-[#00B14F] uppercase tracking-widest mb-1">Partnerships</p>
+          <h1 className="text-2xl font-extrabold text-gray-900">Review Queue</h1>
+        </div>
+        <p className="text-sm text-gray-400">
+          {new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
+        </p>
+      </div>
+
+      {/* Pipeline stepper — horizontal connected steps */}
+      <div className="bg-white border border-gray-200 rounded-2xl p-1 mb-6 flex">
+        {LIFECYCLE_STEPS.map((step, i) => {
+          const active = activeStep === step.key;
+          const count = counts[step.key];
+          return (
+            <button
+              key={step.key}
+              onClick={() => { setActiveStep(step.key); setPreviewId(null); }}
+              className={`flex-1 relative flex flex-col items-center py-3 px-2 rounded-xl transition-all cursor-pointer border-none ${
+                active
+                  ? 'bg-[#00573F] text-white shadow-sm'
+                  : 'bg-transparent text-gray-500 hover:text-[#00573F] hover:bg-green-50'
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <span className={`text-sm font-bold ${active ? 'text-white' : 'text-gray-700'}`}>{step.label}</span>
+                <span className={`text-xs font-bold px-1.5 py-0.5 rounded-md ${
+                  active ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-400'
+                }`}>{count}</span>
+              </div>
+              <span className={`text-[10px] mt-0.5 ${active ? 'text-green-200' : 'text-gray-400'}`}>{step.desc}</span>
+              {i < LIFECYCLE_STEPS.length - 1 && (
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke={active ? 'rgba(255,255,255,0.3)' : '#d1d5db'} strokeWidth="2" strokeLinecap="round" className="absolute -right-1.5 top-1/2 -translate-y-1/2 z-10">
+                  <path d="M6 4l4 4-4 4" />
+                </svg>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Toolbar */}
+      <div className="flex items-center gap-3 mb-4">
+        <div className="relative flex-1 max-w-sm">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" className="absolute left-3 top-1/2 -translate-y-1/2">
+            <circle cx="11" cy="11" r="8" /><path d="M21 21l-4.35-4.35" />
+          </svg>
+          <input
+            type="text"
+            placeholder="Search by name or organizer..."
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            className="w-full pl-9 pr-3 py-2 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#00B14F]/20 focus:border-[#00B14F]"
+          />
+        </div>
+        <select
+          value={sizeFilter}
+          onChange={e => setSizeFilter(e.target.value)}
+          className="px-3 py-2 bg-white border border-gray-200 rounded-xl text-sm text-gray-600 focus:outline-none cursor-pointer"
+        >
+          <option value="all">All sizes</option>
+          <option value="small">Small events</option>
+          <option value="big">Big events</option>
+        </select>
+        <span className="text-xs text-gray-400 ml-auto">
+          Sorted by AI score (highest first)
+        </span>
+      </div>
+
+      {/* Main area */}
+      <div className="flex gap-5 items-start">
+        {/* Card list */}
+        <div className={`${previewEvent ? 'flex-1 min-w-0' : 'w-full'} transition-all space-y-3`}>
+          {filtered.length === 0 && (
+            <div className="bg-white border border-gray-200 rounded-2xl p-12 text-center">
+              <div className="w-12 h-12 rounded-full bg-gray-50 flex items-center justify-center mx-auto mb-3">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#d1d5db" strokeWidth="1.5"><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M9 9h6M9 13h4" /></svg>
+              </div>
+              <p className="text-sm text-gray-400">No applications in this stage</p>
+            </div>
+          )}
+          {filtered.map(s => {
+            const grade = getScoreGrade(s.aiScore);
+            const isSelected = previewId === s.id;
+            return (
+              <div
+                key={s.id}
+                onClick={() => setPreviewId(isSelected ? null : s.id)}
+                className={`bg-white border rounded-2xl p-4 cursor-pointer transition-all ${
+                  isSelected
+                    ? 'border-[#00B14F] shadow-md ring-1 ring-[#00B14F]/10'
+                    : 'border-gray-200 hover:border-gray-300 hover:shadow-sm'
+                } ${s.receivedAgo === 'Just now' ? 'highlight-new' : ''}`}
+              >
+                <div className="flex items-center gap-4">
+                  {/* AI score badge — left */}
+                  <div className="shrink-0 w-16 h-16 rounded-xl flex flex-col items-center justify-center border" style={{ borderColor: grade.color + '30', backgroundColor: grade.color + '08' }}>
+                    <span className="text-xl font-extrabold leading-none" style={{ color: grade.color }}>{s.aiScore}</span>
+                    <span className="text-[9px] font-semibold uppercase tracking-wide mt-0.5" style={{ color: grade.color }}>{grade.label}</span>
+                  </div>
+
+                  {/* Info — middle */}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-0.5">
+                      <h3 className="text-sm font-bold text-gray-900 truncate">{s.title}</h3>
+                      <span className={`shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${
+                        s.type === 'Big' ? 'bg-indigo-50 text-indigo-600' : 'bg-gray-100 text-gray-500'
+                      }`}>{s.type === 'Big' ? 'Large' : 'Small'}</span>
+                    </div>
+                    <div className="flex items-center gap-2 mt-0.5">
+                      <p className="text-xs text-gray-400 truncate">{s.organizer} · {s.refId}</p>
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#00573F] bg-[#00B14F]/10 px-1.5 py-0.5 rounded-md shrink-0">
+                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4-4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" /></svg>
+                        {s.attendees?.toLocaleString()} attendees
+                      </span>
+                    </div>
+                    {/* Criteria mini-bar */}
+                    <div className="flex gap-0.5 mt-2 h-1.5 rounded-full overflow-hidden bg-gray-100 max-w-[200px]">
+                      {s.criteria && Object.entries(s.criteria).map(([k, v], ci) => {
+                        const max = [30, 25, 25, 20][ci];
+                        return (
+                          <div key={k} className="h-full rounded-full" style={{
+                            width: `${(v / max) * 25}%`,
+                            backgroundColor: POTENTIAL_COLOR[s.potential],
+                            opacity: 0.5 + (ci * 0.15),
+                          }} />
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Meta — right */}
+                  <div className="shrink-0 flex items-center gap-5 text-xs text-gray-400">
+                    <div className="text-right">
+                      <p className="text-[10px] uppercase tracking-wide text-gray-400 mb-0.5">Event</p>
+                      <p className="text-sm font-semibold text-gray-700">{formatDate(s.date)}</p>
+                    </div>
+                    {s.reviewer && (
+                      <div className="w-7 h-7 rounded-full bg-[#00573F] text-white flex items-center justify-center text-[10px] font-bold" title={s.reviewer}>
+                        {s.reviewer.split(' ').map(w => w[0]).join('')}
+                      </div>
+                    )}
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#d1d5db" strokeWidth="1.5" strokeLinecap="round" className="shrink-0">
+                      <path d="M6 4l4 4-4 4" />
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+          {filtered.length > 0 && (
+            <p className="text-xs text-gray-400 text-center pt-1">
+              {filtered.length} application{filtered.length !== 1 ? 's' : ''}
+            </p>
+          )}
+        </div>
+
+        {/* Detail side panel */}
+        {previewEvent && (
+          <div className="w-[340px] shrink-0 sticky top-20">
+            <DetailPanel event={previewEvent} onOpen={onSelectEvent} />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function DetailPanel({ event, onOpen }) {
+  const criteria = event.criteria || {};
+  const CRITERIA_LIST = [
+    { key: 'audienceReach', label: 'Audience reach', max: 30, icon: '👥' },
+    { key: 'audienceFit', label: 'Audience fit', max: 25, icon: '🎯' },
+    { key: 'brandVisibility', label: 'Brand visibility', max: 25, icon: '📢' },
+    { key: 'partnershipPotential', label: 'Partnership potential', max: 20, icon: '🤝' },
+  ];
+
+  const grade = getScoreGrade(event.aiScore);
+
+  return (
+    <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
+      {/* Score hero */}
+      <div className="relative p-6 pb-5 bg-gradient-to-br from-[#00573F] to-[#008C4A] text-white">
+        <div className="flex items-start justify-between mb-4">
+          <div>
+            <h3 className="font-bold text-lg leading-tight">{event.title}</h3>
+            <p className="text-green-200 text-xs mt-1">{event.organizer}</p>
+          </div>
+          <span className={`shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-md ${
+            event.type === 'Big' ? 'bg-white/20 text-green-100' : 'bg-white/10 text-green-200'
+          }`}>{event.type === 'Big' ? 'Large' : 'Small'}</span>
+        </div>
+        {/* Big score */}
+        <div className="flex items-end gap-3">
+          <div>
+            <p className="text-[10px] uppercase tracking-widest text-green-200 mb-1">AI Score</p>
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-5xl font-extrabold leading-none">{event.aiScore}</span>
+              <span className="text-lg text-green-300 font-medium">/100</span>
+            </div>
+          </div>
+          <span className="text-xs font-semibold px-2 py-1 rounded-lg mb-1" style={{
+            backgroundColor: grade.color + '25',
+            color: grade.color,
+          }}>
+            {event.potential} potential
+          </span>
+        </div>
+        {/* Score bar */}
+        <div className="mt-4 h-2 bg-white/10 rounded-full overflow-hidden">
+          <div className="h-full rounded-full transition-all duration-700" style={{ width: `${event.aiScore}%`, backgroundColor: grade.color }} />
+        </div>
+      </div>
+
+      {/* Criteria breakdown */}
+      <div className="p-5 border-b border-gray-100">
+        <p className="text-xs font-semibold text-gray-900 uppercase tracking-wide mb-3">Score Breakdown</p>
+        <div className="space-y-3">
+          {CRITERIA_LIST.map(c => {
+            const val = criteria[c.key] || 0;
+            const pct = Math.round((val / c.max) * 100);
+            return (
+              <div key={c.key} className="flex items-center gap-3">
+                <span className="text-sm shrink-0 w-5 text-center">{c.icon}</span>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-xs text-gray-600">{c.label}</span>
+                    <span className="text-xs font-bold text-gray-800">{val}<span className="text-gray-400 font-normal">/{c.max}</span></span>
+                  </div>
+                  <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                    <div className="h-full rounded-full transition-all duration-500" style={{
+                      width: `${pct}%`,
+                      backgroundColor: pct >= 75 ? '#10b981' : pct >= 50 ? '#f59e0b' : '#ef4444',
+                    }} />
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Quick info */}
+      <div className="p-5 space-y-2.5 border-b border-gray-100">
+        <InfoRow label="Event date" value={formatDateLong(event.date)} />
+        <InfoRow label="Attendees" value={event.attendees?.toLocaleString()} />
+        {event.reviewer && <InfoRow label="Reviewer" value={event.reviewer} />}
+        <InfoRow label="Received" value={event.receivedAgo} />
+      </div>
+
+      {/* CTA */}
+      <div className="p-5">
+        <button
+          onClick={() => onOpen(event)}
+          className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold bg-[#00B14F] text-white hover:bg-[#009A44] transition-colors cursor-pointer border-none"
+        >
+          Open full review
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d="M3 8h10M9 4l4 4-4 4" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function InfoRow({ label, value }) {
+  return (
+    <div className="flex items-center justify-between">
+      <span className="text-xs text-gray-400">{label}</span>
+      <span className="text-xs font-semibold text-gray-700">{value}</span>
+    </div>
+  );
+}
+
+function formatDateLong(d) {
+  if (!d) return '—';
+  const date = new Date(d + 'T00:00:00');
+  if (isNaN(date)) return d;
+  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function formatSubmittedAt(d) {
+  if (!d) return '—';
+  const date = new Date(d);
+  if (isNaN(date)) return d;
+  const dd = String(date.getDate()).padStart(2, '0');
+  const mm = String(date.getMonth() + 1).padStart(2, '0');
+  const yyyy = date.getFullYear();
+  let h = date.getHours();
+  const min = String(date.getMinutes()).padStart(2, '0');
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  return `${dd}/${mm}/${yyyy} at ${String(h).padStart(2, '0')}:${min} ${ampm}`;
+}
+
+function OrganizerDashboard({ submissions, onNavigate, onSelectEvent }) {
+  const underReview = submissions.filter(s => s.lifecycle === 'review').length;
+  const actionNeeded = submissions.filter(s => s.lifecycle === 'waiting').length;
+  const offerReceived = submissions.filter(s => s.lifecycle === 'decision').length;
+  const accepted = submissions.filter(s => s.lifecycle === 'closed' && s.closedAs === 'success').length;
+  const declined = submissions.filter(s => s.lifecycle === 'closed' && s.closedAs === 'declined').length;
+
+  const nearest = [...submissions]
+    .filter(s => s.date && new Date(s.date + 'T00:00:00') >= new Date())
+    .sort((a, b) => new Date(a.date) - new Date(b.date))[0];
+
+  function statusLabel(s) {
+    if (s.lifecycle === 'review') return 'Under review';
+    if (s.lifecycle === 'waiting') return 'Action required';
+    if (s.lifecycle === 'decision') return 'Offer received';
+    if (s.closedAs === 'success') return 'Accepted';
+    return 'Declined';
+  }
+
+  function statusStyle(s) {
+    if (s.lifecycle === 'review') return 'bg-blue-50 text-blue-700';
+    if (s.lifecycle === 'waiting') return 'bg-amber-50 text-amber-700';
+    if (s.lifecycle === 'decision') return 'bg-purple-50 text-purple-700';
+    if (s.closedAs === 'success') return 'bg-emerald-50 text-emerald-700';
+    if (s.closedAs === 'declined') return 'bg-red-50 text-red-600';
+    return 'bg-gray-100 text-gray-600';
+  }
 
   return (
     <div className="max-w-5xl mx-auto px-6 py-8">
-      <div className="flex items-center justify-between mb-6">
+      {/* Header */}
+      <div className="flex items-end justify-between mb-6">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">
-            {isAdmin ? 'All Applications' : 'My Submissions'}
-          </h1>
-          <p className="text-sm text-gray-400 mt-0.5">{counts.all} total</p>
+          <p className="text-xs font-semibold text-[#00B14F] uppercase tracking-widest mb-1">Organizer Portal</p>
+          <h1 className="text-2xl font-extrabold text-gray-900">My Submissions</h1>
         </div>
-        {!isAdmin && (
-          <button
-            onClick={() => onNavigate('home')}
-            className="bg-grab-green text-white px-4 py-2 rounded-md text-sm font-semibold hover:bg-grab-green-dark transition-colors"
-          >
-            + New Submission
-          </button>
-        )}
+        <button
+          onClick={() => onNavigate('home')}
+          className="bg-[#00B14F] text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#009A44] transition-colors cursor-pointer border-none flex items-center gap-1.5"
+        >
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M8 3v10M3 8h10" /></svg>
+          New Submission
+        </button>
       </div>
 
-      {/* Filter tabs */}
-      <div className="flex gap-1 mb-4">
-        {[
-          { key: 'all', label: 'All' },
-          { key: 'small', label: 'Small Events' },
-          { key: 'big', label: 'Big Events' },
-        ].map(f => (
-          <button
-            key={f.key}
-            className={`px-3 py-1.5 rounded text-sm font-medium transition-colors ${
-              f.key === filter ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-100'
-            }`}
-            onClick={() => setFilter(f.key)}
-          >
-            {f.label} ({counts[f.key]})
-          </button>
-        ))}
+      {/* Quick stat boxes */}
+      <div className="grid grid-cols-3 gap-3 mb-6">
+        <StatBox
+          label="Active"
+          value={underReview}
+          sub={`${submissions.length} total submissions`}
+          icon={<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="1.5" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>}
+          color="border-blue-200 bg-blue-50/40"
+        />
+        <StatBox
+          label="Needs Attention"
+          value={actionNeeded + offerReceived}
+          sub="Requires your response"
+          icon={<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="1.5" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><path d="M12 8v4M12 16h.01" /></svg>}
+          color="border-amber-200 bg-amber-50/40"
+          highlight={(actionNeeded + offerReceived) > 0}
+        />
+        <StatBox
+          label="Completed"
+          value={accepted + declined}
+          sub={accepted > 0 ? `${accepted} accepted · ${declined} declined` : `${declined} declined`}
+          icon={<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="1.5" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><path d="M9 12l2 2 4-4" /></svg>}
+          color="border-emerald-200 bg-emerald-50/40"
+        />
       </div>
+
+      {/* Upcoming event highlight */}
+      {nearest && (
+        <div className="bg-white border border-gray-200 rounded-2xl p-4 mb-6 flex items-center gap-4">
+          <div className="w-12 h-12 rounded-xl bg-[#00B14F]/10 flex items-center justify-center shrink-0">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#00B14F" strokeWidth="1.5" strokeLinecap="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" />
+            </svg>
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-xs text-gray-400 font-semibold uppercase tracking-wide">Next upcoming event</p>
+            <p className="text-sm font-bold text-gray-900 mt-0.5">{nearest.title}</p>
+          </div>
+          <div className="text-right shrink-0">
+            <p className="text-lg font-extrabold text-gray-900">{formatDateLong(nearest.date)}</p>
+            <p className="text-xs text-gray-400">{nearest.attendees?.toLocaleString()} attendees</p>
+          </div>
+          <span className={`shrink-0 text-[11px] font-semibold px-2 py-1 rounded-lg ${statusStyle(nearest)}`}>
+            {statusLabel(nearest)}
+          </span>
+        </div>
+      )}
 
       {/* Table */}
-      <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm" style={{ borderCollapse: 'collapse' }}>
-            <thead>
-              <tr className="bg-gray-50 border-b border-gray-200">
-                <th className="text-left font-semibold text-gray-600 px-4 py-3">Event Name</th>
-                <th className="text-left font-semibold text-gray-600 px-4 py-3">Organizer</th>
-                <th className="text-left font-semibold text-gray-600 px-4 py-3">Type</th>
-                {isAdmin && (
-                  <th className="text-left font-semibold text-gray-600 px-4 py-3">Potential</th>
-                )}
-                {!isAdmin && (
-                  <th className="text-right font-semibold text-gray-600 px-4 py-3">Promo</th>
-                )}
-                <th className="text-left font-semibold text-gray-600 px-4 py-3">Status</th>
-                <th className="px-4 py-3 w-14"></th>
+      <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-gray-200 bg-gray-50/60">
+              <th className="text-left font-semibold text-gray-500 px-5 py-3">Event</th>
+              <th className="text-left font-semibold text-gray-500 px-4 py-3">Type</th>
+              <th className="text-left font-semibold text-gray-500 px-4 py-3">Status</th>
+              <th className="text-left font-semibold text-gray-500 px-4 py-3">Submitted At</th>
+              <th className="px-4 py-3 w-10"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {submissions.map((s, i) => (
+              <tr key={s.id} className={`hover:bg-gray-50/50 transition-colors ${i < submissions.length - 1 ? 'border-b border-gray-100' : ''}`}>
+                {/* Event name + organizer */}
+                <td className="px-5 py-3">
+                  <p className="font-semibold text-gray-900 leading-tight">{s.title}</p>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className="text-xs text-gray-400">{s.organizer}</span>
+                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#00573F] bg-[#00B14F]/10 px-1.5 py-0.5 rounded-md">
+                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4-4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" /></svg>
+                      {s.attendees?.toLocaleString()} attendees
+                    </span>
+                  </div>
+                </td>
+                {/* Type */}
+                <td className="px-4 py-3">
+                  <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${
+                    s.type === 'Big' ? 'bg-indigo-50 text-indigo-600' : 'bg-gray-100 text-gray-500'
+                  }`}>{s.type === 'Big' ? 'Large' : 'Small'}</span>
+                </td>
+                {/* Status */}
+                <td className="px-4 py-3">
+                  <span className={`inline-block text-[11px] font-semibold px-2 py-1 rounded-lg ${statusStyle(s)}`}>
+                    {statusLabel(s)}
+                  </span>
+                </td>
+                {/* Submitted */}
+                <td className="px-4 py-3 text-gray-500 text-xs whitespace-nowrap">{formatSubmittedAt(s.submittedDate)}</td>
+                {/* View arrow */}
+                <td className="px-4 py-3">
+                  <button
+                    onClick={() => onSelectEvent(s)}
+                    className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-300 hover:text-[#00B14F] hover:bg-green-50 transition-colors bg-transparent border-none cursor-pointer"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                      <path d="M6 4l4 4-4 4" />
+                    </svg>
+                  </button>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {filtered.map((s, i) => {
-                const isLast = i === filtered.length - 1;
-                const st = STATUS_STYLE[s.status] || STATUS_STYLE.Pending;
-                return (
-                  <tr key={s.id} className={`hover:bg-gray-50 transition-colors ${!isLast ? 'border-b border-gray-100' : ''}`}>
-                    {/* Event Name */}
-                    <td className="px-4 py-3">
-                      <span className="font-medium text-gray-900">{s.title}</span>
-                    </td>
-
-                    {/* Organizer */}
-                    <td className="px-4 py-3 text-gray-500">{s.organizer}</td>
-
-                    {/* Type */}
-                    <td className="px-4 py-3">
-                      <span className={`text-xs font-medium px-2 py-0.5 rounded ${
-                        s.type === 'Big' ? 'bg-blue-50 text-blue-600' : 'bg-gray-100 text-gray-500'
-                      }`}>{s.type === 'Big' ? 'Big Event' : 'Small Event'}</span>
-                    </td>
-
-                    {/* Admin: Potential */}
-                    {isAdmin && (
-                      <td className="px-4 py-3">
-                        <span className="inline-flex items-center gap-1.5 text-sm font-medium" style={{ color: POTENTIAL_COLOR[s.potential] }}>
-                          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: POTENTIAL_COLOR[s.potential] }} />
-                          {s.potential}
-                        </span>
-                      </td>
-                    )}
-
-                    {/* Organizer: Promo codes */}
-                    {!isAdmin && (
-                      <td className="px-4 py-3 text-right text-gray-500 tabular-nums">
-                        {s.promo ?? '—'}
-                      </td>
-                    )}
-
-                    {/* Status pill */}
-                    <td className="px-4 py-3">
-                      <span className={`inline-block text-xs font-medium px-2.5 py-1 rounded-full border ${st.bg} ${st.text} ${st.border}`}>
-                        {s.status}
-                      </span>
-                    </td>
-
-                    {/* Action — eye icon */}
-                    <td className="px-4 py-3 text-center">
-                      <button
-                        onClick={() => {
-                          if (isAdmin) {
-                            onSelectEvent(s);
-                          } else {
-                            onNavigate(s.type === 'Small' ? 'small-status' : 'big-status');
-                          }
-                        }}
-                        className="inline-flex items-center justify-center w-8 h-8 rounded-md text-gray-400 hover:text-grab-green hover:bg-green-50 transition-colors bg-transparent border-none cursor-pointer"
-                        title={isAdmin ? 'Review' : 'View'}
-                      >
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                          <circle cx="12" cy="12" r="3" />
-                        </svg>
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+            ))}
+          </tbody>
+        </table>
+        <div className="px-5 py-2.5 border-t border-gray-100 text-xs text-gray-400">
+          {submissions.length} submission{submissions.length !== 1 ? 's' : ''}
         </div>
       </div>
+    </div>
+  );
+}
 
-      <p className="text-xs text-gray-400 mt-3 text-center">
-        Showing {filtered.length} of {submissions.length}
-      </p>
+function StatBox({ label, value, sub, icon, color, highlight }) {
+  return (
+    <div className={`rounded-2xl border p-4 ${color} transition-all ${highlight ? 'ring-2 ring-amber-300/50' : ''}`}>
+      <div className="flex items-center justify-between mb-3">
+        <span className="text-xs font-semibold text-gray-500">{label}</span>
+        {icon}
+      </div>
+      <p className="text-2xl font-extrabold text-gray-900">{value}</p>
+      <p className="text-[11px] text-gray-400 mt-0.5">{sub}</p>
     </div>
   );
 }

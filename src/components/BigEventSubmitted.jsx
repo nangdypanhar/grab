@@ -30,10 +30,17 @@ export default function BigEventSubmitted({ formData, onNavigate }) {
         <div className="flex items-center gap-0">
           <Step num="1" label="Submitted" done />
           <StepLine />
-          <Step num="2" label="Under Review" active />
+          <Step num="2" label="With Grab Team" active />
           <StepLine />
           <Step num="3" label="Decision" />
         </div>
+      </div>
+
+      <div className="bg-green-50 border border-green-200 rounded-lg px-4 py-3 mb-6 flex items-center gap-3">
+        <div className="w-2 h-2 rounded-full bg-[#00B14F] animate-pulse shrink-0" />
+        <p className="text-sm text-green-800">
+          <span className="font-semibold">Submitted to Grab</span> — Your proposal is now with the Grab team. You'll be notified when they respond.
+        </p>
       </div>
 
       <div className="flex justify-center gap-3">
@@ -41,7 +48,7 @@ export default function BigEventSubmitted({ formData, onNavigate }) {
           View Status
         </button>
         <button onClick={() => onNavigate('dashboard')} className="px-5 py-2.5 rounded-md text-sm font-semibold border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors">
-          Dashboard
+          My Submissions
         </button>
       </div>
     </div>
