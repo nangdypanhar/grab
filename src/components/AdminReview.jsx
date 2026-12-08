@@ -271,33 +271,80 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
             </div>
           </div>
 
-          {/* Action bar — sticky bottom style */}
-          <div className="bg-white border border-gray-200 rounded-2xl p-5 flex items-center justify-between">
-            <div>
-              <p className="text-sm font-bold text-gray-900">Team Decision</p>
-              <p className="text-xs text-gray-400 mt-0.5">Choose how to proceed with this application</p>
+          {/* Action bar — changes based on lifecycle */}
+          {event.lifecycle === 'decision' && (
+            <div className="bg-white border border-green-200 rounded-2xl p-5">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-10 h-10 rounded-xl bg-green-50 flex items-center justify-center shrink-0">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2" strokeLinecap="round"><path d="M20 6L9 17l-5-5" /></svg>
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-gray-900">Offer Sent</p>
+                  <p className="text-xs text-gray-400 mt-0.5">Partnership offer has been sent to {event.organizer}</p>
+                </div>
+              </div>
+              <div className="bg-green-50 border border-green-100 rounded-xl px-4 py-3 flex items-center gap-3">
+                <div className="w-2 h-2 rounded-full bg-[#00B14F] animate-pulse shrink-0" />
+                <p className="text-sm text-green-800">
+                  <span className="font-semibold">Waiting for organizer response</span> — The organizer will review and accept or decline the offer.
+                </p>
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => { setAction('rejected'); onUpdateLifecycle?.(event.id, 'closed', 'declined'); }}
-                className="px-5 py-2.5 rounded-xl text-sm font-semibold border border-red-200 text-red-600 hover:bg-red-50 transition-colors cursor-pointer bg-white"
-              >
-                Reject
-              </button>
-              <button
-                onClick={() => setAction('ask-form')}
-                className="px-5 py-2.5 rounded-xl text-sm font-semibold border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer bg-white"
-              >
-                Ask for More
-              </button>
-              <button
-                onClick={() => { setAction('accepted'); onUpdateLifecycle?.(event.id, 'decision'); }}
-                className="px-5 py-2.5 rounded-xl text-sm font-semibold bg-[#00B14F] text-white hover:bg-[#009A44] transition-colors cursor-pointer border-none"
-              >
-                Provide Offer
-              </button>
+          )}
+          {event.lifecycle === 'closed' && event.closedAs === 'success' && (
+            <div className="bg-white border border-emerald-200 rounded-2xl p-5">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center shrink-0">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><path d="M9 12l2 2 4-4" /></svg>
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-gray-900">Partnership Confirmed</p>
+                  <p className="text-xs text-gray-400 mt-0.5">{event.organizer} accepted the partnership offer for "{event.title}"</p>
+                </div>
+              </div>
             </div>
-          </div>
+          )}
+          {event.lifecycle === 'closed' && event.closedAs === 'declined' && (
+            <div className="bg-white border border-red-200 rounded-2xl p-5">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center shrink-0">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><path d="M15 9l-6 6M9 9l6 6" /></svg>
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-gray-900">Application Declined</p>
+                  <p className="text-xs text-gray-400 mt-0.5">This application has been declined</p>
+                </div>
+              </div>
+            </div>
+          )}
+          {event.lifecycle !== 'decision' && event.lifecycle !== 'closed' && (
+            <div className="bg-white border border-gray-200 rounded-2xl p-5 flex items-center justify-between">
+              <div>
+                <p className="text-sm font-bold text-gray-900">Team Decision</p>
+                <p className="text-xs text-gray-400 mt-0.5">Choose how to proceed with this application</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => { setAction('rejected'); onUpdateLifecycle?.(event.id, 'closed', 'declined'); }}
+                  className="px-5 py-2.5 rounded-xl text-sm font-semibold border border-red-200 text-red-600 hover:bg-red-50 transition-colors cursor-pointer bg-white"
+                >
+                  Reject
+                </button>
+                <button
+                  onClick={() => setAction('ask-form')}
+                  className="px-5 py-2.5 rounded-xl text-sm font-semibold border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer bg-white"
+                >
+                  Ask for More
+                </button>
+                <button
+                  onClick={() => { setAction('accepted'); onUpdateLifecycle?.(event.id, 'decision'); }}
+                  className="px-5 py-2.5 rounded-xl text-sm font-semibold bg-[#00B14F] text-white hover:bg-[#009A44] transition-colors cursor-pointer border-none"
+                >
+                  Provide Offer
+                </button>
+              </div>
+            </div>
+          )}
         </>
       )}
     </div>

@@ -44,10 +44,13 @@ function assignPotential(attendees) {
   return { potential, aiScore, criteria: generateCriteria(aiScore) };
 }
 
-function AppPanel({ role, submissions, onAddSubmission, onUpdateLifecycle, onOrganizerRespond, demoMode, toastNotifications, bellNotifications, onDismissToast, onClearBell, onRemoveBell }) {
+function AppPanel({ role, submissions, onAddSubmission, onUpdateLifecycle, onOrganizerRespond, onOfferResponse, demoMode, toastNotifications, bellNotifications, onDismissToast, onClearBell, onRemoveBell }) {
   const [view, setView] = useState('home');
   const [lastSubmitted, setLastSubmitted] = useState(null);
-  const [selectedEvent, setSelectedEvent] = useState(null);
+  const [selectedEventId, setSelectedEventId] = useState(null);
+
+  const selectedEvent = selectedEventId ? submissions.find(s => s.id === selectedEventId) || null : null;
+  const setSelectedEvent = (ev) => setSelectedEventId(ev?.id || null);
 
   const isAdmin = role === 'admin';
 
@@ -178,7 +181,7 @@ function AppPanel({ role, submissions, onAddSubmission, onUpdateLifecycle, onOrg
         <SmallEventSubmitted formData={lastSubmitted || {}} onNavigate={navigate} />
       )}
       {view === 'small-status' && !isAdmin && (
-        <SmallEventStatus event={selectedEvent} onBack={() => navigate('dashboard')} onRespond={onOrganizerRespond} />
+        <SmallEventStatus event={selectedEvent} onBack={() => navigate('dashboard')} onRespond={onOrganizerRespond} onOfferResponse={onOfferResponse} />
       )}
 
       {view === 'big-form' && (
@@ -188,7 +191,7 @@ function AppPanel({ role, submissions, onAddSubmission, onUpdateLifecycle, onOrg
         <BigEventSubmitted formData={lastSubmitted || {}} onNavigate={navigate} />
       )}
       {view === 'big-status' && !isAdmin && (
-        <BigEventStatus event={selectedEvent} onBack={() => navigate('dashboard')} onRespond={onOrganizerRespond} />
+        <BigEventStatus event={selectedEvent} onBack={() => navigate('dashboard')} onRespond={onOrganizerRespond} onOfferResponse={onOfferResponse} />
       )}
 
       {view === 'admin-review' && isAdmin && (
@@ -215,8 +218,11 @@ export default function App() {
   const [role, setRole] = useState('organizer');
   const [submissions, setSubmissions] = useState(INITIAL_SUBMISSIONS);
   const [lastSubmitted, setLastSubmitted] = useState(null);
-  const [selectedEvent, setSelectedEvent] = useState(null);
+  const [selectedEventId, setSelectedEventId] = useState(null);
   const [demoMode, setDemoMode] = useState(false);
+
+  const selectedEvent = selectedEventId ? submissions.find(s => s.id === selectedEventId) || null : null;
+  const setSelectedEvent = (ev) => setSelectedEventId(ev?.id || null);
   const [toasts, setToasts] = useState([]);
   const [adminBell, setAdminBell] = useState([]);
   const [organizerBell, setOrganizerBell] = useState([]);
@@ -316,9 +322,12 @@ export default function App() {
       if (newLifecycle === 'waiting') {
         pushToast('Clarification Sent', `Questions sent to ${ev.organizer}.`, 'info', 'admin');
         pushBell('Action Required', `Grab has questions about "${ev.title}". Tap to view and respond.`, 'warning', 'organizer', updatedEv);
-      } else if (newLifecycle === 'closed' && closedAs === 'success') {
+      } else if (newLifecycle === 'decision') {
         pushToast('Offer Sent', `Partnership offer sent to ${ev.organizer}.`, 'success', 'admin');
         pushBell('Offer Received!', `Grab sent you an offer for "${ev.title}". Review and respond.`, 'success', 'organizer', updatedEv);
+      } else if (newLifecycle === 'closed' && closedAs === 'success') {
+        pushToast('Partnership Confirmed', `"${ev.title}" partnership has been confirmed.`, 'success', 'admin');
+        pushBell('Partnership Confirmed!', `Your partnership with Grab for "${ev.title}" is confirmed!`, 'success', 'organizer', updatedEv);
       } else if (newLifecycle === 'closed' && closedAs === 'declined') {
         pushToast('Application Declined', `"${ev.title}" has been declined.`, 'info', 'admin');
         pushBell('Application Update', `Your application "${ev.title}" has been declined.`, 'warning', 'organizer', updatedEv);
@@ -335,6 +344,24 @@ export default function App() {
       const updatedEv = { ...ev, lifecycle: 'review', organizerResponse: responseData };
       pushToast('Response Sent', `Your response for "${ev.title}" has been sent to Grab.`, 'success', 'organizer');
       pushBell('Organizer Responded', `${ev.organizer} replied to your questions about "${ev.title}".${responseData.fileName ? ' Attached: ' + responseData.fileName : ''}`, 'new', 'admin', updatedEv);
+    }
+  }, [submissions, pushToast, pushBell]);
+
+  const handleOfferResponse = useCallback((id, accepted) => {
+    const ev = submissions.find(s => s.id === id);
+    const closedAs = accepted ? 'success' : 'declined';
+    setSubmissions(prev => prev.map(s =>
+      s.id === id ? { ...s, lifecycle: 'closed', closedAs } : s
+    ));
+    if (ev) {
+      const updatedEv = { ...ev, lifecycle: 'closed', closedAs };
+      if (accepted) {
+        pushToast('Offer Accepted', `You accepted the partnership offer for "${ev.title}".`, 'success', 'organizer');
+        pushBell('Offer Accepted', `${ev.organizer} accepted the partnership offer for "${ev.title}".`, 'success', 'admin', updatedEv);
+      } else {
+        pushToast('Offer Declined', `You declined the partnership offer for "${ev.title}".`, 'info', 'organizer');
+        pushBell('Offer Declined', `${ev.organizer} declined the partnership offer for "${ev.title}".`, 'warning', 'admin', updatedEv);
+      }
     }
   }, [submissions, pushToast, pushBell]);
 
@@ -368,6 +395,7 @@ export default function App() {
               onAddSubmission={addSubmission}
               onUpdateLifecycle={handleUpdateLifecycle}
               onOrganizerRespond={handleOrganizerRespond}
+              onOfferResponse={handleOfferResponse}
               demoMode
               toastNotifications={toasts}
               bellNotifications={organizerBell}
@@ -383,6 +411,7 @@ export default function App() {
               onAddSubmission={addSubmission}
               onUpdateLifecycle={handleUpdateLifecycle}
               onOrganizerRespond={handleOrganizerRespond}
+              onOfferResponse={handleOfferResponse}
               demoMode
               toastNotifications={toasts}
               bellNotifications={adminBell}
@@ -445,7 +474,7 @@ export default function App() {
         <SmallEventSubmitted formData={lastSubmitted || {}} onNavigate={navigate} />
       )}
       {view === 'small-status' && !isAdmin && (
-        <SmallEventStatus event={selectedEvent} onBack={() => navigate('dashboard')} onRespond={handleOrganizerRespond} />
+        <SmallEventStatus event={selectedEvent} onBack={() => navigate('dashboard')} onRespond={handleOrganizerRespond} onOfferResponse={handleOfferResponse} />
       )}
 
       {view === 'big-form' && (
@@ -455,7 +484,7 @@ export default function App() {
         <BigEventSubmitted formData={lastSubmitted || {}} onNavigate={navigate} />
       )}
       {view === 'big-status' && !isAdmin && (
-        <BigEventStatus event={selectedEvent} onBack={() => navigate('dashboard')} onRespond={handleOrganizerRespond} />
+        <BigEventStatus event={selectedEvent} onBack={() => navigate('dashboard')} onRespond={handleOrganizerRespond} onOfferResponse={handleOfferResponse} />
       )}
 
       {view === 'admin-review' && isAdmin && (

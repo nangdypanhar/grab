@@ -1,7 +1,8 @@
 import { useState } from 'react';
 
-export default function BigEventStatus({ event, onBack, onRespond }) {
+export default function BigEventStatus({ event, onBack, onRespond, onOfferResponse }) {
   const [response, setResponse] = useState(null);
+  const [offerResponded, setOfferResponded] = useState(null);
   const [replyText, setReplyText] = useState('');
   const [replyFile, setReplyFile] = useState(null);
 
@@ -15,6 +16,8 @@ export default function BigEventStatus({ event, onBack, onRespond }) {
   const responded = response === 'submitted';
 
   function statusLabel() {
+    if (offerResponded === 'accepted') return { text: 'Accepted', style: 'bg-emerald-50 text-emerald-700' };
+    if (offerResponded === 'declined') return { text: 'Declined', style: 'bg-red-50 text-red-600' };
     if (responded) return { text: 'Under review', style: 'bg-blue-50 text-blue-700' };
     if (e.lifecycle === 'review') return { text: 'Under review', style: 'bg-blue-50 text-blue-700' };
     if (e.lifecycle === 'waiting') return { text: 'Action required', style: 'bg-amber-50 text-amber-700' };
@@ -25,7 +28,7 @@ export default function BigEventStatus({ event, onBack, onRespond }) {
   }
 
   const status = statusLabel();
-  const effectiveLifecycle = responded ? 'review' : e.lifecycle;
+  const effectiveLifecycle = offerResponded ? 'closed' : responded ? 'review' : e.lifecycle;
 
   return (
     <div className="max-w-3xl mx-auto px-6 py-8">
@@ -176,12 +179,68 @@ export default function BigEventStatus({ event, onBack, onRespond }) {
           desc="Your response has been sent. The Grab team is now reviewing your updated proposal."
         />
       )}
-      {e.lifecycle === 'decision' && (
+      {e.lifecycle === 'decision' && !offerResponded && (
+        <div className="border rounded-xl p-5 bg-purple-50 border-purple-200 mb-5">
+          <div className="flex items-start gap-3 mb-4">
+            <div className="w-8 h-8 rounded-lg bg-white/60 flex items-center justify-center shrink-0 mt-0.5">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" strokeWidth="2" strokeLinecap="round"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18" /></svg>
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-gray-800">You have an offer from Grab</p>
+              <p className="text-sm text-gray-600 mt-1">The Grab team has sent you a partnership offer. Review the details below and respond.</p>
+            </div>
+          </div>
+          <div className="bg-white rounded-lg p-4 mb-4">
+            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">Partnership Offer</p>
+            <div className="space-y-2.5">
+              <div className="flex items-start gap-2">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" strokeWidth="2" strokeLinecap="round" className="shrink-0 mt-0.5"><path d="M9 12l2 2 4-4" /><circle cx="12" cy="12" r="10" /></svg>
+                <span className="text-sm text-gray-700">Official Grab sponsorship and partnership status</span>
+              </div>
+              <div className="flex items-start gap-2">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" strokeWidth="2" strokeLinecap="round" className="shrink-0 mt-0.5"><path d="M9 12l2 2 4-4" /><circle cx="12" cy="12" r="10" /></svg>
+                <span className="text-sm text-gray-700">Co-branding on all event materials and signage</span>
+              </div>
+              <div className="flex items-start gap-2">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" strokeWidth="2" strokeLinecap="round" className="shrink-0 mt-0.5"><path d="M9 12l2 2 4-4" /><circle cx="12" cy="12" r="10" /></svg>
+                <span className="text-sm text-gray-700">Dedicated Grab booth and on-site activation</span>
+              </div>
+              <div className="flex items-start gap-2">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" strokeWidth="2" strokeLinecap="round" className="shrink-0 mt-0.5"><path d="M9 12l2 2 4-4" /><circle cx="12" cy="12" r="10" /></svg>
+                <span className="text-sm text-gray-700">Marketing and social media cross-promotion</span>
+              </div>
+            </div>
+          </div>
+          <div className="flex gap-3">
+            <button
+              onClick={() => { setOfferResponded('accepted'); onOfferResponse?.(e.id, true); }}
+              className="flex-1 py-2.5 rounded-lg text-sm font-semibold bg-purple-600 text-white hover:bg-purple-700 transition-colors cursor-pointer border-none"
+            >
+              Accept Partnership
+            </button>
+            <button
+              onClick={() => { setOfferResponded('declined'); onOfferResponse?.(e.id, false); }}
+              className="flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer border border-gray-300"
+            >
+              Decline Offer
+            </button>
+          </div>
+        </div>
+      )}
+      {e.lifecycle === 'decision' && offerResponded === 'accepted' && (
         <StatusMessage
-          icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" strokeWidth="2" strokeLinecap="round"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18" /></svg>}
-          bg="bg-purple-50 border-purple-200"
-          title="You have an offer from Grab"
-          desc="The Grab team has sent you a partnership offer. Review the details and respond."
+          icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><path d="M9 12l2 2 4-4" /></svg>}
+          bg="bg-emerald-50 border-emerald-200"
+          title="Partnership accepted"
+          desc="You've accepted the partnership offer. The Grab team will follow up with next steps."
+        />
+      )}
+      {e.lifecycle === 'decision' && offerResponded === 'declined' && (
+        <StatusMessage
+          icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><path d="M15 9l-6 6M9 9l6 6" /></svg>}
+          bg="bg-red-50 border-red-200"
+          title="Offer declined"
+          desc="You've declined the partnership offer. Thank you for your interest."
         />
       )}
       {e.lifecycle === 'closed' && e.closedAs === 'success' && (
