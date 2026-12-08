@@ -87,7 +87,7 @@ export default function SmallEventStatus({ event, onBack, onRespond, onOfferResp
           icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>}
           bg="bg-blue-50 border-blue-200"
           title="Your request is being reviewed"
-          desc="The Grab Partnership team is evaluating your promotional code request. This typically takes 3–5 business days."
+          desc="The Grab team is reviewing your promo code request. You'll hear back within 3 to 5 business days."
         />
       )}
       {e.lifecycle === 'waiting' && !responded && (
@@ -157,7 +157,7 @@ export default function SmallEventStatus({ event, onBack, onRespond, onOfferResp
             </div>
             <div>
               <p className="text-sm font-semibold text-gray-800">Response submitted</p>
-              <p className="text-sm text-gray-600 mt-1">The Grab team will review your response. You'll be notified when there's an update.</p>
+              <p className="text-sm text-gray-600 mt-1">Grab will review this and get back to you.</p>
             </div>
           </div>
           <div className="bg-white rounded-lg p-3 space-y-2">
@@ -184,7 +184,7 @@ export default function SmallEventStatus({ event, onBack, onRespond, onOfferResp
           icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>}
           bg="bg-blue-50 border-blue-200"
           title="Back under review"
-          desc="Your response has been sent. The Grab team is now reviewing your updated application."
+          desc="Your response was sent. Grab is reviewing your updated application."
         />
       )}
       {e.lifecycle === 'decision' && !offerResponded && (
@@ -195,7 +195,7 @@ export default function SmallEventStatus({ event, onBack, onRespond, onOfferResp
             </div>
             <div>
               <p className="text-sm font-semibold text-gray-800">You have an offer from Grab</p>
-              <p className="text-sm text-gray-600 mt-1">The Grab team has sent you a partnership offer. Review the details below and respond.</p>
+              <p className="text-sm text-gray-600 mt-1">Review the details below and let us know if you'd like to proceed.</p>
             </div>
           </div>
           <div className="bg-white rounded-lg p-4 mb-4">
@@ -236,7 +236,7 @@ export default function SmallEventStatus({ event, onBack, onRespond, onOfferResp
           icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><path d="M9 12l2 2 4-4" /></svg>}
           bg="bg-emerald-50 border-emerald-200"
           title="Offer accepted"
-          desc="You've accepted the partnership offer. The Grab team will follow up with next steps."
+          desc="Great! Grab will reach out with next steps soon."
         />
       )}
       {e.lifecycle === 'decision' && offerResponded === 'declined' && (
@@ -244,7 +244,7 @@ export default function SmallEventStatus({ event, onBack, onRespond, onOfferResp
           icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><path d="M15 9l-6 6M9 9l6 6" /></svg>}
           bg="bg-red-50 border-red-200"
           title="Offer declined"
-          desc="You've declined the partnership offer. Thank you for your interest."
+          desc="No worries. Feel free to apply again in the future."
         />
       )}
       {e.lifecycle === 'closed' && e.closedAs === 'success' && (
@@ -252,7 +252,7 @@ export default function SmallEventStatus({ event, onBack, onRespond, onOfferResp
           icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><path d="M9 12l2 2 4-4" /></svg>}
           bg="bg-emerald-50 border-emerald-200"
           title="Partnership accepted"
-          desc="Congratulations! Your partnership with Grab has been confirmed."
+          desc="Your partnership with Grab is confirmed. The team will be in touch."
         />
       )}
       {e.lifecycle === 'closed' && e.closedAs === 'declined' && (
@@ -260,7 +260,7 @@ export default function SmallEventStatus({ event, onBack, onRespond, onOfferResp
           icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><path d="M15 9l-6 6M9 9l6 6" /></svg>}
           bg="bg-red-50 border-red-200"
           title="Application declined"
-          desc="Unfortunately, Grab was unable to proceed with this application at this time."
+          desc="Grab wasn't able to move forward with this one. You can apply again for future events."
         />
       )}
 
@@ -270,7 +270,7 @@ export default function SmallEventStatus({ event, onBack, onRespond, onOfferResp
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">What happens next</p>
           <div className="space-y-3">
             <ExpectRow step="1" title="Grab reviews your request" desc="The team checks event details and audience fit" active={effectiveLifecycle === 'review'} done={effectiveLifecycle !== 'review'} />
-            <ExpectRow step="2" title="You may receive questions" desc="Grab might ask for more details — you'll see it here" active={effectiveLifecycle === 'waiting'} />
+            <ExpectRow step="2" title="You may receive questions" desc="Grab might ask for more details. You'll see it here." active={effectiveLifecycle === 'waiting'} />
             <ExpectRow step="3" title="Offer or decision" desc="Grab will send you an offer or let you know the outcome" />
           </div>
         </div>

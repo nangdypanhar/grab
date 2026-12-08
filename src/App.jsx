@@ -145,7 +145,7 @@ function AppPanel({ role, submissions, onAddSubmission, onUpdateLifecycle, onOrg
               <button onClick={() => navigate('home')} className="text-[11px] px-2 py-1 rounded text-gray-500 hover:bg-gray-100 bg-transparent border-none cursor-pointer">Home</button>
             )}
             {!isAdmin && (
-              <button onClick={() => navigate('dashboard')} className={`text-[11px] px-2 py-1 rounded border-none cursor-pointer ${view === 'dashboard' ? 'text-[#00B14F] font-semibold bg-green-50' : 'text-gray-500 hover:bg-gray-100 bg-transparent'}`}>My Submissions</button>
+              <button onClick={() => navigate('dashboard')} className={`text-[11px] px-2 py-1 rounded border-none cursor-pointer ${view === 'dashboard' ? 'text-[#00B14F] font-semibold bg-green-50' : 'text-gray-500 hover:bg-gray-100 bg-transparent'}`}>My Events</button>
             )}
             <NotificationBell
               notifications={bellNotifications || []}
@@ -259,7 +259,7 @@ export default function App() {
   const addSubmission = useCallback(entry => {
     setSubmissions(prev => [entry, ...prev]);
     pushToast('Application Submitted', `"${entry.title}" sent to Grab for review.`, 'success', 'organizer');
-    pushBell('New Application Received', `${entry.title} from ${entry.organizer} — AI Score: ${entry.aiScore}/100`, 'new', 'admin', entry);
+    pushBell('New Application Received', `${entry.title} from ${entry.organizer} (AI Score: ${entry.aiScore}/100)`, 'new', 'admin', entry);
   }, [pushToast, pushBell]);
 
   const addSmallSubmission = useCallback(data => {
@@ -326,11 +326,11 @@ export default function App() {
         pushToast('Offer Sent', `Partnership offer sent to ${ev.organizer}.`, 'success', 'admin');
         pushBell('Offer Received!', `Grab sent you an offer for "${ev.title}". Review and respond.`, 'success', 'organizer', updatedEv);
       } else if (newLifecycle === 'closed' && closedAs === 'success') {
-        pushToast('Partnership Confirmed', `"${ev.title}" partnership has been confirmed.`, 'success', 'admin');
-        pushBell('Partnership Confirmed!', `Your partnership with Grab for "${ev.title}" is confirmed!`, 'success', 'organizer', updatedEv);
+        pushToast('Partnership Confirmed', `"${ev.title}" partnership is confirmed.`, 'success', 'admin');
+        pushBell('Partnership Confirmed', `Your partnership with Grab for "${ev.title}" is confirmed.`, 'success', 'organizer', updatedEv);
       } else if (newLifecycle === 'closed' && closedAs === 'declined') {
-        pushToast('Application Declined', `"${ev.title}" has been declined.`, 'info', 'admin');
-        pushBell('Application Update', `Your application "${ev.title}" has been declined.`, 'warning', 'organizer', updatedEv);
+        pushToast('Application Declined', `"${ev.title}" was declined.`, 'info', 'admin');
+        pushBell('Application Update', `Your application "${ev.title}" was declined.`, 'warning', 'organizer', updatedEv);
       }
     }
   }, [submissions, pushToast, pushBell]);
@@ -342,7 +342,7 @@ export default function App() {
     ));
     if (ev) {
       const updatedEv = { ...ev, lifecycle: 'review', organizerResponse: responseData };
-      pushToast('Response Sent', `Your response for "${ev.title}" has been sent to Grab.`, 'success', 'organizer');
+      pushToast('Response Sent', `Your response for "${ev.title}" was sent to Grab.`, 'success', 'organizer');
       pushBell('Organizer Responded', `${ev.organizer} replied to your questions about "${ev.title}".${responseData.fileName ? ' Attached: ' + responseData.fileName : ''}`, 'new', 'admin', updatedEv);
     }
   }, [submissions, pushToast, pushBell]);

@@ -19,12 +19,14 @@ export default function Navbar({ currentView, onNavigate, role, onRoleChange, on
           className="flex items-center gap-2.5 bg-transparent border-none cursor-pointer"
           onClick={() => onNavigate('home')}
         >
-          <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-            <rect width="32" height="32" rx="6" fill="#00B14F" />
-            <path d="M9 15.5C9 11.5 12 8 16 8s7 3.5 7 7.5c0 3-1.8 5.2-4 6.2l1 2.8h-8l1-2.8c-2.2-1-4-3.2-4-6.2z" fill="white" fillOpacity="0.95" />
+          <svg width="30" height="30" viewBox="0 0 36 36" fill="none">
+            <rect width="36" height="36" rx="10" fill="#00B14F" />
+            <path d="M18 7c-5.5 0-10 4.5-10 10s4.5 10 10 10 10-4.5 10-10S23.5 7 18 7zm4.8 12.4h-3.2v3.2c0 .9-.7 1.6-1.6 1.6s-1.6-.7-1.6-1.6v-3.2h-3.2c-.9 0-1.6-.7-1.6-1.6s.7-1.6 1.6-1.6h3.2v-3.2c0-.9.7-1.6 1.6-1.6s1.6.7 1.6 1.6v3.2h3.2c.9 0 1.6.7 1.6 1.6s-.7 1.6-1.6 1.6z" fill="white" />
+            <circle cx="27" cy="9" r="4.5" fill="#FFD700" />
+            <path d="M25.5 9l1 1 2-2" stroke="#00573F" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
           </svg>
           <span className="text-[15px] font-bold text-gray-900">
-            Grab <span className="text-grab-green">{isAdmin ? 'Admin' : 'Organizer'}</span>
+            Grab <span className="text-grab-green">Event</span>
           </span>
         </button>
 
@@ -46,7 +48,7 @@ export default function Navbar({ currentView, onNavigate, role, onRoleChange, on
               }`}
               onClick={() => onNavigate('dashboard')}
             >
-              My Submissions
+              My Events
             </button>
           )}
 

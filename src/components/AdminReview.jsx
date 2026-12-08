@@ -174,7 +174,7 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
                             {c.desc}
                             <br />
                             <span className="font-medium mt-1 inline-block" style={{ color: barColor }}>
-                              {pct >= 75 ? 'Strong contributor to the overall score.' : pct >= 50 ? 'Moderate — room for improvement.' : 'Weak area pulling the score down.'}
+                              {pct >= 75 ? 'Strong contributor to the overall score.' : pct >= 50 ? 'Moderate, room for improvement.' : 'Weak area pulling the score down.'}
                             </span>
                           </p>
                         )}
@@ -216,7 +216,7 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
                     <div className="divide-y divide-gray-100">
                       <DetailRow label="Organization" value={event.organizer} />
                       <DetailRow label="Event" value={event.title} />
-                      <DetailRow label="Type" value={isSmall ? 'Small Event — Promo Code Request' : 'Big Event — Partnership Proposal'} />
+                      <DetailRow label="Type" value={isSmall ? 'Small Event (Promo Codes)' : 'Big Event (Partnership)'} />
                       <DetailRow label="Expected attendees" value={event.attendees?.toLocaleString()} />
                       <DetailRow label="Event date" value={formatDate(event.date)} />
                       <DetailRow label="Target audience" value={isSmall ? 'General community' : 'University students & young professionals'} />
@@ -280,13 +280,13 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
                 </div>
                 <div>
                   <p className="text-sm font-bold text-gray-900">Offer Sent</p>
-                  <p className="text-xs text-gray-400 mt-0.5">Partnership offer has been sent to {event.organizer}</p>
+                  <p className="text-xs text-gray-400 mt-0.5">Sent to {event.organizer}</p>
                 </div>
               </div>
               <div className="bg-green-50 border border-green-100 rounded-xl px-4 py-3 flex items-center gap-3">
                 <div className="w-2 h-2 rounded-full bg-[#00B14F] animate-pulse shrink-0" />
                 <p className="text-sm text-green-800">
-                  <span className="font-semibold">Waiting for organizer response</span> — The organizer will review and accept or decline the offer.
+                  <span className="font-semibold">Waiting for organizer response.</span> They'll review and accept or decline the offer.
                 </p>
               </div>
             </div>
@@ -397,7 +397,7 @@ function RejectedScreen({ onBack }) {
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2" strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12" /></svg>
         </div>
         <h2 className="text-lg font-extrabold text-gray-900">Proposal Declined</h2>
-        <p className="text-sm text-gray-400 mt-1">The organizer will be notified</p>
+        <p className="text-sm text-gray-400 mt-1">The organizer has been notified</p>
       </div>
       <div className="bg-red-50 rounded-xl p-4 mb-5 border border-red-100">
         <p className="text-sm font-semibold text-red-800 mb-2">Reason sent to organizer</p>
@@ -531,7 +531,7 @@ function ClarificationScreen({ onBack }) {
       <div className="bg-blue-50 border border-blue-100 rounded-xl px-4 py-3 mb-5 flex items-center gap-3">
         <div className="w-2 h-2 rounded-full bg-blue-500 animate-pulse shrink-0" />
         <p className="text-sm text-blue-800">
-          <span className="font-semibold">Waiting for organizer response</span> — They'll see your questions and can reply with more details. You'll be notified when they respond.
+          <span className="font-semibold">Waiting for organizer response.</span> They'll see your questions and reply with more details.
         </p>
       </div>
 
@@ -552,23 +552,23 @@ function generateBrief(event, criteria) {
   const companyBrief = `**${event.organizer}** is submitting a ${isSmall ? 'small event promo code request' : 'large-scale partnership proposal'} for their upcoming event "${event.title}", expecting around **${event.attendees?.toLocaleString()} attendees**${event.date ? ` on **${new Date(event.date + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}**` : ''}.`;
 
   const offerBrief = isSmall
-    ? `The organizer is requesting **${event.promo?.toLocaleString() || '—'} promotional codes** for event attendees. This is a lightweight partnership — Grab provides discount codes and gains brand visibility through the event.`
-    : `The organizer is proposing a full partnership including on-site Grab branding, transportation discounts for attendees, and social media promotion. In return, they expect co-branded activations and promotional support from Grab.`;
+    ? `The organizer is requesting **${event.promo?.toLocaleString() || 'TBD'} promotional codes** for attendees. Grab provides discount codes and gets brand visibility through the event.`
+    : `The organizer is proposing a full partnership with on-site Grab branding, transportation discounts for attendees, and social media promotion.`;
 
   const strengths = [];
   const concerns = [];
 
-  if (criteria.audienceReach >= 20) strengths.push('Strong audience reach — the event has significant scale to generate brand exposure.');
-  else concerns.push('Limited audience reach — the event may not generate enough visibility to justify the partnership.');
+  if (criteria.audienceReach >= 20) strengths.push('Strong audience reach with significant scale to generate brand exposure.');
+  else concerns.push('Limited audience reach. The event may not generate enough visibility to justify the partnership.');
 
-  if (criteria.audienceFit >= 17) strengths.push('Good demographic fit — the event audience aligns well with Grab\'s target users.');
-  else concerns.push('Weak audience fit — the attendee profile doesn\'t closely match Grab\'s core user base.');
+  if (criteria.audienceFit >= 17) strengths.push('Good demographic fit. The event audience aligns well with Grab\'s target users.');
+  else concerns.push('Weak audience fit. The attendee profile doesn\'t closely match Grab\'s core user base.');
 
-  if (criteria.brandVisibility >= 17) strengths.push('High brand visibility — multiple opportunities for logo placement and digital mentions.');
-  else concerns.push('Limited brand visibility — there may not be enough exposure opportunities for Grab\'s brand.');
+  if (criteria.brandVisibility >= 17) strengths.push('High brand visibility with multiple opportunities for logo placement and digital mentions.');
+  else concerns.push('Limited brand visibility. There may not be enough exposure opportunities for Grab\'s brand.');
 
-  if (criteria.partnershipPotential >= 14) strengths.push('Good long-term potential — this could lead to repeat collaborations.');
-  else concerns.push('Low repeat potential — this looks like a one-time engagement with limited strategic value.');
+  if (criteria.partnershipPotential >= 14) strengths.push('Good long-term potential. This could lead to repeat collaborations.');
+  else concerns.push('Low repeat potential. This looks like a one-time engagement with limited strategic value.');
 
   let recommendation;
   if (score >= 75) recommendation = `With a score of **${score}/100**, this is a **strong candidate**. I recommend moving forward with an offer. The benefits outweigh the risks and this aligns well with Grab\'s partnership goals.`;
@@ -710,7 +710,7 @@ function AcceptedScreen({ event, onBack }) {
       <div className="bg-green-50 border border-green-200 rounded-xl px-4 py-3 mb-5 flex items-center gap-3">
         <div className="w-2 h-2 rounded-full bg-[#00B14F] animate-pulse shrink-0" />
         <p className="text-sm text-green-800">
-          <span className="font-semibold">Offer sent to organizer</span> — Waiting for the organizer to review and respond to this offer.
+          <span className="font-semibold">Offer sent to organizer.</span> Waiting for them to review and respond.
         </p>
       </div>
 

@@ -352,6 +352,12 @@ function formatSubmittedAt(d) {
 }
 
 function OrganizerDashboard({ submissions, onNavigate, onSelectEvent }) {
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 5;
+  const totalPages = Math.max(1, Math.ceil(submissions.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const paged = submissions.slice((safePage - 1) * pageSize, safePage * pageSize);
+
   const underReview = submissions.filter(s => s.lifecycle === 'review').length;
   const actionNeeded = submissions.filter(s => s.lifecycle === 'waiting').length;
   const offerReceived = submissions.filter(s => s.lifecycle === 'decision').length;
@@ -384,8 +390,8 @@ function OrganizerDashboard({ submissions, onNavigate, onSelectEvent }) {
       {/* Header */}
       <div className="flex items-end justify-between mb-6">
         <div>
-          <p className="text-xs font-semibold text-[#00B14F] uppercase tracking-widest mb-1">Organizer Portal</p>
-          <h1 className="text-2xl font-extrabold text-gray-900">My Submissions</h1>
+          <p className="text-xs font-semibold text-[#00B14F] uppercase tracking-widest mb-1">Grab Event</p>
+          <h1 className="text-2xl font-extrabold text-gray-900">My Events</h1>
         </div>
         <button
           onClick={() => onNavigate('home')}
@@ -401,7 +407,7 @@ function OrganizerDashboard({ submissions, onNavigate, onSelectEvent }) {
         <StatBox
           label="Active"
           value={underReview}
-          sub={`${submissions.length} total submissions`}
+          sub={`${submissions.length} total events`}
           icon={<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="1.5" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>}
           color="border-blue-200 bg-blue-50/40"
         />
@@ -457,8 +463,8 @@ function OrganizerDashboard({ submissions, onNavigate, onSelectEvent }) {
             </tr>
           </thead>
           <tbody>
-            {submissions.map((s, i) => (
-              <tr key={s.id} className={`hover:bg-gray-50/50 transition-colors ${i < submissions.length - 1 ? 'border-b border-gray-100' : ''}`}>
+            {paged.map((s, i) => (
+              <tr key={s.id} className={`hover:bg-gray-50/50 transition-colors ${i < paged.length - 1 ? 'border-b border-gray-100' : ''}`}>
                 {/* Event name + organizer */}
                 <td className="px-5 py-3">
                   <p className="font-semibold text-gray-900 leading-tight">{s.title}</p>
@@ -499,8 +505,43 @@ function OrganizerDashboard({ submissions, onNavigate, onSelectEvent }) {
             ))}
           </tbody>
         </table>
-        <div className="px-5 py-2.5 border-t border-gray-100 text-xs text-gray-400">
-          {submissions.length} submission{submissions.length !== 1 ? 's' : ''}
+        <div className="px-5 py-2.5 border-t border-gray-100 flex items-center justify-between">
+          <span className="text-xs text-gray-400">
+            {submissions.length > pageSize
+              ? `${(safePage - 1) * pageSize + 1}–${Math.min(safePage * pageSize, submissions.length)} of ${submissions.length} events`
+              : `${submissions.length} event${submissions.length !== 1 ? 's' : ''}`}
+          </span>
+          {totalPages > 1 && (
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                disabled={safePage <= 1}
+                className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-default bg-transparent border-none cursor-pointer transition-colors"
+              >
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M10 4l-4 4 4 4" /></svg>
+              </button>
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
+                <button
+                  key={p}
+                  onClick={() => setCurrentPage(p)}
+                  className={`w-7 h-7 rounded-lg text-xs font-semibold border-none cursor-pointer transition-colors ${
+                    p === safePage
+                      ? 'bg-[#00B14F] text-white'
+                      : 'bg-transparent text-gray-400 hover:text-gray-700 hover:bg-gray-100'
+                  }`}
+                >
+                  {p}
+                </button>
+              ))}
+              <button
+                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                disabled={safePage >= totalPages}
+                className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-default bg-transparent border-none cursor-pointer transition-colors"
+              >
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M6 4l4 4-4 4" /></svg>
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>
