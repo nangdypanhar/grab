@@ -30,7 +30,7 @@ const SAMPLE = {
   eventDetails: 'A large-scale youth festival targeting university students across Cambodia. We plan to feature live music, tech demos, food stalls, and career workshops. Grab partnership would provide transportation discounts for attendees and brand visibility through on-site activations.',
 };
 
-export default function BigEventForm({ onBack, onSubmitted }) {
+export default function EventForm({ onBack, onSubmitted }) {
   const [form, setForm] = useState(EMPTY);
   const [fileName, setFileName] = useState('');
 
@@ -202,7 +202,22 @@ function Field({ id, label, type = 'text', value, onChange, placeholder }) {
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-xs font-medium text-gray-600">{label}</label>
-      <input id={id} type={type} value={value} placeholder={placeholder} required className={inputClass} onChange={e => onChange(e.target.value)} />
+      <input
+        id={id}
+        type={type}
+        value={value}
+        placeholder={placeholder}
+        required
+        className={inputClass}
+        {...(type === 'number' && {
+          min: 0,
+          step: 1,
+          inputMode: 'numeric',
+          onKeyDown: e => { if (['-', '+', 'e', 'E', '.'].includes(e.key)) e.preventDefault(); },
+          onWheel: e => e.currentTarget.blur(),
+        })}
+        onChange={e => onChange(type === 'number' ? e.target.value.replace(/[^\d]/g, '') : e.target.value)}
+      />
     </div>
   );
 }
@@ -273,7 +288,7 @@ function Dropdown({ label, placeholder, value, onChange, options, customInput })
                   type="text"
                   placeholder={customInput}
                   value={custom}
-                  onChange={e => setCustom(e.target.value)}
+                  onChange={e => setCustom(e.target.value.replace(/-/g, ''))}
                   onKeyDown={e => {
                     if (e.key === 'Enter' && custom.trim()) {
                       e.preventDefault();

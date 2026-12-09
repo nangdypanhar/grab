@@ -23,7 +23,6 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
 
   if (!event) return null;
 
-  const isSmall = event.type === 'Small';
   const criteria = event.criteria || {};
   const grade = getScoreGrade(event.aiScore);
 
@@ -39,13 +38,7 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
       <div className="bg-gradient-to-r from-[#00875A] via-[#007A36] to-[#00873D] rounded-grab-lg p-5 sm:p-6 mb-6 text-white">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-md ${
-                isSmall ? 'bg-white/10 text-green-200' : 'bg-white/20 text-green-100'
-              }`}>{isSmall ? 'Small Event' : 'Large Event'}</span>
-              <span className="text-[10px] text-green-300">·</span>
-              <span className="text-[10px] text-green-200">{event.refId}</span>
-            </div>
+            <p className="text-[10px] text-green-200 mb-2">{event.refId}</p>
             <h1 className="text-xl sm:text-2xl font-extrabold mb-1">{event.title}</h1>
             <p className="text-green-200 text-sm">{event.organizer} · Received {event.receivedAgo}</p>
           </div>
@@ -216,11 +209,8 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
                     <div className="divide-y divide-gray-100">
                       <DetailRow label="Organization" value={event.organizer} />
                       <DetailRow label="Event" value={event.title} />
-                      <DetailRow label="Type" value={isSmall ? 'Small Event (Promo Codes)' : 'Big Event (Partnership)'} />
                       <DetailRow label="Expected attendees" value={event.attendees?.toLocaleString()} />
                       <DetailRow label="Event date" value={formatDate(event.date)} />
-                      <DetailRow label="Target audience" value={isSmall ? 'General community' : 'University students & young professionals'} />
-                      <DetailRow label="Partnership type" value={isSmall ? 'Promotional codes' : 'Long-term partnership'} />
                       <div className="px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
                         <span className="text-sm text-gray-500">Impact assessment</span>
                         <span className="inline-flex items-center gap-1.5 text-sm font-semibold" style={{ color: POTENTIAL_COLOR[event.potential] }}>
@@ -250,7 +240,6 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
                         } />
                         <MiniRow label="Date" value={formatDate(event.date)} />
                         <MiniRow label="Attendees" value={event.attendees?.toLocaleString()} />
-                        {isSmall && event.promo && <MiniRow label="Promo codes" value={event.promo.toLocaleString()} />}
                         {event.reviewer && <MiniRow label="Reviewer" value={event.reviewer} />}
                       </div>
                     </div>
@@ -545,15 +534,12 @@ function ClarificationScreen({ onBack }) {
 }
 
 function generateBrief(event, criteria) {
-  const isSmall = event.type === 'Small';
   const score = event.aiScore;
   const potential = event.potential;
 
-  const companyBrief = `**${event.organizer}** is submitting a ${isSmall ? 'small event promo code request' : 'large-scale partnership proposal'} for their upcoming event "${event.title}", expecting around **${event.attendees?.toLocaleString()} attendees**${event.date ? ` on **${new Date(event.date + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}**` : ''}.`;
+  const companyBrief = `**${event.organizer}** is submitting a partnership proposal for their upcoming event "${event.title}", expecting around **${event.attendees?.toLocaleString()} attendees**${event.date ? ` on **${new Date(event.date + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}**` : ''}.`;
 
-  const offerBrief = isSmall
-    ? `The organizer is requesting **${event.promo?.toLocaleString() || 'TBD'} promotional codes** for attendees. Grab provides discount codes and gets brand visibility through the event.`
-    : `The organizer is proposing a full partnership with on-site Grab branding, transportation discounts for attendees, and social media promotion.`;
+  const offerBrief = `The organizer is proposing a partnership with on-site Grab branding, transportation discounts for attendees, and social media promotion.`;
 
   const strengths = [];
   const concerns = [];

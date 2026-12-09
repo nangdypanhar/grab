@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 
 const LIFECYCLE_STEPS = [
   { key: 'review', label: 'To Review', desc: 'New applications' },
@@ -26,7 +26,6 @@ function getScoreGrade(score) {
 export default function Dashboard({ submissions, onNavigate, isAdmin, onSelectEvent }) {
   const [activeStep, setActiveStep] = useState('review');
   const [search, setSearch] = useState('');
-  const [sizeFilter, setSizeFilter] = useState('all');
   const [previewId, setPreviewId] = useState(null);
 
   const counts = useMemo(() => {
@@ -41,9 +40,8 @@ export default function Dashboard({ submissions, onNavigate, isAdmin, onSelectEv
       const q = search.toLowerCase();
       list = list.filter(s => s.title.toLowerCase().includes(q) || s.organizer.toLowerCase().includes(q));
     }
-    if (sizeFilter !== 'all') list = list.filter(s => s.type.toLowerCase() === sizeFilter);
     return [...list].sort((a, b) => b.aiScore - a.aiScore);
-  }, [submissions, activeStep, search, sizeFilter]);
+  }, [submissions, activeStep, search]);
 
   const previewEvent = filtered.find(s => s.id === previewId) || null;
 
@@ -105,15 +103,6 @@ export default function Dashboard({ submissions, onNavigate, isAdmin, onSelectEv
             className="w-full pl-9 pr-3 py-2 bg-white border border-gray-200 rounded-grab-md text-sm focus:outline-none focus:ring-2 focus:ring-[#00B14F]/20 focus:border-[#00B14F]"
           />
         </div>
-        <FilterDropdown
-          value={sizeFilter}
-          onChange={setSizeFilter}
-          options={[
-            { value: 'all', label: 'All sizes' },
-            { value: 'small', label: 'Small events' },
-            { value: 'big', label: 'Big events' },
-          ]}
-        />
         <span className="hidden sm:inline text-xs text-gray-400 ml-auto">
           Sorted by AI score (highest first)
         </span>
@@ -155,9 +144,6 @@ export default function Dashboard({ submissions, onNavigate, isAdmin, onSelectEv
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-0.5">
                       <h3 className="text-sm font-bold text-gray-900 line-clamp-2 sm:truncate">{s.title}</h3>
-                      <span className={`shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${
-                        s.type === 'Big' ? 'bg-indigo-50 text-indigo-600' : 'bg-gray-100 text-gray-500'
-                      }`}>{s.type === 'Big' ? 'Large' : 'Small'}</span>
                     </div>
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-0.5">
                       <p className="text-xs text-gray-400 truncate max-w-full">{s.organizer} · {s.refId}</p>
@@ -258,9 +244,6 @@ function DetailPanel({ event, onOpen }) {
             <h3 className="font-bold text-lg leading-tight">{event.title}</h3>
             <p className="text-green-200 text-xs mt-1">{event.organizer}</p>
           </div>
-          <span className={`shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-md ${
-            event.type === 'Big' ? 'bg-white/20 text-green-100' : 'bg-white/10 text-green-200'
-          }`}>{event.type === 'Big' ? 'Large' : 'Small'}</span>
         </div>
         <div className="flex items-end gap-3">
           <div>
@@ -407,7 +390,7 @@ function OrganizerDashboard({ submissions, onNavigate, onSelectEvent }) {
           <h1 className="text-2xl font-extrabold text-gray-900">My Events</h1>
         </div>
         <button
-          onClick={() => onNavigate('big-form')}
+          onClick={() => onNavigate('new-event')}
           className="bg-[#00B14F] text-white px-4 py-2.5 rounded-grab-md text-sm font-semibold hover:bg-[#009E47] transition-colors cursor-pointer border-none flex items-center gap-1.5"
         >
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M8 3v10M3 8h10" /></svg>
@@ -464,7 +447,7 @@ function OrganizerDashboard({ submissions, onNavigate, onSelectEvent }) {
           <span className={`shrink-0 text-[11px] font-semibold px-2 py-1 rounded-lg ${statusStyle(nearest)}`}>
             {statusLabel(nearest)}
           </span>
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" className="shrink-0 text-gray-300 group-hover:text-[#00B14F] transition-colors">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" className="hidden sm:block shrink-0 text-gray-300 group-hover:text-[#00B14F] transition-colors">
             <path d="M6 4l4 4-4 4" />
           </svg>
         </button>
@@ -477,7 +460,7 @@ function OrganizerDashboard({ submissions, onNavigate, onSelectEvent }) {
           <thead>
             <tr className="border-b border-gray-200 bg-gray-50/60">
               <th className="text-left font-semibold text-gray-500 px-4 sm:px-5 py-3">Event</th>
-              <th className="hidden sm:table-cell text-left font-semibold text-gray-500 px-4 py-3">Type</th>
+              <th className="hidden sm:table-cell text-left font-semibold text-gray-500 px-4 py-3">Attendees</th>
               <th className="text-left font-semibold text-gray-500 px-4 py-3">Status</th>
               <th className="hidden md:table-cell text-left font-semibold text-gray-500 px-4 py-3">Submitted At</th>
               <th className="px-2 sm:px-4 py-3 w-10"></th>
@@ -491,17 +474,18 @@ function OrganizerDashboard({ submissions, onNavigate, onSelectEvent }) {
                   <p className="font-semibold text-gray-900 leading-tight">{s.title}</p>
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-0.5">
                     <span className="text-xs text-gray-400">{s.organizer}</span>
-                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#00875A] bg-[#00875A]/8 px-1.5 py-0.5 rounded-md">
+                    <span className="sm:hidden inline-flex items-center gap-1 text-[10px] font-semibold text-[#00875A] bg-[#00875A]/8 px-1.5 py-0.5 rounded-md">
                       <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4-4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" /></svg>
                       {s.attendees?.toLocaleString()} attendees
                     </span>
                   </div>
                 </td>
-                {/* Type */}
-                <td className="hidden sm:table-cell px-4 py-3">
-                  <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${
-                    s.type === 'Big' ? 'bg-indigo-50 text-indigo-600' : 'bg-gray-100 text-gray-500'
-                  }`}>{s.type === 'Big' ? 'Large' : 'Small'}</span>
+                {/* Attendees */}
+                <td className="hidden sm:table-cell px-4 py-3 whitespace-nowrap">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#00875A] bg-[#00B14F]/10 px-2.5 py-1 rounded-lg">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" /></svg>
+                    {s.attendees?.toLocaleString() ?? '—'}
+                  </span>
                 </td>
                 {/* Status */}
                 <td className="px-4 py-3">
@@ -579,61 +563,6 @@ function StatBox({ label, value, sub, icon, color, highlight }) {
       </div>
       <p className="text-2xl font-extrabold text-gray-900">{value}</p>
       <p className="text-xs sm:text-[11px] text-gray-400 mt-0.5">{sub}</p>
-    </div>
-  );
-}
-
-function FilterDropdown({ value, onChange, options }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-  const selected = options.find(o => o.value === value);
-
-  useEffect(() => {
-    const handler = e => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, []);
-
-  return (
-    <div className="relative" ref={ref}>
-      <button
-        type="button"
-        onClick={() => setOpen(o => !o)}
-        className={`flex items-center gap-2 px-3 py-2 rounded-grab-md border bg-white text-sm font-medium transition-colors cursor-pointer ${
-          open ? 'border-[#00B14F] ring-2 ring-[#00B14F]/15' : 'border-gray-200 hover:bg-gray-50'
-        } text-gray-700`}
-      >
-        {selected?.label || value}
-        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className={`shrink-0 transition-transform text-gray-400 ${open ? 'rotate-180' : ''}`}>
-          <path d="M4 6l4 4 4-4" />
-        </svg>
-      </button>
-
-      {open && (
-        <div className="absolute left-0 top-full mt-1 min-w-[160px] bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden z-30">
-          {options.map((opt, i) => {
-            const active = value === opt.value;
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                onClick={() => { onChange(opt.value); setOpen(false); }}
-                className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm text-left transition-colors cursor-pointer border-none ${
-                  active ? 'bg-green-50 text-[#00B14F] font-semibold' : 'text-gray-700 hover:bg-gray-50'
-                }`}
-                style={i < options.length - 1 ? { borderBottom: '1px solid #f3f4f6' } : {}}
-              >
-                <span className="flex-1">{opt.label}</span>
-                {active && (
-                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="shrink-0">
-                    <path d="M3.5 8.5l3 3 6-6" />
-                  </svg>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      )}
     </div>
   );
 }

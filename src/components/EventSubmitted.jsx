@@ -1,10 +1,10 @@
-export default function BigEventSubmitted({ formData, onNavigate }) {
+export default function EventSubmitted({ formData, onNavigate }) {
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-16">
       <div className="text-center mb-8">
-        <div className="w-12 h-12 rounded-full bg-purple-50 flex items-center justify-center mx-auto mb-4">
+        <div className="w-12 h-12 rounded-full bg-green-50 flex items-center justify-center mx-auto mb-4">
           <svg width="24" height="24" viewBox="0 0 32 32" fill="none">
-            <path d="M8 16l5 5 11-11" stroke="#7c3aed" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M8 16l5 5 11-11" stroke="#00B14F" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </div>
         <h1 className="text-xl font-bold text-gray-900 mb-1">Proposal Submitted</h1>
@@ -44,7 +44,7 @@ export default function BigEventSubmitted({ formData, onNavigate }) {
       </div>
 
       <div className="flex justify-center gap-3">
-        <button onClick={() => onNavigate('big-status')} className="bg-purple-600 text-white px-5 py-2.5 rounded-md text-sm font-semibold hover:bg-purple-700 transition-colors">
+        <button onClick={() => onNavigate('status')} className="bg-[#00B14F] text-white px-5 py-2.5 rounded-md text-sm font-semibold hover:bg-[#009E47] transition-colors">
           View Status
         </button>
         <button onClick={() => onNavigate('dashboard')} className="px-5 py-2.5 rounded-md text-sm font-semibold border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors">
@@ -66,9 +66,9 @@ function Row({ label, value }) {
 
 function Step({ num, label, done, active }) {
   return (
-    <div className="flex flex-col items-center gap-1.5 min-w-0">
+    <div className="flex flex-col items-center gap-1.5 w-14 sm:w-auto shrink-0">
       <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
-        done ? 'bg-purple-600 text-white' : active ? 'bg-purple-100 text-purple-600 ring-2 ring-purple-300' : 'bg-gray-100 text-gray-400'
+        done ? 'bg-[#00B14F] text-white' : active ? 'bg-green-50 text-[#00B14F] ring-2 ring-[#00B14F]/40' : 'bg-gray-100 text-gray-400'
       }`}>
         {done ? '✓' : num}
       </div>
@@ -78,5 +78,5 @@ function Step({ num, label, done, active }) {
 }
 
 function StepLine() {
-  return <div className="flex-1 h-px mx-1 sm:mx-2 mt-[-18px] bg-gray-200" />;
+  return <div className="flex-1 min-w-[16px] h-px mx-1 sm:mx-2 self-start mt-[14px] bg-gray-200" />;
 }
