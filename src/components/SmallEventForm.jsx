@@ -105,7 +105,7 @@ export default function SmallEventForm({ onBack, onSubmitted }) {
           </div>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="desc" className="text-xs font-medium text-gray-600">Notes (optional)</label>
-            <textarea id="desc" value={form.description} placeholder="Anything else we should know about your event..." rows={3} className={inputClass + ' resize-y'} onChange={e => update('description', e.target.value)} />
+            <textarea id="desc" value={form.description} placeholder="Anything else we should know about your event..." rows={4} className={inputClass + ' min-h-[96px] leading-relaxed resize-y'} onChange={e => update('description', e.target.value)} />
           </div>
         </Section>
 

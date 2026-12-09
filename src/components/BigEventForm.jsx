@@ -147,7 +147,7 @@ export default function BigEventForm({ onBack, onSubmitted }) {
           </div>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="eventDetails" className="text-xs font-medium text-gray-600">Description</label>
-            <textarea id="eventDetails" value={form.eventDetails} placeholder="Describe your event, goals, and what you're looking for from Grab..." rows={4} className={inputClass + ' resize-y'} onChange={e => update('eventDetails', e.target.value)} />
+            <textarea id="eventDetails" value={form.eventDetails} placeholder="Describe your event, goals, and what you're looking for from Grab..." rows={4} className={inputClass + ' !h-auto min-h-[104px] py-3 leading-relaxed resize-y'} onChange={e => update('eventDetails', e.target.value)} />
           </div>
         </Section>
 

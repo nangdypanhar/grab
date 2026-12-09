@@ -54,14 +54,9 @@ export default function Dashboard({ submissions, onNavigate, isAdmin, onSelectEv
   return (
     <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-6">
       {/* Header row */}
-      <div className="flex flex-wrap items-end justify-between gap-2 mb-6">
-        <div>
-          <p className="text-xs font-semibold text-[#00B14F] uppercase tracking-widest mb-1">Partnerships</p>
-          <h1 className="text-2xl font-extrabold text-gray-900">Review Queue</h1>
-        </div>
-        <p className="text-sm text-gray-400">
-          {new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
-        </p>
+      <div className="mb-6">
+        <p className="text-xs font-semibold text-[#00B14F] uppercase tracking-widest mb-1">Partnerships</p>
+        <h1 className="text-2xl font-extrabold text-gray-900">Review Queue</h1>
       </div>
 
       {/* Pipeline stepper — horizontal connected steps */}
@@ -85,7 +80,7 @@ export default function Dashboard({ submissions, onNavigate, isAdmin, onSelectEv
                   active ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-400'
                 }`}>{count}</span>
               </div>
-              <span className={`text-[10px] mt-0.5 text-center ${active ? 'text-green-200' : 'text-gray-400'}`}>{step.desc}</span>
+              <span className={`text-xs md:text-[10px] mt-0.5 text-center leading-snug ${active ? 'text-green-200' : 'text-gray-400'}`}>{step.desc}</span>
               {i < LIFECYCLE_STEPS.length - 1 && (
                 <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke={active ? 'rgba(255,255,255,0.3)' : '#d1d5db'} strokeWidth="2" strokeLinecap="round" className="hidden md:block absolute -right-1.5 top-1/2 -translate-y-1/2 z-10">
                   <path d="M6 4l4 4-4 4" />
@@ -448,7 +443,11 @@ function OrganizerDashboard({ submissions, onNavigate, onSelectEvent }) {
 
       {/* Upcoming event highlight */}
       {nearest && (
-        <div className="bg-white border border-gray-200 rounded-grab-lg p-4 mb-6 flex flex-wrap items-center gap-x-4 gap-y-3">
+        <button
+          type="button"
+          onClick={() => onSelectEvent(nearest)}
+          className="group w-full text-left bg-white border border-gray-200 rounded-grab-lg p-4 mb-6 flex flex-wrap items-center gap-x-4 gap-y-3 cursor-pointer transition-all hover:border-[#00B14F]/50 hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00B14F]/30"
+        >
           <div className="w-12 h-12 rounded-grab-md bg-[#00B14F]/10 flex items-center justify-center shrink-0">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#00B14F" strokeWidth="1.5" strokeLinecap="round">
               <rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" />
@@ -465,7 +464,10 @@ function OrganizerDashboard({ submissions, onNavigate, onSelectEvent }) {
           <span className={`shrink-0 text-[11px] font-semibold px-2 py-1 rounded-lg ${statusStyle(nearest)}`}>
             {statusLabel(nearest)}
           </span>
-        </div>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" className="shrink-0 text-gray-300 group-hover:text-[#00B14F] transition-colors">
+            <path d="M6 4l4 4-4 4" />
+          </svg>
+        </button>
       )}
 
       {/* Table */}
@@ -576,7 +578,7 @@ function StatBox({ label, value, sub, icon, color, highlight }) {
         {icon}
       </div>
       <p className="text-2xl font-extrabold text-gray-900">{value}</p>
-      <p className="text-[11px] text-gray-400 mt-0.5">{sub}</p>
+      <p className="text-xs sm:text-[11px] text-gray-400 mt-0.5">{sub}</p>
     </div>
   );
 }

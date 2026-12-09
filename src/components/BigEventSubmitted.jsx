@@ -72,7 +72,7 @@ function Step({ num, label, done, active }) {
       }`}>
         {done ? '✓' : num}
       </div>
-      <span className={`text-[11px] sm:text-xs text-center leading-tight font-medium ${done || active ? 'text-gray-900' : 'text-gray-400'}`}>{label}</span>
+      <span className={`text-xs text-center leading-tight font-medium ${done || active ? 'text-gray-900' : 'text-gray-400'}`}>{label}</span>
     </div>
   );
 }
