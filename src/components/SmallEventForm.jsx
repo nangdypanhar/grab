@@ -118,10 +118,10 @@ export default function SmallEventForm({ onBack, onSubmitted }) {
         </Section>
 
         <div className="flex justify-end gap-3 pt-2">
-          <button type="button" onClick={onBack} className="px-5 py-2.5 rounded-xl text-sm font-semibold border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors cursor-pointer bg-white">
+          <button type="button" onClick={onBack} className="px-5 py-2.5 rounded-grab-md text-sm font-semibold border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors cursor-pointer bg-white">
             Cancel
           </button>
-          <button type="submit" className="bg-[#00B14F] text-white px-6 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#009A44] transition-colors cursor-pointer border-none">
+          <button type="submit" className="bg-[#00B14F] text-white px-6 py-2.5 rounded-grab-md text-sm font-semibold hover:bg-[#009E47] transition-colors cursor-pointer border-none">
             Submit Request
           </button>
         </div>
@@ -133,7 +133,7 @@ export default function SmallEventForm({ onBack, onSubmitted }) {
 function Section({ title, number, defaultOpen = false, children }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+    <div className="bg-white border border-gray-200 rounded-grab-md overflow-hidden">
       <button
         type="button"
         onClick={() => setOpen(o => !o)}

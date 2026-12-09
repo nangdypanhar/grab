@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import NotificationBell from './NotificationBell';
+import GrabLogo from './GrabLogo';
 
 export default function Navbar({ currentView, onNavigate, role, onRoleChange, onToggleDemo, bellNotifications, onClearBell, onClickNotification }) {
   const isAdmin = role === 'admin';
@@ -16,17 +17,12 @@ export default function Navbar({ currentView, onNavigate, role, onRoleChange, on
     <nav className="sticky top-0 z-50 bg-white border-b border-gray-200">
       <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
         <button
-          className="flex items-center gap-2.5 bg-transparent border-none cursor-pointer"
+          className="flex items-center gap-2 bg-transparent border-none cursor-pointer"
           onClick={() => onNavigate('home')}
         >
-          <svg width="30" height="30" viewBox="0 0 36 36" fill="none">
-            <rect width="36" height="36" rx="10" fill="#00B14F" />
-            <path d="M18 7c-5.5 0-10 4.5-10 10s4.5 10 10 10 10-4.5 10-10S23.5 7 18 7zm4.8 12.4h-3.2v3.2c0 .9-.7 1.6-1.6 1.6s-1.6-.7-1.6-1.6v-3.2h-3.2c-.9 0-1.6-.7-1.6-1.6s.7-1.6 1.6-1.6h3.2v-3.2c0-.9.7-1.6 1.6-1.6s1.6.7 1.6 1.6v3.2h3.2c.9 0 1.6.7 1.6 1.6s-.7 1.6-1.6 1.6z" fill="white" />
-            <circle cx="27" cy="9" r="4.5" fill="#FFD700" />
-            <path d="M25.5 9l1 1 2-2" stroke="#00573F" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-          </svg>
-          <span className="text-[15px] font-bold text-gray-900">
-            Grab <span className="text-grab-green">Event</span>
+          <GrabLogo height={22} />
+          <span className="mt-1 inline-flex items-center gap-0.5 leading-none">
+            <span className="text-[13px] font-bold text-white bg-[#00B14F] px-1.5 py-0.5 rounded">Event</span>
           </span>
         </button>
 
@@ -37,18 +33,6 @@ export default function Navbar({ currentView, onNavigate, role, onRoleChange, on
               onClick={() => onNavigate('home')}
             >
               Home
-            </button>
-          )}
-          {!isAdmin && (
-            <button
-              className={`hidden sm:flex items-center px-3 py-1.5 rounded-md text-sm transition-colors ${
-                currentView === 'dashboard'
-                  ? 'text-grab-green font-semibold bg-green-50'
-                  : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
-              }`}
-              onClick={() => onNavigate('dashboard')}
-            >
-              My Events
             </button>
           )}
 
@@ -73,15 +57,15 @@ export default function Navbar({ currentView, onNavigate, role, onRoleChange, on
           <div className="relative ml-2 pl-2 border-l border-gray-200" ref={ref}>
             <button
               onClick={() => setOpen(!open)}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-md border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
+              className="flex items-center gap-2 px-3 py-1.5 rounded-grab-md border border-[#E5E5E5] bg-white text-sm font-medium text-[#1C1C1C] hover:bg-[#F7F7F7] transition-colors cursor-pointer"
             >
-              <span className={`w-2 h-2 rounded-full ${isAdmin ? 'bg-[#00573F]' : 'bg-grab-green'}`} />
+              <span className={`w-2 h-2 rounded-full ${isAdmin ? 'bg-[#00875A]' : 'bg-grab-green'}`} />
               {isAdmin ? 'Grab Admin' : 'Organizer'}
               <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className={`transition-transform ${open ? 'rotate-180' : ''}`}><path d="M4 6l4 4 4-4" /></svg>
             </button>
 
             {open && (
-              <div className="absolute right-0 top-full mt-1 w-48 bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden">
+              <div className="absolute right-0 top-full mt-1 w-48 bg-white border border-[#E5E5E5] rounded-grab-md shadow-grab-md overflow-hidden">
                 <button
                   onClick={() => { onRoleChange('organizer'); setOpen(false); }}
                   className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm text-left transition-colors cursor-pointer border-none ${
@@ -99,7 +83,7 @@ export default function Navbar({ currentView, onNavigate, role, onRoleChange, on
                     isAdmin ? 'bg-gray-50 text-gray-900 font-semibold' : 'text-gray-700 hover:bg-gray-50'
                   }`}
                 >
-                  <span className="w-2 h-2 rounded-full bg-[#00573F]" />
+                  <span className="w-2 h-2 rounded-full bg-[#00875A]" />
                   Grab Admin
                   {isAdmin && <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="ml-auto"><path d="M3.5 8.5l3 3 6-6" /></svg>}
                 </button>
@@ -113,7 +97,7 @@ export default function Navbar({ currentView, onNavigate, role, onRoleChange, on
               <p className="text-sm font-semibold text-gray-900">{isAdmin ? 'Admin User' : 'Sari Vong'}</p>
               <p className="text-[11px] text-gray-400">{isAdmin ? 'Grab Partnership Team' : 'Event Organizer'}</p>
             </div>
-            <div className={`w-8 h-8 rounded-full text-white flex items-center justify-center text-xs font-bold ${isAdmin ? 'bg-[#00573F]' : 'bg-grab-green'}`}>
+            <div className={`w-8 h-8 rounded-full text-white flex items-center justify-center text-xs font-bold ${isAdmin ? 'bg-[#00875A]' : 'bg-grab-green'}`}>
               {isAdmin ? 'GA' : 'SV'}
             </div>
           </div>

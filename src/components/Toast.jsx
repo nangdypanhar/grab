@@ -46,7 +46,7 @@ function ToastItem({ notification, onDismiss }) {
 
   return (
     <div
-      className={`border rounded-xl p-3.5 shadow-lg backdrop-blur-sm transition-all duration-300 ${s.bg} ${
+      className={`border rounded-grab-md p-3.5 shadow-lg backdrop-blur-sm transition-all duration-300 ${s.bg} ${
         visible && !exiting ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'
       }`}
     >

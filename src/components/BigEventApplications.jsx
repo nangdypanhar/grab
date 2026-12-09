@@ -56,7 +56,7 @@ function PotentialGroup({ label, desc, color, count, events, onSelect }) {
   const c = colors[color];
 
   return (
-    <div className="bg-white border border-gray-100 rounded-xl overflow-hidden">
+    <div className="bg-white border border-gray-100 rounded-grab-md overflow-hidden">
       <div className={`${c.bg} px-6 py-4 flex items-center justify-between`}>
         <div>
           <h3 className={`text-sm font-bold ${c.text}`}>{label}</h3>

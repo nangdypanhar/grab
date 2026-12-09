@@ -1,8 +1,5 @@
 import { useState, useCallback } from 'react';
 import Navbar from './components/Navbar';
-import EventSelector from './components/EventSelector';
-import SmallEventForm from './components/SmallEventForm';
-import SmallEventSubmitted from './components/SmallEventSubmitted';
 import SmallEventStatus from './components/SmallEventStatus';
 import BigEventForm from './components/BigEventForm';
 import BigEventSubmitted from './components/BigEventSubmitted';
@@ -11,6 +8,7 @@ import AdminReview from './components/AdminReview';
 import Dashboard from './components/Dashboard';
 import { SplitToast } from './components/Toast';
 import NotificationBell from './components/NotificationBell';
+import GrabLogo from './components/GrabLogo';
 
 function generateCriteria(aiScore) {
   const maxes = { audienceReach: 30, audienceFit: 25, brandVisibility: 25, partnershipPotential: 20 };
@@ -58,31 +56,6 @@ function AppPanel({ role, submissions, onAddSubmission, onUpdateLifecycle, onOrg
     setView(v);
   }, []);
 
-  const addSmallSubmission = useCallback(data => {
-    const { potential, aiScore, criteria } = assignPotential(data.attendees);
-    const entry = {
-      id: Date.now(),
-      title: data.eventName,
-      type: 'Small',
-      organizer: data.organizer,
-      refId: `GP-${1050 + Math.floor(Math.random() * 100)}`,
-      date: data.date,
-      attendees: Number(data.attendees),
-      promo: Number(data.promoCodesRequested) || null,
-      lifecycle: 'review',
-      potential,
-      aiScore,
-      criteria,
-      reviewer: null,
-      receivedAgo: 'Just now',
-      submittedDate: new Date().toISOString(),
-    };
-    onAddSubmission(entry);
-    setSelectedEvent(entry);
-    setLastSubmitted({ ...data, type: 'Small' });
-    navigate('small-submitted');
-  }, [navigate, onAddSubmission]);
-
   const addBigSubmission = useCallback(data => {
     const { potential, aiScore, criteria } = assignPotential(data.expectedAttendees);
     const entry = {
@@ -109,7 +82,7 @@ function AppPanel({ role, submissions, onAddSubmission, onUpdateLifecycle, onOrg
   }, [navigate, onAddSubmission]);
 
   return (
-    <div className={`min-h-screen bg-[#fafafa] ${demoMode ? 'overflow-y-auto relative' : ''}`}>
+    <div className={`min-h-screen bg-[#F7F7F7] ${demoMode ? 'overflow-y-auto relative' : ''}`}>
       {/* Toast notifications (for sender confirmation) */}
       {demoMode && toastNotifications && (
         <SplitToast
@@ -119,33 +92,25 @@ function AppPanel({ role, submissions, onAddSubmission, onUpdateLifecycle, onOrg
         />
       )}
 
-      {/* Panel header for demo mode */}
-      {demoMode && (
-        <div className={`sticky top-0 z-40 px-4 py-2 text-center text-xs font-bold uppercase tracking-widest ${
-          isAdmin ? 'bg-[#00573F] text-white' : 'bg-[#00B14F] text-white'
-        }`}>
-          {isAdmin ? 'Grab Admin' : 'Organizer'}
-        </div>
-      )}
-
       {/* Mini nav for demo mode */}
       {demoMode && (
-        <div className="sticky top-7 z-30 bg-white border-b border-gray-200 px-4 py-2 flex items-center justify-between">
+        <div className={`sticky top-0 z-40 px-4 py-2.5 flex items-center justify-between border-b ${
+          isAdmin ? 'bg-[#00875A] border-[#00875A]' : 'bg-white border-gray-200'
+        }`}>
           <div className="flex items-center gap-2">
-            <svg width="20" height="20" viewBox="0 0 32 32" fill="none">
-              <rect width="32" height="32" rx="6" fill="#00B14F" />
-              <path d="M9 15.5C9 11.5 12 8 16 8s7 3.5 7 7.5c0 3-1.8 5.2-4 6.2l1 2.8h-8l1-2.8c-2.2-1-4-3.2-4-6.2z" fill="white" fillOpacity="0.95" />
-            </svg>
-            <span className="text-xs font-bold text-gray-900">
-              Grab <span className="text-[#00B14F]">{isAdmin ? 'Admin' : 'Organizer'}</span>
-            </span>
+            <GrabLogo height={16} color={isAdmin ? '#fff' : '#00B14F'} />
+            <span className={`text-[13px] font-bold px-1.5 py-0.5 rounded mt-0.5 ${
+              isAdmin ? 'bg-white/20 text-white' : 'bg-[#00B14F] text-white'
+            }`}>Event</span>
           </div>
-          <div className="flex items-center gap-2">
+          <span className={`text-[10px] font-bold uppercase tracking-widest ${
+            isAdmin ? 'text-white/70' : 'text-gray-400'
+          }`}>{isAdmin ? 'Admin' : 'Organizer'}</span>
+          <div className="flex items-center gap-1.5">
             {view !== 'home' && (
-              <button onClick={() => navigate('home')} className="text-[11px] px-2 py-1 rounded text-gray-500 hover:bg-gray-100 bg-transparent border-none cursor-pointer">Home</button>
-            )}
-            {!isAdmin && (
-              <button onClick={() => navigate('dashboard')} className={`text-[11px] px-2 py-1 rounded border-none cursor-pointer ${view === 'dashboard' ? 'text-[#00B14F] font-semibold bg-green-50' : 'text-gray-500 hover:bg-gray-100 bg-transparent'}`}>My Events</button>
+              <button onClick={() => navigate('home')} className={`text-[11px] px-2 py-1 rounded-md border-none cursor-pointer transition-colors ${
+                isAdmin ? 'text-white/80 hover:bg-white/10 bg-transparent' : 'text-gray-500 hover:bg-gray-100 bg-transparent'
+              }`}>Home</button>
             )}
             <NotificationBell
               notifications={bellNotifications || []}
@@ -161,8 +126,7 @@ function AppPanel({ role, submissions, onAddSubmission, onUpdateLifecycle, onOrg
         </div>
       )}
 
-      {view === 'home' && !isAdmin && <EventSelector onSelect={navigate} />}
-      {view === 'home' && isAdmin && (
+      {(view === 'home' || view === 'dashboard') && (
         <Dashboard
           submissions={submissions}
           onNavigate={navigate}
@@ -174,14 +138,8 @@ function AppPanel({ role, submissions, onAddSubmission, onUpdateLifecycle, onOrg
         />
       )}
 
-      {view === 'small-form' && (
-        <SmallEventForm onBack={() => navigate('home')} onSubmitted={addSmallSubmission} />
-      )}
-      {view === 'small-submitted' && (
-        <SmallEventSubmitted formData={lastSubmitted || {}} onNavigate={navigate} />
-      )}
       {view === 'small-status' && !isAdmin && (
-        <SmallEventStatus event={selectedEvent} onBack={() => navigate('dashboard')} onRespond={onOrganizerRespond} onOfferResponse={onOfferResponse} />
+        <SmallEventStatus event={selectedEvent} onBack={() => navigate('home')} onRespond={onOrganizerRespond} onOfferResponse={onOfferResponse} />
       )}
 
       {view === 'big-form' && (
@@ -191,23 +149,11 @@ function AppPanel({ role, submissions, onAddSubmission, onUpdateLifecycle, onOrg
         <BigEventSubmitted formData={lastSubmitted || {}} onNavigate={navigate} />
       )}
       {view === 'big-status' && !isAdmin && (
-        <BigEventStatus event={selectedEvent} onBack={() => navigate('dashboard')} onRespond={onOrganizerRespond} onOfferResponse={onOfferResponse} />
+        <BigEventStatus event={selectedEvent} onBack={() => navigate('home')} onRespond={onOrganizerRespond} onOfferResponse={onOfferResponse} />
       )}
 
       {view === 'admin-review' && isAdmin && (
         <AdminReview event={selectedEvent} onBack={() => navigate('home')} onUpdateLifecycle={onUpdateLifecycle} />
-      )}
-
-      {view === 'dashboard' && (
-        <Dashboard
-          submissions={submissions}
-          onNavigate={navigate}
-          isAdmin={isAdmin}
-          onSelectEvent={ev => {
-            setSelectedEvent(ev);
-            navigate(isAdmin ? 'admin-review' : (ev.type === 'Small' ? 'small-status' : 'big-status'));
-          }}
-        />
       )}
     </div>
   );
@@ -261,31 +207,6 @@ export default function App() {
     pushToast('Application Submitted', `"${entry.title}" sent to Grab for review.`, 'success', 'organizer');
     pushBell('New Application Received', `${entry.title} from ${entry.organizer} (AI Score: ${entry.aiScore}/100)`, 'new', 'admin', entry);
   }, [pushToast, pushBell]);
-
-  const addSmallSubmission = useCallback(data => {
-    const { potential, aiScore, criteria } = assignPotential(data.attendees);
-    const entry = {
-      id: Date.now(),
-      title: data.eventName,
-      type: 'Small',
-      organizer: data.organizer,
-      refId: `GP-${1050 + Math.floor(Math.random() * 100)}`,
-      date: data.date,
-      attendees: Number(data.attendees),
-      promo: Number(data.promoCodesRequested) || null,
-      lifecycle: 'review',
-      potential,
-      aiScore,
-      criteria,
-      reviewer: null,
-      receivedAgo: 'Just now',
-      submittedDate: new Date().toISOString(),
-    };
-    addSubmission(entry);
-    setSelectedEvent(entry);
-    setLastSubmitted({ ...data, type: 'Small' });
-    navigate('small-submitted');
-  }, [navigate, addSubmission]);
 
   const addBigSubmission = useCallback(data => {
     const { potential, aiScore, criteria } = assignPotential(data.expectedAttendees);
@@ -369,18 +290,15 @@ export default function App() {
     return (
       <div className="h-screen flex flex-col">
         {/* Demo mode top bar */}
-        <div className="bg-gray-900 text-white px-4 py-2 flex items-center justify-between shrink-0 z-50">
-          <div className="flex items-center gap-3">
-            <svg width="20" height="20" viewBox="0 0 32 32" fill="none">
-              <rect width="32" height="32" rx="6" fill="#00B14F" />
-              <path d="M9 15.5C9 11.5 12 8 16 8s7 3.5 7 7.5c0 3-1.8 5.2-4 6.2l1 2.8h-8l1-2.8c-2.2-1-4-3.2-4-6.2z" fill="white" fillOpacity="0.95" />
-            </svg>
-            <span className="text-sm font-bold">Grab Partnership Portal</span>
-            <span className="text-[10px] font-semibold bg-amber-500 text-white px-2 py-0.5 rounded-full uppercase tracking-wide">Live Demo</span>
+        <div className="bg-[#1C1C1C] text-white px-5 py-2.5 flex items-center justify-between shrink-0 z-50">
+          <div className="flex items-center gap-2">
+            <GrabLogo height={16} color="#00B14F" />
+            <span className="text-sm font-bold text-white leading-none mt-0.5">Event</span>
+            <span className="text-[9px] font-bold bg-amber-500 text-white px-2 py-0.5 rounded uppercase tracking-wider ml-1">Demo</span>
           </div>
           <button
             onClick={() => setDemoMode(false)}
-            className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-white/10 text-white hover:bg-white/20 transition-colors cursor-pointer border-none"
+            className="text-xs font-semibold px-3 py-1.5 rounded-grab-md bg-white/10 text-white hover:bg-white/20 transition-colors cursor-pointer border-none"
           >
             Exit Split Screen
           </button>
@@ -388,7 +306,7 @@ export default function App() {
 
         {/* Two panels side by side */}
         <div className="flex-1 flex overflow-hidden">
-          <div className="flex-1 border-r-2 border-gray-300 overflow-y-auto relative">
+          <div className="flex-1 border-r border-gray-200 overflow-y-auto relative">
             <AppPanel
               role="organizer"
               submissions={submissions}
@@ -426,7 +344,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#fafafa] relative">
+    <div className="min-h-screen bg-[#F7F7F7] relative">
       <SplitToast
         notifications={toasts}
         onDismiss={dismissToast}
@@ -454,8 +372,7 @@ export default function App() {
         }}
       />
 
-      {view === 'home' && !isAdmin && <EventSelector onSelect={navigate} />}
-      {view === 'home' && isAdmin && (
+      {(view === 'home' || view === 'dashboard') && (
         <Dashboard
           submissions={submissions}
           onNavigate={navigate}
@@ -467,14 +384,8 @@ export default function App() {
         />
       )}
 
-      {view === 'small-form' && (
-        <SmallEventForm onBack={() => navigate('home')} onSubmitted={addSmallSubmission} />
-      )}
-      {view === 'small-submitted' && (
-        <SmallEventSubmitted formData={lastSubmitted || {}} onNavigate={navigate} />
-      )}
       {view === 'small-status' && !isAdmin && (
-        <SmallEventStatus event={selectedEvent} onBack={() => navigate('dashboard')} onRespond={handleOrganizerRespond} onOfferResponse={handleOfferResponse} />
+        <SmallEventStatus event={selectedEvent} onBack={() => navigate('home')} onRespond={handleOrganizerRespond} onOfferResponse={handleOfferResponse} />
       )}
 
       {view === 'big-form' && (
@@ -484,23 +395,11 @@ export default function App() {
         <BigEventSubmitted formData={lastSubmitted || {}} onNavigate={navigate} />
       )}
       {view === 'big-status' && !isAdmin && (
-        <BigEventStatus event={selectedEvent} onBack={() => navigate('dashboard')} onRespond={handleOrganizerRespond} onOfferResponse={handleOfferResponse} />
+        <BigEventStatus event={selectedEvent} onBack={() => navigate('home')} onRespond={handleOrganizerRespond} onOfferResponse={handleOfferResponse} />
       )}
 
       {view === 'admin-review' && isAdmin && (
         <AdminReview event={selectedEvent} onBack={() => navigate('home')} onUpdateLifecycle={handleUpdateLifecycle} />
-      )}
-
-      {view === 'dashboard' && (
-        <Dashboard
-          submissions={submissions}
-          onNavigate={navigate}
-          isAdmin={isAdmin}
-          onSelectEvent={ev => {
-            setSelectedEvent(ev);
-            navigate(isAdmin ? 'admin-review' : (ev.type === 'Small' ? 'small-status' : 'big-status'));
-          }}
-        />
       )}
     </div>
   );

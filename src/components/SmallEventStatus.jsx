@@ -57,7 +57,7 @@ export default function SmallEventStatus({ event, onBack, onRespond, onOfferResp
       </div>
 
       {/* Progress */}
-      <div className="bg-white border border-gray-200 rounded-xl p-5 mb-5">
+      <div className="bg-white border border-gray-200 rounded-grab-md p-5 mb-5">
         <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-4">Application Progress</p>
         <div className="flex items-center gap-0">
           <Step num="1" label="Submitted" done />
@@ -71,7 +71,7 @@ export default function SmallEventStatus({ event, onBack, onRespond, onOfferResp
       </div>
 
       {/* Submission Details */}
-      <div className="bg-white border border-gray-200 rounded-xl p-5 mb-5">
+      <div className="bg-white border border-gray-200 rounded-grab-md p-5 mb-5">
         <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">Submission Details</p>
         <div className="grid sm:grid-cols-2 gap-x-8 gap-y-2.5">
           <Row label="Organizer" value={e.organizer} />
@@ -91,7 +91,7 @@ export default function SmallEventStatus({ event, onBack, onRespond, onOfferResp
         />
       )}
       {e.lifecycle === 'waiting' && !responded && (
-        <div className="border rounded-xl p-5 bg-amber-50 border-amber-200 mb-5">
+        <div className="border rounded-grab-md p-5 bg-amber-50 border-amber-200 mb-5">
           <div className="flex items-start gap-3 mb-4">
             <div className="w-8 h-8 rounded-lg bg-white/60 flex items-center justify-center shrink-0 mt-0.5">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><path d="M12 8v4M12 16h.01" /></svg>
@@ -129,7 +129,7 @@ export default function SmallEventStatus({ event, onBack, onRespond, onOfferResp
               <div className="flex items-center justify-center gap-2">
                 <svg width="14" height="14" viewBox="0 0 16 16" fill="#00B14F"><path d="M3 1h7l3 3v9a2 2 0 01-2 2H3a2 2 0 01-2-2V3a2 2 0 012-2z" /></svg>
                 <span className="text-sm font-medium text-gray-700">{replyFile.name}</span>
-                <a href={replyFile.url} target="_blank" rel="noopener noreferrer" className="text-[#00B14F] hover:text-[#00573F] p-0.5" title="Preview file">
+                <a href={replyFile.url} target="_blank" rel="noopener noreferrer" className="text-[#00B14F] hover:text-[#005339] p-0.5" title="Preview file">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
                 </a>
                 <button onClick={() => setReplyFile(null)} className="text-gray-400 hover:text-red-500 bg-transparent border-none cursor-pointer p-0.5">
@@ -142,7 +142,7 @@ export default function SmallEventStatus({ event, onBack, onRespond, onOfferResp
             onClick={() => { setResponded(true); onRespond?.(e.id, { text: replyText, fileName: replyFile?.name || '', fileUrl: replyFile?.url || '' }); }}
             disabled={!replyText.trim() && !replyFile}
             className={`w-full py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer border-none ${
-              replyText.trim() || replyFile ? 'bg-[#00B14F] text-white hover:bg-[#009A44]' : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+              replyText.trim() || replyFile ? 'bg-[#00B14F] text-white hover:bg-[#009E47]' : 'bg-gray-100 text-gray-400 cursor-not-allowed'
             }`}
           >
             Send Response
@@ -150,7 +150,7 @@ export default function SmallEventStatus({ event, onBack, onRespond, onOfferResp
         </div>
       )}
       {e.lifecycle === 'waiting' && responded && (
-        <div className="border rounded-xl p-5 bg-emerald-50 border-emerald-200">
+        <div className="border rounded-grab-md p-5 bg-emerald-50 border-emerald-200">
           <div className="flex items-start gap-3 mb-3">
             <div className="w-8 h-8 rounded-lg bg-white/60 flex items-center justify-center shrink-0 mt-0.5">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><path d="M9 12l2 2 4-4" /></svg>
@@ -188,7 +188,7 @@ export default function SmallEventStatus({ event, onBack, onRespond, onOfferResp
         />
       )}
       {e.lifecycle === 'decision' && !offerResponded && (
-        <div className="border rounded-xl p-5 bg-purple-50 border-purple-200 mb-5">
+        <div className="border rounded-grab-md p-5 bg-purple-50 border-purple-200 mb-5">
           <div className="flex items-start gap-3 mb-4">
             <div className="w-8 h-8 rounded-lg bg-white/60 flex items-center justify-center shrink-0 mt-0.5">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" strokeWidth="2" strokeLinecap="round"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18" /></svg>
@@ -218,7 +218,7 @@ export default function SmallEventStatus({ event, onBack, onRespond, onOfferResp
           <div className="flex gap-3">
             <button
               onClick={() => { setOfferResponded('accepted'); onOfferResponse?.(e.id, true); }}
-              className="flex-1 py-2.5 rounded-lg text-sm font-semibold bg-[#00B14F] text-white hover:bg-[#009A44] transition-colors cursor-pointer border-none"
+              className="flex-1 py-2.5 rounded-lg text-sm font-semibold bg-[#00B14F] text-white hover:bg-[#009E47] transition-colors cursor-pointer border-none"
             >
               Accept Offer
             </button>
@@ -266,7 +266,7 @@ export default function SmallEventStatus({ event, onBack, onRespond, onOfferResp
 
       {/* What to expect */}
       {(effectiveLifecycle === 'review' || effectiveLifecycle === 'waiting') && (
-        <div className="bg-white border border-gray-200 rounded-xl p-5 mt-5">
+        <div className="bg-white border border-gray-200 rounded-grab-md p-5 mt-5">
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">What happens next</p>
           <div className="space-y-3">
             <ExpectRow step="1" title="Grab reviews your request" desc="The team checks event details and audience fit" active={effectiveLifecycle === 'review'} done={effectiveLifecycle !== 'review'} />
@@ -288,7 +288,7 @@ function formatDate(d) {
 
 function StatusMessage({ icon, bg, title, desc }) {
   return (
-    <div className={`border rounded-xl p-5 ${bg}`}>
+    <div className={`border rounded-grab-md p-5 ${bg}`}>
       <div className="flex items-start gap-3">
         <div className="w-8 h-8 rounded-lg bg-white/60 flex items-center justify-center shrink-0 mt-0.5">{icon}</div>
         <div>

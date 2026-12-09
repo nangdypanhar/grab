@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 
 const LIFECYCLE_STEPS = [
   { key: 'review', label: 'To Review', desc: 'New applications' },
@@ -65,7 +65,7 @@ export default function Dashboard({ submissions, onNavigate, isAdmin, onSelectEv
       </div>
 
       {/* Pipeline stepper — horizontal connected steps */}
-      <div className="bg-white border border-gray-200 rounded-2xl p-1 mb-6 flex">
+      <div className="bg-white border border-gray-200 rounded-grab-lg p-1 mb-6 flex">
         {LIFECYCLE_STEPS.map((step, i) => {
           const active = activeStep === step.key;
           const count = counts[step.key];
@@ -73,10 +73,10 @@ export default function Dashboard({ submissions, onNavigate, isAdmin, onSelectEv
             <button
               key={step.key}
               onClick={() => { setActiveStep(step.key); setPreviewId(null); }}
-              className={`flex-1 relative flex flex-col items-center py-3 px-2 rounded-xl transition-all cursor-pointer border-none ${
+              className={`flex-1 relative flex flex-col items-center py-3 px-2 rounded-grab-md transition-all cursor-pointer border-none ${
                 active
-                  ? 'bg-[#00573F] text-white shadow-sm'
-                  : 'bg-transparent text-gray-500 hover:text-[#00573F] hover:bg-green-50'
+                  ? 'bg-[#00875A] text-white shadow-sm'
+                  : 'bg-transparent text-gray-500 hover:text-[#00875A] hover:bg-green-50'
               }`}
             >
               <div className="flex items-center gap-2">
@@ -107,18 +107,18 @@ export default function Dashboard({ submissions, onNavigate, isAdmin, onSelectEv
             placeholder="Search by name or organizer..."
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#00B14F]/20 focus:border-[#00B14F]"
+            className="w-full pl-9 pr-3 py-2 bg-white border border-gray-200 rounded-grab-md text-sm focus:outline-none focus:ring-2 focus:ring-[#00B14F]/20 focus:border-[#00B14F]"
           />
         </div>
-        <select
+        <FilterDropdown
           value={sizeFilter}
-          onChange={e => setSizeFilter(e.target.value)}
-          className="px-3 py-2 bg-white border border-gray-200 rounded-xl text-sm text-gray-600 focus:outline-none cursor-pointer"
-        >
-          <option value="all">All sizes</option>
-          <option value="small">Small events</option>
-          <option value="big">Big events</option>
-        </select>
+          onChange={setSizeFilter}
+          options={[
+            { value: 'all', label: 'All sizes' },
+            { value: 'small', label: 'Small events' },
+            { value: 'big', label: 'Big events' },
+          ]}
+        />
         <span className="text-xs text-gray-400 ml-auto">
           Sorted by AI score (highest first)
         </span>
@@ -129,7 +129,7 @@ export default function Dashboard({ submissions, onNavigate, isAdmin, onSelectEv
         {/* Card list */}
         <div className={`${previewEvent ? 'flex-1 min-w-0' : 'w-full'} transition-all space-y-3`}>
           {filtered.length === 0 && (
-            <div className="bg-white border border-gray-200 rounded-2xl p-12 text-center">
+            <div className="bg-white border border-gray-200 rounded-grab-lg p-12 text-center">
               <div className="w-12 h-12 rounded-full bg-gray-50 flex items-center justify-center mx-auto mb-3">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#d1d5db" strokeWidth="1.5"><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M9 9h6M9 13h4" /></svg>
               </div>
@@ -143,15 +143,15 @@ export default function Dashboard({ submissions, onNavigate, isAdmin, onSelectEv
               <div
                 key={s.id}
                 onClick={() => setPreviewId(isSelected ? null : s.id)}
-                className={`bg-white border rounded-2xl p-4 cursor-pointer transition-all ${
+                className={`bg-white border rounded-grab-lg p-4 cursor-pointer transition-all ${
                   isSelected
-                    ? 'border-[#00B14F] shadow-md ring-1 ring-[#00B14F]/10'
+                    ? 'border-[#00B14F] shadow-md ring-2 ring-[#00B14F]/15 bg-[#00B14F]/[0.02]'
                     : 'border-gray-200 hover:border-gray-300 hover:shadow-sm'
                 } ${s.receivedAgo === 'Just now' ? 'highlight-new' : ''}`}
               >
                 <div className="flex items-center gap-4">
                   {/* AI score badge — left */}
-                  <div className="shrink-0 w-16 h-16 rounded-xl flex flex-col items-center justify-center border" style={{ borderColor: grade.color + '30', backgroundColor: grade.color + '08' }}>
+                  <div className="shrink-0 w-16 h-16 rounded-grab-md flex flex-col items-center justify-center border" style={{ borderColor: grade.color + '30', backgroundColor: grade.color + '08' }}>
                     <span className="text-xl font-extrabold leading-none" style={{ color: grade.color }}>{s.aiScore}</span>
                     <span className="text-[9px] font-semibold uppercase tracking-wide mt-0.5" style={{ color: grade.color }}>{grade.label}</span>
                   </div>
@@ -166,23 +166,17 @@ export default function Dashboard({ submissions, onNavigate, isAdmin, onSelectEv
                     </div>
                     <div className="flex items-center gap-2 mt-0.5">
                       <p className="text-xs text-gray-400 truncate">{s.organizer} · {s.refId}</p>
-                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#00573F] bg-[#00B14F]/10 px-1.5 py-0.5 rounded-md shrink-0">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#00875A] bg-[#00875A]/8 px-1.5 py-0.5 rounded-md shrink-0">
                         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4-4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" /></svg>
                         {s.attendees?.toLocaleString()} attendees
                       </span>
                     </div>
-                    {/* Criteria mini-bar */}
-                    <div className="flex gap-0.5 mt-2 h-1.5 rounded-full overflow-hidden bg-gray-100 max-w-[200px]">
-                      {s.criteria && Object.entries(s.criteria).map(([k, v], ci) => {
-                        const max = [30, 25, 25, 20][ci];
-                        return (
-                          <div key={k} className="h-full rounded-full" style={{
-                            width: `${(v / max) * 25}%`,
-                            backgroundColor: POTENTIAL_COLOR[s.potential],
-                            opacity: 0.5 + (ci * 0.15),
-                          }} />
-                        );
-                      })}
+                    {/* Score mini-bar */}
+                    <div className="mt-2 h-1.5 rounded-full overflow-hidden bg-gray-100 max-w-[160px]">
+                      <div className="h-full rounded-full transition-all duration-500" style={{
+                        width: `${s.aiScore}%`,
+                        backgroundColor: grade.color,
+                      }} />
                     </div>
                   </div>
 
@@ -193,7 +187,7 @@ export default function Dashboard({ submissions, onNavigate, isAdmin, onSelectEv
                       <p className="text-sm font-semibold text-gray-700">{formatDate(s.date)}</p>
                     </div>
                     {s.reviewer && (
-                      <div className="w-7 h-7 rounded-full bg-[#00573F] text-white flex items-center justify-center text-[10px] font-bold" title={s.reviewer}>
+                      <div className="w-7 h-7 rounded-full bg-[#00875A] text-white flex items-center justify-center text-[10px] font-bold" title={s.reviewer}>
                         {s.reviewer.split(' ').map(w => w[0]).join('')}
                       </div>
                     )}
@@ -226,18 +220,22 @@ export default function Dashboard({ submissions, onNavigate, isAdmin, onSelectEv
 function DetailPanel({ event, onOpen }) {
   const criteria = event.criteria || {};
   const CRITERIA_LIST = [
-    { key: 'audienceReach', label: 'Audience reach', max: 30, icon: '👥' },
-    { key: 'audienceFit', label: 'Audience fit', max: 25, icon: '🎯' },
-    { key: 'brandVisibility', label: 'Brand visibility', max: 25, icon: '📢' },
-    { key: 'partnershipPotential', label: 'Partnership potential', max: 20, icon: '🤝' },
+    { key: 'audienceReach', label: 'Audience reach', max: 30, color: '#00B14F',
+      icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4-4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" /></svg> },
+    { key: 'audienceFit', label: 'Audience fit', max: 25, color: '#3B82F6',
+      icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" /></svg> },
+    { key: 'brandVisibility', label: 'Brand visibility', max: 25, color: '#8B5CF6',
+      icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg> },
+    { key: 'partnershipPotential', label: 'Partnership potential', max: 20, color: '#F59E0B',
+      icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg> },
   ];
 
   const grade = getScoreGrade(event.aiScore);
 
   return (
-    <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
+    <div className="bg-white border border-gray-200 rounded-grab-lg overflow-hidden">
       {/* Score hero */}
-      <div className="relative p-6 pb-5 bg-gradient-to-br from-[#00573F] to-[#008C4A] text-white">
+      <div className="relative p-6 pb-5 bg-gradient-to-br from-[#00875A] to-[#00A86B] text-white">
         <div className="flex items-start justify-between mb-4">
           <div>
             <h3 className="font-bold text-lg leading-tight">{event.title}</h3>
@@ -247,7 +245,6 @@ function DetailPanel({ event, onOpen }) {
             event.type === 'Big' ? 'bg-white/20 text-green-100' : 'bg-white/10 text-green-200'
           }`}>{event.type === 'Big' ? 'Large' : 'Small'}</span>
         </div>
-        {/* Big score */}
         <div className="flex items-end gap-3">
           <div>
             <p className="text-[10px] uppercase tracking-widest text-green-200 mb-1">AI Score</p>
@@ -263,13 +260,12 @@ function DetailPanel({ event, onOpen }) {
             {event.potential} potential
           </span>
         </div>
-        {/* Score bar */}
         <div className="mt-4 h-2 bg-white/10 rounded-full overflow-hidden">
           <div className="h-full rounded-full transition-all duration-700" style={{ width: `${event.aiScore}%`, backgroundColor: grade.color }} />
         </div>
       </div>
 
-      {/* Criteria breakdown */}
+      {/* Criteria breakdown — each bar has its own color */}
       <div className="p-5 border-b border-gray-100">
         <p className="text-xs font-semibold text-gray-900 uppercase tracking-wide mb-3">Score Breakdown</p>
         <div className="space-y-3">
@@ -278,16 +274,16 @@ function DetailPanel({ event, onOpen }) {
             const pct = Math.round((val / c.max) * 100);
             return (
               <div key={c.key} className="flex items-center gap-3">
-                <span className="text-sm shrink-0 w-5 text-center">{c.icon}</span>
+                <span className="shrink-0 w-6 h-6 rounded-md flex items-center justify-center" style={{ backgroundColor: c.color + '15', color: c.color }}>{c.icon}</span>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between mb-1">
                     <span className="text-xs text-gray-600">{c.label}</span>
-                    <span className="text-xs font-bold text-gray-800">{val}<span className="text-gray-400 font-normal">/{c.max}</span></span>
+                    <span className="text-xs font-bold" style={{ color: c.color }}>{val}<span className="text-gray-400 font-normal">/{c.max}</span></span>
                   </div>
                   <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
                     <div className="h-full rounded-full transition-all duration-500" style={{
                       width: `${pct}%`,
-                      backgroundColor: pct >= 75 ? '#10b981' : pct >= 50 ? '#f59e0b' : '#ef4444',
+                      backgroundColor: c.color,
                     }} />
                   </div>
                 </div>
@@ -309,7 +305,7 @@ function DetailPanel({ event, onOpen }) {
       <div className="p-5">
         <button
           onClick={() => onOpen(event)}
-          className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold bg-[#00B14F] text-white hover:bg-[#009A44] transition-colors cursor-pointer border-none"
+          className="w-full flex items-center justify-center gap-2 py-3 rounded-grab-md text-sm font-bold bg-[#00B14F] text-white hover:bg-[#009E47] transition-colors cursor-pointer border-none"
         >
           Open full review
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -394,11 +390,11 @@ function OrganizerDashboard({ submissions, onNavigate, onSelectEvent }) {
           <h1 className="text-2xl font-extrabold text-gray-900">My Events</h1>
         </div>
         <button
-          onClick={() => onNavigate('home')}
-          className="bg-[#00B14F] text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#009A44] transition-colors cursor-pointer border-none flex items-center gap-1.5"
+          onClick={() => onNavigate('big-form')}
+          className="bg-[#00B14F] text-white px-4 py-2.5 rounded-grab-md text-sm font-semibold hover:bg-[#009E47] transition-colors cursor-pointer border-none flex items-center gap-1.5"
         >
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M8 3v10M3 8h10" /></svg>
-          New Submission
+          New Event Proposal
         </button>
       </div>
 
@@ -430,8 +426,8 @@ function OrganizerDashboard({ submissions, onNavigate, onSelectEvent }) {
 
       {/* Upcoming event highlight */}
       {nearest && (
-        <div className="bg-white border border-gray-200 rounded-2xl p-4 mb-6 flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-[#00B14F]/10 flex items-center justify-center shrink-0">
+        <div className="bg-white border border-gray-200 rounded-grab-lg p-4 mb-6 flex items-center gap-4">
+          <div className="w-12 h-12 rounded-grab-md bg-[#00B14F]/10 flex items-center justify-center shrink-0">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#00B14F" strokeWidth="1.5" strokeLinecap="round">
               <rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" />
             </svg>
@@ -451,7 +447,7 @@ function OrganizerDashboard({ submissions, onNavigate, onSelectEvent }) {
       )}
 
       {/* Table */}
-      <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
+      <div className="bg-white border border-gray-200 rounded-grab-lg overflow-hidden">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-gray-200 bg-gray-50/60">
@@ -470,7 +466,7 @@ function OrganizerDashboard({ submissions, onNavigate, onSelectEvent }) {
                   <p className="font-semibold text-gray-900 leading-tight">{s.title}</p>
                   <div className="flex items-center gap-2 mt-0.5">
                     <span className="text-xs text-gray-400">{s.organizer}</span>
-                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#00573F] bg-[#00B14F]/10 px-1.5 py-0.5 rounded-md">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#00875A] bg-[#00875A]/8 px-1.5 py-0.5 rounded-md">
                       <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4-4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" /></svg>
                       {s.attendees?.toLocaleString()} attendees
                     </span>
@@ -550,13 +546,68 @@ function OrganizerDashboard({ submissions, onNavigate, onSelectEvent }) {
 
 function StatBox({ label, value, sub, icon, color, highlight }) {
   return (
-    <div className={`rounded-2xl border p-4 ${color} transition-all ${highlight ? 'ring-2 ring-amber-300/50' : ''}`}>
+    <div className={`rounded-grab-lg border p-4 ${color} transition-all ${highlight ? 'ring-2 ring-amber-300/50' : ''}`}>
       <div className="flex items-center justify-between mb-3">
         <span className="text-xs font-semibold text-gray-500">{label}</span>
         {icon}
       </div>
       <p className="text-2xl font-extrabold text-gray-900">{value}</p>
       <p className="text-[11px] text-gray-400 mt-0.5">{sub}</p>
+    </div>
+  );
+}
+
+function FilterDropdown({ value, onChange, options }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  const selected = options.find(o => o.value === value);
+
+  useEffect(() => {
+    const handler = e => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        onClick={() => setOpen(o => !o)}
+        className={`flex items-center gap-2 px-3 py-2 rounded-grab-md border bg-white text-sm font-medium transition-colors cursor-pointer ${
+          open ? 'border-[#00B14F] ring-2 ring-[#00B14F]/15' : 'border-gray-200 hover:bg-gray-50'
+        } text-gray-700`}
+      >
+        {selected?.label || value}
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className={`shrink-0 transition-transform text-gray-400 ${open ? 'rotate-180' : ''}`}>
+          <path d="M4 6l4 4 4-4" />
+        </svg>
+      </button>
+
+      {open && (
+        <div className="absolute left-0 top-full mt-1 min-w-[160px] bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden z-30">
+          {options.map((opt, i) => {
+            const active = value === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => { onChange(opt.value); setOpen(false); }}
+                className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm text-left transition-colors cursor-pointer border-none ${
+                  active ? 'bg-green-50 text-[#00B14F] font-semibold' : 'text-gray-700 hover:bg-gray-50'
+                }`}
+                style={i < options.length - 1 ? { borderBottom: '1px solid #f3f4f6' } : {}}
+              >
+                <span className="flex-1">{opt.label}</span>
+                {active && (
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="shrink-0">
+                    <path d="M3.5 8.5l3 3 6-6" />
+                  </svg>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

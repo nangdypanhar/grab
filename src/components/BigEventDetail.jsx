@@ -34,7 +34,7 @@ export default function BigEventDetail({ event, onBack }) {
           {/* Main */}
           <div className="lg:col-span-3 flex flex-col gap-6">
             {/* AI Score */}
-            <div className="bg-white border border-gray-100 rounded-xl p-6">
+            <div className="bg-white border border-gray-100 rounded-grab-md p-6">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-sm font-bold text-grab-dark">AI Potential Score</h3>
                 <div className="text-3xl font-extrabold text-purple-600">{event.aiScore}<span className="text-sm text-grab-gray-text font-medium">/100</span></div>
@@ -59,7 +59,7 @@ export default function BigEventDetail({ event, onBack }) {
             </div>
 
             {/* Proposal Summary */}
-            <div className="bg-white border border-gray-100 rounded-xl p-6">
+            <div className="bg-white border border-gray-100 rounded-grab-md p-6">
               <h3 className="text-sm font-bold text-grab-dark mb-4">Proposal Summary</h3>
               <div className="grid sm:grid-cols-2 gap-x-8 gap-y-3">
                 <InfoRow label="Organization" value={event.organizer} />
@@ -74,22 +74,22 @@ export default function BigEventDetail({ event, onBack }) {
 
           {/* Sidebar */}
           <div className="lg:col-span-2 flex flex-col gap-6">
-            <div className="bg-white border border-gray-100 rounded-xl p-6">
+            <div className="bg-white border border-gray-100 rounded-grab-md p-6">
               <h3 className="text-sm font-bold text-grab-dark mb-4">Grab Team Actions</h3>
               <div className="flex flex-col gap-2.5">
-                <button onClick={() => setAction('accepted')} className="w-full bg-grab-green text-white py-3 rounded-xl text-sm font-bold hover:bg-grab-green-dark transition-all">
+                <button onClick={() => setAction('accepted')} className="w-full bg-grab-green text-white py-3 rounded-grab-md text-sm font-bold hover:bg-grab-green-dark transition-all">
                   Accept Partnership
                 </button>
-                <button onClick={() => setAction('clarification')} className="w-full py-3 rounded-xl text-sm font-bold border border-purple-200 text-purple-600 hover:bg-purple-50 transition-colors">
+                <button onClick={() => setAction('clarification')} className="w-full py-3 rounded-grab-md text-sm font-bold border border-purple-200 text-purple-600 hover:bg-purple-50 transition-colors">
                   Request Clarification
                 </button>
-                <button onClick={() => setAction('rejected')} className="w-full py-3 rounded-xl text-sm font-bold border border-red-200 text-red-500 hover:bg-red-50 transition-colors">
+                <button onClick={() => setAction('rejected')} className="w-full py-3 rounded-grab-md text-sm font-bold border border-red-200 text-red-500 hover:bg-red-50 transition-colors">
                   Reject Proposal
                 </button>
               </div>
             </div>
 
-            <div className="bg-white border border-gray-100 rounded-xl p-6">
+            <div className="bg-white border border-gray-100 rounded-grab-md p-6">
               <h3 className="text-sm font-bold text-grab-dark mb-3">Documents</h3>
               <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
                 <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M4 2h8l4 4v10a2 2 0 01-2 2H4a2 2 0 01-2-2V4a2 2 0 012-2z" stroke="#7c3aed" strokeWidth="1.5" fill="none" /></svg>
@@ -108,7 +108,7 @@ export default function BigEventDetail({ event, onBack }) {
 
 function RejectedBanner() {
   return (
-    <div className="bg-red-50 border border-red-200 rounded-xl p-8 text-center">
+    <div className="bg-red-50 border border-red-200 rounded-grab-md p-8 text-center">
       <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><path d="M15 9l-6 6M9 9l6 6" /></svg>
       </div>
@@ -131,7 +131,7 @@ function RejectedBanner() {
 
 function ClarificationBanner() {
   return (
-    <div className="bg-purple-50 border border-purple-200 rounded-xl p-8">
+    <div className="bg-purple-50 border border-purple-200 rounded-grab-md p-8">
       <h2 className="text-lg font-extrabold text-grab-dark mb-1">Proposal Clarification Required</h2>
       <div className="mt-4">
         <p className="text-sm font-bold text-grab-dark mb-2">Message from Grab:</p>
@@ -145,13 +145,13 @@ function ClarificationBanner() {
           <li>Can you provide more details about the expected audience reach?</li>
         </ol>
         <p className="text-sm font-bold text-grab-dark mt-5 mb-2">Additional documents:</p>
-        <div className="border-2 border-dashed border-purple-200 rounded-xl p-6 text-center">
+        <div className="border-2 border-dashed border-purple-200 rounded-grab-md p-6 text-center">
           <label className="cursor-pointer text-sm font-bold text-purple-600 hover:underline">
             Upload revised proposal
             <input type="file" className="hidden" />
           </label>
         </div>
-        <button className="mt-4 bg-purple-500 text-white px-6 py-3 rounded-xl text-sm font-bold hover:bg-purple-600 transition-all">
+        <button className="mt-4 bg-purple-500 text-white px-6 py-3 rounded-grab-md text-sm font-bold hover:bg-purple-600 transition-all">
           Submit Updated Proposal
         </button>
       </div>
@@ -161,13 +161,13 @@ function ClarificationBanner() {
 
 function AcceptedBanner({ event }) {
   return (
-    <div className="bg-grab-green-50 border border-grab-green-light rounded-xl p-8">
+    <div className="bg-grab-green-50 border border-grab-green-light rounded-grab-md p-8">
       <div className="text-center mb-6">
         <p className="text-xs font-bold text-grab-green uppercase tracking-[0.12em] mb-1">Partnership Accepted</p>
         <h2 className="text-xl font-extrabold text-grab-dark">Let's Partner Together!</h2>
       </div>
 
-      <div className="bg-white rounded-xl p-6 mb-6">
+      <div className="bg-white rounded-grab-md p-6 mb-6">
         <h3 className="text-sm font-bold text-grab-dark mb-4">Proposed Partnership Terms</h3>
 
         <div className="mb-4">
@@ -205,10 +205,10 @@ function AcceptedBanner({ event }) {
       </div>
 
       <div className="flex gap-3">
-        <button className="flex-1 bg-grab-green text-white py-3 rounded-xl text-sm font-bold hover:bg-grab-green-dark transition-all">
+        <button className="flex-1 bg-grab-green text-white py-3 rounded-grab-md text-sm font-bold hover:bg-grab-green-dark transition-all">
           Accept Partnership Offer
         </button>
-        <button className="flex-1 py-3 rounded-xl text-sm font-bold border border-gray-200 text-grab-dark hover:bg-white transition-colors">
+        <button className="flex-1 py-3 rounded-grab-md text-sm font-bold border border-gray-200 text-grab-dark hover:bg-white transition-colors">
           Request Negotiation
         </button>
       </div>

@@ -9,9 +9,9 @@
 }
 
 body {
-  font-family: 'Nunito', system-ui, -apple-system, sans-serif;
-  background: #fafafa;
-  color: #1A1A1A;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background: #F7F7F7;
+  color: #1C1C1C;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-size: 14px;

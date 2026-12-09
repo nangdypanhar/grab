@@ -30,13 +30,13 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
   return (
     <div className="max-w-6xl mx-auto px-6 py-8">
       {/* Back */}
-      <button onClick={onBack} className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-[#00573F] mb-5 bg-transparent border-none cursor-pointer transition-colors">
+      <button onClick={onBack} className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-[#00875A] mb-5 bg-transparent border-none cursor-pointer transition-colors">
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M10 13l-5-5 5-5" /></svg>
         Review queue
       </button>
 
       {/* Hero header */}
-      <div className="bg-gradient-to-r from-[#00573F] via-[#007A36] to-[#008C4A] rounded-2xl p-6 mb-6 text-white">
+      <div className="bg-gradient-to-r from-[#00875A] via-[#007A36] to-[#00873D] rounded-grab-lg p-6 mb-6 text-white">
         <div className="flex items-start justify-between">
           <div>
             <div className="flex items-center gap-2 mb-2">
@@ -82,7 +82,7 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
         <>
           {/* Organizer response (if they replied to Ask for More) */}
           {event.organizerResponse && (
-            <div className="bg-white border border-[#00B14F]/30 rounded-2xl mb-5 overflow-hidden">
+            <div className="bg-white border border-[#00B14F]/30 rounded-grab-lg mb-5 overflow-hidden">
               <div className="px-6 py-4 flex items-center gap-3 bg-[#00B14F]/5 border-b border-[#00B14F]/10">
                 <div className="w-8 h-8 rounded-lg bg-[#00B14F]/10 flex items-center justify-center">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00B14F" strokeWidth="2" strokeLinecap="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" /></svg>
@@ -104,13 +104,13 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
                     <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">Attachment</p>
                     <div className="inline-flex items-center gap-2.5 bg-[#00B14F]/5 border border-[#00B14F]/20 px-3 py-2 rounded-lg">
                       <svg width="16" height="16" viewBox="0 0 16 16" fill="#00B14F"><path d="M3 1h7l3 3v9a2 2 0 01-2 2H3a2 2 0 01-2-2V3a2 2 0 012-2z" /></svg>
-                      <span className="text-sm font-medium text-[#00573F]">{event.organizerResponse.fileName}</span>
+                      <span className="text-sm font-medium text-[#00875A]">{event.organizerResponse.fileName}</span>
                       {event.organizerResponse.fileUrl && (
                         <a
                           href={event.organizerResponse.fileUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#00B14F] text-white text-xs font-semibold hover:bg-[#009A44] transition-colors no-underline"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#00B14F] text-white text-xs font-semibold hover:bg-[#009E47] transition-colors no-underline"
                           title="View file"
                         >
                           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
@@ -125,13 +125,13 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
           )}
 
           {/* Score breakdown — collapsible */}
-          <div className="bg-white border border-gray-200 rounded-2xl mb-5 overflow-hidden">
+          <div className="bg-white border border-gray-200 rounded-grab-lg mb-5 overflow-hidden">
             <button
               onClick={() => setOpenSections(p => ({ ...p, scores: !p.scores }))}
               className="w-full px-6 py-4 flex items-center justify-between cursor-pointer bg-white border-none hover:bg-gray-50/50 transition-colors"
             >
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-[#00573F] flex items-center justify-center">
+                <div className="w-8 h-8 rounded-lg bg-[#00875A] flex items-center justify-center">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" /></svg>
                 </div>
                 <div className="text-left">
@@ -190,7 +190,7 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
           <AiBrief event={event} criteria={criteria} grade={grade} open={openSections.brief} onToggle={() => setOpenSections(p => ({ ...p, brief: !p.brief }))} />
 
           {/* Proposal details + sidebar — collapsible */}
-          <div className="bg-white border border-gray-200 rounded-2xl mb-5 overflow-hidden">
+          <div className="bg-white border border-gray-200 rounded-grab-lg mb-5 overflow-hidden">
             <button
               onClick={() => setOpenSections(p => ({ ...p, details: !p.details }))}
               className="w-full px-6 py-4 flex items-center justify-between cursor-pointer bg-white border-none hover:bg-gray-50/50 transition-colors"
@@ -212,7 +212,7 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
                 <div className="border-t border-gray-100">
                 <div className="grid lg:grid-cols-[1fr_320px] gap-5 p-5">
                   {/* Proposal details */}
-                  <div className="border border-gray-200 rounded-xl overflow-hidden">
+                  <div className="border border-gray-200 rounded-grab-md overflow-hidden">
                     <div className="divide-y divide-gray-100">
                       <DetailRow label="Organization" value={event.organizer} />
                       <DetailRow label="Event" value={event.title} />
@@ -233,7 +233,7 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
 
                   {/* Sidebar */}
                   <div className="space-y-4">
-                    <div className="border border-gray-200 rounded-xl p-4">
+                    <div className="border border-gray-200 rounded-grab-md p-4">
                       <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wide mb-3">Quick Info</h3>
                       <div className="space-y-3">
                         <MiniRow label="Stage" value={
@@ -255,7 +255,7 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
                       </div>
                     </div>
 
-                    <div className="border border-gray-200 rounded-xl p-4">
+                    <div className="border border-gray-200 rounded-grab-md p-4">
                       <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wide mb-3">AI Notes</h3>
                       <div className="space-y-2">
                         <AiNote positive={criteria.audienceReach >= 20} text={`${event.attendees?.toLocaleString()} projected attendees`} />
@@ -273,9 +273,9 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
 
           {/* Action bar — changes based on lifecycle */}
           {event.lifecycle === 'decision' && (
-            <div className="bg-white border border-green-200 rounded-2xl p-5">
+            <div className="bg-white border border-green-200 rounded-grab-lg p-5">
               <div className="flex items-center gap-3 mb-3">
-                <div className="w-10 h-10 rounded-xl bg-green-50 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-grab-md bg-green-50 flex items-center justify-center shrink-0">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2" strokeLinecap="round"><path d="M20 6L9 17l-5-5" /></svg>
                 </div>
                 <div>
@@ -283,7 +283,7 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
                   <p className="text-xs text-gray-400 mt-0.5">Sent to {event.organizer}</p>
                 </div>
               </div>
-              <div className="bg-green-50 border border-green-100 rounded-xl px-4 py-3 flex items-center gap-3">
+              <div className="bg-green-50 border border-green-100 rounded-grab-md px-4 py-3 flex items-center gap-3">
                 <div className="w-2 h-2 rounded-full bg-[#00B14F] animate-pulse shrink-0" />
                 <p className="text-sm text-green-800">
                   <span className="font-semibold">Waiting for organizer response.</span> They'll review and accept or decline the offer.
@@ -292,9 +292,9 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
             </div>
           )}
           {event.lifecycle === 'closed' && event.closedAs === 'success' && (
-            <div className="bg-white border border-emerald-200 rounded-2xl p-5">
+            <div className="bg-white border border-emerald-200 rounded-grab-lg p-5">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-grab-md bg-emerald-50 flex items-center justify-center shrink-0">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><path d="M9 12l2 2 4-4" /></svg>
                 </div>
                 <div>
@@ -305,9 +305,9 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
             </div>
           )}
           {event.lifecycle === 'closed' && event.closedAs === 'declined' && (
-            <div className="bg-white border border-red-200 rounded-2xl p-5">
+            <div className="bg-white border border-red-200 rounded-grab-lg p-5">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-grab-md bg-red-50 flex items-center justify-center shrink-0">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><path d="M15 9l-6 6M9 9l6 6" /></svg>
                 </div>
                 <div>
@@ -318,7 +318,7 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
             </div>
           )}
           {event.lifecycle !== 'decision' && event.lifecycle !== 'closed' && (
-            <div className="bg-white border border-gray-200 rounded-2xl p-5 flex items-center justify-between">
+            <div className="bg-white border border-gray-200 rounded-grab-lg p-5 flex items-center justify-between">
               <div>
                 <p className="text-sm font-bold text-gray-900">Team Decision</p>
                 <p className="text-xs text-gray-400 mt-0.5">Choose how to proceed with this application</p>
@@ -326,19 +326,19 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => { setAction('rejected'); onUpdateLifecycle?.(event.id, 'closed', 'declined'); }}
-                  className="px-5 py-2.5 rounded-xl text-sm font-semibold border border-red-200 text-red-600 hover:bg-red-50 transition-colors cursor-pointer bg-white"
+                  className="px-5 py-2.5 rounded-grab-md text-sm font-semibold border border-red-200 text-red-600 hover:bg-red-50 transition-colors cursor-pointer bg-white"
                 >
                   Reject
                 </button>
                 <button
                   onClick={() => setAction('ask-form')}
-                  className="px-5 py-2.5 rounded-xl text-sm font-semibold border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer bg-white"
+                  className="px-5 py-2.5 rounded-grab-md text-sm font-semibold border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer bg-white"
                 >
                   Ask for More
                 </button>
                 <button
                   onClick={() => { setAction('accepted'); onUpdateLifecycle?.(event.id, 'decision'); }}
-                  className="px-5 py-2.5 rounded-xl text-sm font-semibold bg-[#00B14F] text-white hover:bg-[#009A44] transition-colors cursor-pointer border-none"
+                  className="px-5 py-2.5 rounded-grab-md text-sm font-semibold bg-[#00B14F] text-white hover:bg-[#009E47] transition-colors cursor-pointer border-none"
                 >
                   Provide Offer
                 </button>
@@ -391,15 +391,15 @@ function AiNote({ positive, text }) {
 
 function RejectedScreen({ onBack }) {
   return (
-    <div className="max-w-2xl mx-auto bg-white border border-gray-200 rounded-2xl p-8">
+    <div className="max-w-2xl mx-auto bg-white border border-gray-200 rounded-grab-lg p-8">
       <div className="text-center mb-6">
-        <div className="w-14 h-14 rounded-2xl bg-red-50 flex items-center justify-center mx-auto mb-3">
+        <div className="w-14 h-14 rounded-grab-lg bg-red-50 flex items-center justify-center mx-auto mb-3">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2" strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12" /></svg>
         </div>
         <h2 className="text-lg font-extrabold text-gray-900">Proposal Declined</h2>
         <p className="text-sm text-gray-400 mt-1">The organizer has been notified</p>
       </div>
-      <div className="bg-red-50 rounded-xl p-4 mb-5 border border-red-100">
+      <div className="bg-red-50 rounded-grab-md p-4 mb-5 border border-red-100">
         <p className="text-sm font-semibold text-red-800 mb-2">Reason sent to organizer</p>
         <ul className="text-sm text-red-700 list-disc pl-5 space-y-1">
           <li>Partnership objectives do not align with current priorities</li>
@@ -407,7 +407,7 @@ function RejectedScreen({ onBack }) {
         </ul>
       </div>
       <div className="flex justify-end">
-        <button onClick={onBack} className="px-5 py-2.5 rounded-xl text-sm font-semibold bg-[#00573F] text-white hover:bg-[#00472F] transition-colors cursor-pointer border-none">
+        <button onClick={onBack} className="px-5 py-2.5 rounded-grab-md text-sm font-semibold bg-[#00875A] text-white hover:bg-[#00472F] transition-colors cursor-pointer border-none">
           Back to Queue
         </button>
       </div>
@@ -430,9 +430,9 @@ function AskMoreForm({ event, onCancel, onSend }) {
   const canSend = questions.some(q => q.trim() !== '');
 
   return (
-    <div className="max-w-2xl mx-auto bg-white border border-gray-200 rounded-2xl p-8">
+    <div className="max-w-2xl mx-auto bg-white border border-gray-200 rounded-grab-lg p-8">
       <div className="flex items-center gap-3 mb-5">
-        <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center">
+        <div className="w-10 h-10 rounded-grab-md bg-blue-50 flex items-center justify-center">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" /></svg>
         </div>
         <div>
@@ -488,7 +488,7 @@ function AskMoreForm({ event, onCancel, onSend }) {
         </label>
       </div>
 
-      <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 mb-5">
+      <div className="bg-blue-50 border border-blue-100 rounded-grab-md p-4 mb-5">
         <p className="text-[10px] font-bold text-blue-400 uppercase tracking-widest mb-1.5">Preview</p>
         <p className="text-xs text-blue-800 leading-relaxed">
           The organizer will receive a notification with {questions.filter(q => q.trim()).length} question{questions.filter(q => q.trim()).length !== 1 ? 's' : ''}
@@ -499,14 +499,14 @@ function AskMoreForm({ event, onCancel, onSend }) {
       <div className="flex items-center gap-3 justify-end">
         <button
           onClick={onCancel}
-          className="px-5 py-2.5 rounded-xl text-sm font-semibold text-gray-400 hover:text-gray-600 transition-colors cursor-pointer bg-transparent border-none"
+          className="px-5 py-2.5 rounded-grab-md text-sm font-semibold text-gray-400 hover:text-gray-600 transition-colors cursor-pointer bg-transparent border-none"
         >
           Cancel
         </button>
         <button
           onClick={onSend}
           disabled={!canSend}
-          className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer border-none ${
+          className={`px-5 py-2.5 rounded-grab-md text-sm font-semibold transition-colors cursor-pointer border-none ${
             canSend ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-gray-100 text-gray-400 cursor-not-allowed'
           }`}
         >
@@ -519,16 +519,16 @@ function AskMoreForm({ event, onCancel, onSend }) {
 
 function ClarificationScreen({ onBack }) {
   return (
-    <div className="max-w-2xl mx-auto bg-white border border-gray-200 rounded-2xl p-8">
+    <div className="max-w-2xl mx-auto bg-white border border-gray-200 rounded-grab-lg p-8">
       <div className="text-center mb-6">
-        <div className="w-14 h-14 rounded-2xl bg-blue-50 flex items-center justify-center mx-auto mb-3">
+        <div className="w-14 h-14 rounded-grab-lg bg-blue-50 flex items-center justify-center mx-auto mb-3">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" /></svg>
         </div>
         <h2 className="text-lg font-extrabold text-gray-900">Questions Sent</h2>
         <p className="text-sm text-gray-400 mt-1">The organizer has been notified</p>
       </div>
 
-      <div className="bg-blue-50 border border-blue-100 rounded-xl px-4 py-3 mb-5 flex items-center gap-3">
+      <div className="bg-blue-50 border border-blue-100 rounded-grab-md px-4 py-3 mb-5 flex items-center gap-3">
         <div className="w-2 h-2 rounded-full bg-blue-500 animate-pulse shrink-0" />
         <p className="text-sm text-blue-800">
           <span className="font-semibold">Waiting for organizer response.</span> They'll see your questions and reply with more details.
@@ -536,7 +536,7 @@ function ClarificationScreen({ onBack }) {
       </div>
 
       <div className="flex justify-end">
-        <button onClick={onBack} className="px-5 py-2.5 rounded-xl text-sm font-semibold bg-[#00573F] text-white hover:bg-[#00472F] transition-colors cursor-pointer border-none">
+        <button onClick={onBack} className="px-5 py-2.5 rounded-grab-md text-sm font-semibold bg-[#00875A] text-white hover:bg-[#00472F] transition-colors cursor-pointer border-none">
           Back to Queue
         </button>
       </div>
@@ -591,13 +591,13 @@ function AiBrief({ event, criteria, grade, open, onToggle }) {
   const brief = generateBrief(event, criteria);
 
   return (
-    <div className="bg-white border border-gray-200 rounded-2xl mb-5 overflow-hidden">
+    <div className="bg-white border border-gray-200 rounded-grab-lg mb-5 overflow-hidden">
       <button
         onClick={onToggle}
         className="w-full px-6 py-4 flex items-center justify-between cursor-pointer bg-white border-none hover:bg-gray-50/50 transition-colors"
       >
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#00B14F] to-[#00573F] flex items-center justify-center">
+          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#00B14F] to-[#00875A] flex items-center justify-center">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" /></svg>
           </div>
           <div className="text-left">
@@ -652,7 +652,7 @@ function AiBrief({ event, criteria, grade, open, onToggle }) {
         {/* Recommendation */}
         <div className="border-t border-gray-100 pt-4">
           <div className="flex items-start gap-3">
-            <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#00B14F] to-[#00573F] flex items-center justify-center shrink-0 mt-0.5">
+            <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#00B14F] to-[#00875A] flex items-center justify-center shrink-0 mt-0.5">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="white" stroke="none"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.27 5.82 22 7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>
             </div>
             <div>
@@ -671,7 +671,7 @@ function AiBrief({ event, criteria, grade, open, onToggle }) {
 function ChatBubble({ label, accent, children }) {
   const bg = accent === 'green' ? 'bg-emerald-50 border-emerald-100' : accent === 'amber' ? 'bg-amber-50 border-amber-100' : 'bg-gray-50 border-gray-100';
   return (
-    <div className={`rounded-xl border p-4 ${bg}`}>
+    <div className={`rounded-grab-md border p-4 ${bg}`}>
       <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-2">{label}</p>
       {children}
     </div>
@@ -680,16 +680,16 @@ function ChatBubble({ label, accent, children }) {
 
 function AcceptedScreen({ event, onBack }) {
   return (
-    <div className="max-w-2xl mx-auto bg-white border border-gray-200 rounded-2xl p-8">
+    <div className="max-w-2xl mx-auto bg-white border border-gray-200 rounded-grab-lg p-8">
       <div className="text-center mb-6">
-        <div className="w-14 h-14 rounded-2xl bg-emerald-50 flex items-center justify-center mx-auto mb-3">
+        <div className="w-14 h-14 rounded-grab-lg bg-emerald-50 flex items-center justify-center mx-auto mb-3">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
         </div>
         <h2 className="text-lg font-extrabold text-gray-900">Offer Sent!</h2>
         <p className="text-sm text-gray-400 mt-1">Partnership offer for {event.title}</p>
       </div>
       <div className="grid sm:grid-cols-2 gap-4 mb-5">
-        <div className="border border-gray-200 rounded-xl p-4">
+        <div className="border border-gray-200 rounded-grab-md p-4">
           <p className="text-[10px] font-bold text-emerald-600 uppercase tracking-widest mb-2">Grab provides</p>
           <ul className="text-sm text-gray-600 space-y-1.5">
             <li className="flex items-center gap-2"><span className="text-emerald-500 text-xs">✓</span> Promotional codes for attendees</li>
@@ -697,7 +697,7 @@ function AcceptedScreen({ event, onBack }) {
             <li className="flex items-center gap-2"><span className="text-emerald-500 text-xs">✓</span> Brand promotional support</li>
           </ul>
         </div>
-        <div className="border border-gray-200 rounded-xl p-4">
+        <div className="border border-gray-200 rounded-grab-md p-4">
           <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Expected from organizer</p>
           <ul className="text-sm text-gray-600 space-y-1.5">
             <li className="flex items-center gap-2"><span className="text-gray-400 text-xs">•</span> Grab logo placement</li>
@@ -707,7 +707,7 @@ function AcceptedScreen({ event, onBack }) {
         </div>
       </div>
 
-      <div className="bg-green-50 border border-green-200 rounded-xl px-4 py-3 mb-5 flex items-center gap-3">
+      <div className="bg-green-50 border border-green-200 rounded-grab-md px-4 py-3 mb-5 flex items-center gap-3">
         <div className="w-2 h-2 rounded-full bg-[#00B14F] animate-pulse shrink-0" />
         <p className="text-sm text-green-800">
           <span className="font-semibold">Offer sent to organizer.</span> Waiting for them to review and respond.
@@ -715,7 +715,7 @@ function AcceptedScreen({ event, onBack }) {
       </div>
 
       <div className="flex justify-end">
-        <button onClick={onBack} className="px-5 py-2.5 rounded-xl text-sm font-semibold bg-[#00573F] text-white hover:bg-[#00472F] transition-colors cursor-pointer border-none">
+        <button onClick={onBack} className="px-5 py-2.5 rounded-grab-md text-sm font-semibold bg-[#00875A] text-white hover:bg-[#00472F] transition-colors cursor-pointer border-none">
           Back to Review Queue
         </button>
       </div>

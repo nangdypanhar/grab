@@ -49,7 +49,7 @@ export default function BigEventStatus({ event, onBack, onRespond, onOfferRespon
       </div>
 
       {/* Progress */}
-      <div className="bg-white border border-gray-200 rounded-xl p-5 mb-5">
+      <div className="bg-white border border-gray-200 rounded-grab-md p-5 mb-5">
         <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-4">Application Progress</p>
         <div className="flex items-center gap-0">
           <Step num="1" label="Submitted" done />
@@ -63,7 +63,7 @@ export default function BigEventStatus({ event, onBack, onRespond, onOfferRespon
       </div>
 
       {/* Submission Details */}
-      <div className="bg-white border border-gray-200 rounded-xl p-5 mb-5">
+      <div className="bg-white border border-gray-200 rounded-grab-md p-5 mb-5">
         <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">Submission Details</p>
         <div className="grid sm:grid-cols-2 gap-x-8 gap-y-2.5">
           <Row label="Organization" value={e.organizer} />
@@ -83,7 +83,7 @@ export default function BigEventStatus({ event, onBack, onRespond, onOfferRespon
         />
       )}
       {e.lifecycle === 'waiting' && !response && (
-        <div className="border rounded-xl p-5 bg-amber-50 border-amber-200 mb-5">
+        <div className="border rounded-grab-md p-5 bg-amber-50 border-amber-200 mb-5">
           <div className="flex items-start gap-3 mb-4">
             <div className="w-8 h-8 rounded-lg bg-white/60 flex items-center justify-center shrink-0 mt-0.5">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><path d="M12 8v4M12 16h.01" /></svg>
@@ -142,7 +142,7 @@ export default function BigEventStatus({ event, onBack, onRespond, onOfferRespon
         </div>
       )}
       {response === 'submitted' && (
-        <div className="border rounded-xl p-5 bg-emerald-50 border-emerald-200">
+        <div className="border rounded-grab-md p-5 bg-emerald-50 border-emerald-200">
           <div className="flex items-start gap-3 mb-3">
             <div className="w-8 h-8 rounded-lg bg-white/60 flex items-center justify-center shrink-0 mt-0.5">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><path d="M9 12l2 2 4-4" /></svg>
@@ -180,7 +180,7 @@ export default function BigEventStatus({ event, onBack, onRespond, onOfferRespon
         />
       )}
       {e.lifecycle === 'decision' && !offerResponded && (
-        <div className="border rounded-xl p-5 bg-purple-50 border-purple-200 mb-5">
+        <div className="border rounded-grab-md p-5 bg-purple-50 border-purple-200 mb-5">
           <div className="flex items-start gap-3 mb-4">
             <div className="w-8 h-8 rounded-lg bg-white/60 flex items-center justify-center shrink-0 mt-0.5">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" strokeWidth="2" strokeLinecap="round"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18" /></svg>
@@ -262,7 +262,7 @@ export default function BigEventStatus({ event, onBack, onRespond, onOfferRespon
 
       {/* What to expect */}
       {effectiveLifecycle === 'review' && (
-        <div className="bg-white border border-gray-200 rounded-xl p-5 mt-5">
+        <div className="bg-white border border-gray-200 rounded-grab-md p-5 mt-5">
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">What happens next</p>
           <div className="space-y-3">
             <ExpectRow step="1" title="Grab reviews your proposal" desc="The team evaluates event details, audience fit, and partnership potential" active={effectiveLifecycle === 'review'} done={responded} />
@@ -284,7 +284,7 @@ function formatDate(d) {
 
 function StatusMessage({ icon, bg, title, desc }) {
   return (
-    <div className={`border rounded-xl p-5 ${bg}`}>
+    <div className={`border rounded-grab-md p-5 ${bg}`}>
       <div className="flex items-start gap-3">
         <div className="w-8 h-8 rounded-lg bg-white/60 flex items-center justify-center shrink-0 mt-0.5">{icon}</div>
         <div>

@@ -31,7 +31,7 @@ export default function NotificationBell({ notifications, onClear, onClickItem }
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-2 w-80 bg-white border border-gray-200 rounded-xl shadow-xl overflow-hidden z-50">
+        <div className="absolute right-0 top-full mt-2 w-80 bg-white border border-gray-200 rounded-grab-md shadow-xl overflow-hidden z-50">
           <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
             <span className="text-xs font-bold text-gray-900 uppercase tracking-wide">Notifications</span>
             {count > 0 && (
