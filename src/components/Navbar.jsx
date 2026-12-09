@@ -15,7 +15,7 @@ export default function Navbar({ currentView, onNavigate, role, onRoleChange, on
 
   return (
     <nav className="sticky top-0 z-50 bg-white border-b border-gray-200">
-      <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
         <button
           className="flex items-center gap-2 bg-transparent border-none cursor-pointer"
           onClick={() => onNavigate('home')}
@@ -54,10 +54,10 @@ export default function Navbar({ currentView, onNavigate, role, onRoleChange, on
           </button>
 
           {/* Role Switcher — custom dropdown */}
-          <div className="relative ml-2 pl-2 border-l border-gray-200" ref={ref}>
+          <div className="relative ml-1 pl-1 sm:ml-2 sm:pl-2 border-l border-gray-200" ref={ref}>
             <button
               onClick={() => setOpen(!open)}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-grab-md border border-[#E5E5E5] bg-white text-sm font-medium text-[#1C1C1C] hover:bg-[#F7F7F7] transition-colors cursor-pointer"
+              className="flex items-center gap-2 px-2 sm:px-3 py-1.5 rounded-grab-md border border-[#E5E5E5] whitespace-nowrap bg-white text-sm font-medium text-[#1C1C1C] hover:bg-[#F7F7F7] transition-colors cursor-pointer"
             >
               <span className={`w-2 h-2 rounded-full ${isAdmin ? 'bg-[#00875A]' : 'bg-grab-green'}`} />
               {isAdmin ? 'Grab Admin' : 'Organizer'}
@@ -92,7 +92,7 @@ export default function Navbar({ currentView, onNavigate, role, onRoleChange, on
           </div>
 
           {/* User profile */}
-          <div className="flex items-center gap-2.5 ml-2 pl-2 border-l border-gray-200">
+          <div className="hidden min-[360px]:flex items-center gap-2.5 ml-1 pl-1 sm:ml-2 sm:pl-2 border-l border-gray-200">
             <div className="hidden sm:block text-right leading-tight">
               <p className="text-sm font-semibold text-gray-900">{isAdmin ? 'Admin User' : 'Sari Vong'}</p>
               <p className="text-[11px] text-gray-400">{isAdmin ? 'Grab Partnership Team' : 'Event Organizer'}</p>

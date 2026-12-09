@@ -1,6 +1,6 @@
 export default function BigEventSubmitted({ formData, onNavigate }) {
   return (
-    <div className="max-w-2xl mx-auto px-6 py-16">
+    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-16">
       <div className="text-center mb-8">
         <div className="w-12 h-12 rounded-full bg-purple-50 flex items-center justify-center mx-auto mb-4">
           <svg width="24" height="24" viewBox="0 0 32 32" fill="none">
@@ -57,9 +57,9 @@ export default function BigEventSubmitted({ formData, onNavigate }) {
 
 function Row({ label, value }) {
   return (
-    <div className="flex justify-between">
+    <div className="flex justify-between gap-4">
       <span className="text-sm text-gray-500">{label}</span>
-      <span className="text-sm font-medium text-gray-900">{value || '—'}</span>
+      <span className="text-sm font-medium text-gray-900 text-right">{value || '—'}</span>
     </div>
   );
 }
@@ -72,11 +72,11 @@ function Step({ num, label, done, active }) {
       }`}>
         {done ? '✓' : num}
       </div>
-      <span className={`text-xs font-medium ${done || active ? 'text-gray-900' : 'text-gray-400'}`}>{label}</span>
+      <span className={`text-[11px] sm:text-xs text-center leading-tight font-medium ${done || active ? 'text-gray-900' : 'text-gray-400'}`}>{label}</span>
     </div>
   );
 }
 
 function StepLine() {
-  return <div className="flex-1 h-px mx-2 mt-[-18px] bg-gray-200" />;
+  return <div className="flex-1 h-px mx-1 sm:mx-2 mt-[-18px] bg-gray-200" />;
 }

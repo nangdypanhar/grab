@@ -45,13 +45,13 @@ export default function SmallEventForm({ onBack, onSubmitted }) {
   }, [form, onSubmitted]);
 
   return (
-    <div className="max-w-5xl mx-auto px-6 py-8">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
       <button onClick={onBack} className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-900 mb-5 bg-transparent border-none cursor-pointer">
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M10 13l-5-5 5-5" /></svg>
         Back
       </button>
 
-      <div className="flex items-start justify-between mb-6">
+      <div className="flex flex-wrap items-start justify-between gap-3 mb-6">
         <div>
           <h1 className="text-lg font-bold text-gray-900">Small Event Request</h1>
           <p className="text-sm text-gray-500 mt-0.5">Request Grab promotional codes for your event.</p>
@@ -146,7 +146,7 @@ function Section({ title, number, defaultOpen = false, children }) {
         </svg>
       </button>
       {open && (
-        <div className="px-6 pb-6 pt-2 space-y-4 border-t border-gray-100">
+        <div className="px-4 sm:px-6 pb-6 pt-2 space-y-4 border-t border-gray-100">
           {children}
         </div>
       )}

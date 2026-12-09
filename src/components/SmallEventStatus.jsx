@@ -39,7 +39,7 @@ export default function SmallEventStatus({ event, onBack, onRespond, onOfferResp
   };
 
   return (
-    <div className="max-w-3xl mx-auto px-6 py-8">
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8">
       <button onClick={onBack} className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-900 mb-6 bg-transparent border-none cursor-pointer">
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M10 13l-5-5 5-5" /></svg>
         Back
@@ -302,9 +302,9 @@ function StatusMessage({ icon, bg, title, desc }) {
 
 function Row({ label, value }) {
   return (
-    <div className="flex justify-between">
+    <div className="flex justify-between gap-4">
       <span className="text-sm text-gray-500">{label}</span>
-      <span className="text-sm font-medium text-gray-900">{value ?? '—'}</span>
+      <span className="text-sm font-medium text-gray-900 text-right">{value ?? '—'}</span>
     </div>
   );
 }
@@ -331,11 +331,11 @@ function Step({ num, label, done, active }) {
       }`}>
         {done ? '✓' : num}
       </div>
-      <span className={`text-xs font-medium ${done || active ? 'text-gray-900' : 'text-gray-400'}`}>{label}</span>
+      <span className={`text-[11px] sm:text-xs text-center leading-tight font-medium ${done || active ? 'text-gray-900' : 'text-gray-400'}`}>{label}</span>
     </div>
   );
 }
 
 function StepLine({ done }) {
-  return <div className={`flex-1 h-px mx-2 mt-[-18px] ${done ? 'bg-grab-green' : 'bg-gray-200'}`} />;
+  return <div className={`flex-1 h-px mx-1 sm:mx-2 mt-[-18px] ${done ? 'bg-grab-green' : 'bg-gray-200'}`} />;
 }

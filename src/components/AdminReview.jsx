@@ -28,7 +28,7 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
   const grade = getScoreGrade(event.aiScore);
 
   return (
-    <div className="max-w-6xl mx-auto px-6 py-8">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
       {/* Back */}
       <button onClick={onBack} className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-[#00875A] mb-5 bg-transparent border-none cursor-pointer transition-colors">
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M10 13l-5-5 5-5" /></svg>
@@ -36,8 +36,8 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
       </button>
 
       {/* Hero header */}
-      <div className="bg-gradient-to-r from-[#00875A] via-[#007A36] to-[#00873D] rounded-grab-lg p-6 mb-6 text-white">
-        <div className="flex items-start justify-between">
+      <div className="bg-gradient-to-r from-[#00875A] via-[#007A36] to-[#00873D] rounded-grab-lg p-5 sm:p-6 mb-6 text-white">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 mb-2">
               <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-md ${
@@ -46,14 +46,14 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
               <span className="text-[10px] text-green-300">·</span>
               <span className="text-[10px] text-green-200">{event.refId}</span>
             </div>
-            <h1 className="text-2xl font-extrabold mb-1">{event.title}</h1>
+            <h1 className="text-xl sm:text-2xl font-extrabold mb-1">{event.title}</h1>
             <p className="text-green-200 text-sm">{event.organizer} · Received {event.receivedAgo}</p>
           </div>
 
           {/* Score badge */}
-          <div className="text-right shrink-0 ml-6">
+          <div className="sm:text-right shrink-0 sm:ml-6">
             <p className="text-[10px] uppercase tracking-widest text-green-200 mb-1">AI Score</p>
-            <div className="flex items-baseline gap-1 justify-end">
+            <div className="flex items-baseline gap-1 sm:justify-end">
               <span className="text-4xl font-extrabold">{event.aiScore}</span>
               <span className="text-green-300 text-sm">/100</span>
             </div>
@@ -83,7 +83,7 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
           {/* Organizer response (if they replied to Ask for More) */}
           {event.organizerResponse && (
             <div className="bg-white border border-[#00B14F]/30 rounded-grab-lg mb-5 overflow-hidden">
-              <div className="px-6 py-4 flex items-center gap-3 bg-[#00B14F]/5 border-b border-[#00B14F]/10">
+              <div className="px-4 sm:px-6 py-4 flex items-center gap-3 bg-[#00B14F]/5 border-b border-[#00B14F]/10">
                 <div className="w-8 h-8 rounded-lg bg-[#00B14F]/10 flex items-center justify-center">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00B14F" strokeWidth="2" strokeLinecap="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" /></svg>
                 </div>
@@ -102,7 +102,7 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
                 {event.organizerResponse.fileName && (
                   <div>
                     <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">Attachment</p>
-                    <div className="inline-flex items-center gap-2.5 bg-[#00B14F]/5 border border-[#00B14F]/20 px-3 py-2 rounded-lg">
+                    <div className="inline-flex flex-wrap items-center gap-2.5 max-w-full break-all bg-[#00B14F]/5 border border-[#00B14F]/20 px-3 py-2 rounded-lg">
                       <svg width="16" height="16" viewBox="0 0 16 16" fill="#00B14F"><path d="M3 1h7l3 3v9a2 2 0 01-2 2H3a2 2 0 01-2-2V3a2 2 0 012-2z" /></svg>
                       <span className="text-sm font-medium text-[#00875A]">{event.organizerResponse.fileName}</span>
                       {event.organizerResponse.fileUrl && (
@@ -128,7 +128,7 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
           <div className="bg-white border border-gray-200 rounded-grab-lg mb-5 overflow-hidden">
             <button
               onClick={() => setOpenSections(p => ({ ...p, scores: !p.scores }))}
-              className="w-full px-6 py-4 flex items-center justify-between cursor-pointer bg-white border-none hover:bg-gray-50/50 transition-colors"
+              className="w-full px-4 sm:px-6 py-4 flex items-center justify-between gap-3 cursor-pointer bg-white border-none hover:bg-gray-50/50 transition-colors"
             >
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-lg bg-[#00875A] flex items-center justify-center">
@@ -144,7 +144,7 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
 
             <div className={`collapsible ${openSections.scores ? 'open' : ''}`}>
               <div className="collapsible-inner">
-                <div className="grid grid-cols-4 divide-x divide-gray-100 border-t border-gray-100">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-gray-100 border-t border-gray-100">
                   {CRITERIA.map(c => {
                     const val = criteria[c.key] || 0;
                     const pct = Math.round((val / c.max) * 100);
@@ -154,7 +154,7 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
                       <button
                         key={c.key}
                         onClick={() => setExpandedCriterion(isExpanded ? null : c.key)}
-                        className={`text-left p-5 transition-colors cursor-pointer border-none ${
+                        className={`text-left p-4 sm:p-5 transition-colors cursor-pointer border-none ${
                           isExpanded ? 'bg-gray-50' : 'bg-white hover:bg-gray-50/50'
                         }`}
                       >
@@ -193,7 +193,7 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
           <div className="bg-white border border-gray-200 rounded-grab-lg mb-5 overflow-hidden">
             <button
               onClick={() => setOpenSections(p => ({ ...p, details: !p.details }))}
-              className="w-full px-6 py-4 flex items-center justify-between cursor-pointer bg-white border-none hover:bg-gray-50/50 transition-colors"
+              className="w-full px-4 sm:px-6 py-4 flex items-center justify-between gap-3 cursor-pointer bg-white border-none hover:bg-gray-50/50 transition-colors"
             >
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center">
@@ -210,7 +210,7 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
             <div className={`collapsible ${openSections.details ? 'open' : ''}`}>
               <div className="collapsible-inner">
                 <div className="border-t border-gray-100">
-                <div className="grid lg:grid-cols-[1fr_320px] gap-5 p-5">
+                <div className="grid lg:grid-cols-[1fr_320px] gap-5 p-3 sm:p-5">
                   {/* Proposal details */}
                   <div className="border border-gray-200 rounded-grab-md overflow-hidden">
                     <div className="divide-y divide-gray-100">
@@ -221,7 +221,7 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
                       <DetailRow label="Event date" value={formatDate(event.date)} />
                       <DetailRow label="Target audience" value={isSmall ? 'General community' : 'University students & young professionals'} />
                       <DetailRow label="Partnership type" value={isSmall ? 'Promotional codes' : 'Long-term partnership'} />
-                      <div className="px-6 py-3 flex items-center justify-between">
+                      <div className="px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
                         <span className="text-sm text-gray-500">Impact assessment</span>
                         <span className="inline-flex items-center gap-1.5 text-sm font-semibold" style={{ color: POTENTIAL_COLOR[event.potential] }}>
                           <span className="w-2 h-2 rounded-full" style={{ backgroundColor: POTENTIAL_COLOR[event.potential] }} />
@@ -318,27 +318,27 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
             </div>
           )}
           {event.lifecycle !== 'decision' && event.lifecycle !== 'closed' && (
-            <div className="bg-white border border-gray-200 rounded-grab-lg p-5 flex items-center justify-between">
+            <div className="bg-white border border-gray-200 rounded-grab-lg p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div>
                 <p className="text-sm font-bold text-gray-900">Team Decision</p>
                 <p className="text-xs text-gray-400 mt-0.5">Choose how to proceed with this application</p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="grid grid-cols-3 md:flex md:items-center gap-2">
                 <button
                   onClick={() => { setAction('rejected'); onUpdateLifecycle?.(event.id, 'closed', 'declined'); }}
-                  className="px-5 py-2.5 rounded-grab-md text-sm font-semibold border border-red-200 text-red-600 hover:bg-red-50 transition-colors cursor-pointer bg-white"
+                  className="px-3 sm:px-5 py-2.5 rounded-grab-md text-sm font-semibold border border-red-200 text-red-600 hover:bg-red-50 transition-colors cursor-pointer bg-white"
                 >
                   Reject
                 </button>
                 <button
                   onClick={() => setAction('ask-form')}
-                  className="px-5 py-2.5 rounded-grab-md text-sm font-semibold border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer bg-white"
+                  className="px-3 sm:px-5 py-2.5 rounded-grab-md text-sm font-semibold border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer bg-white"
                 >
                   Ask for More
                 </button>
                 <button
                   onClick={() => { setAction('accepted'); onUpdateLifecycle?.(event.id, 'decision'); }}
-                  className="px-5 py-2.5 rounded-grab-md text-sm font-semibold bg-[#00B14F] text-white hover:bg-[#009E47] transition-colors cursor-pointer border-none"
+                  className="px-3 sm:px-5 py-2.5 rounded-grab-md text-sm font-semibold bg-[#00B14F] text-white hover:bg-[#009E47] transition-colors cursor-pointer border-none"
                 >
                   Provide Offer
                 </button>
@@ -360,9 +360,9 @@ function formatDate(d) {
 
 function DetailRow({ label, value }) {
   return (
-    <div className="px-6 py-3 flex items-center justify-between">
-      <span className="text-sm text-gray-500">{label}</span>
-      <span className="text-sm font-medium text-gray-900">{value}</span>
+    <div className="px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
+      <span className="text-sm text-gray-500 shrink-0">{label}</span>
+      <span className="text-sm font-medium text-gray-900 text-right">{value}</span>
     </div>
   );
 }
@@ -391,7 +391,7 @@ function AiNote({ positive, text }) {
 
 function RejectedScreen({ onBack }) {
   return (
-    <div className="max-w-2xl mx-auto bg-white border border-gray-200 rounded-grab-lg p-8">
+    <div className="max-w-2xl mx-auto bg-white border border-gray-200 rounded-grab-lg p-5 sm:p-8">
       <div className="text-center mb-6">
         <div className="w-14 h-14 rounded-grab-lg bg-red-50 flex items-center justify-center mx-auto mb-3">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2" strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12" /></svg>
@@ -430,7 +430,7 @@ function AskMoreForm({ event, onCancel, onSend }) {
   const canSend = questions.some(q => q.trim() !== '');
 
   return (
-    <div className="max-w-2xl mx-auto bg-white border border-gray-200 rounded-grab-lg p-8">
+    <div className="max-w-2xl mx-auto bg-white border border-gray-200 rounded-grab-lg p-5 sm:p-8">
       <div className="flex items-center gap-3 mb-5">
         <div className="w-10 h-10 rounded-grab-md bg-blue-50 flex items-center justify-center">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" /></svg>
@@ -519,7 +519,7 @@ function AskMoreForm({ event, onCancel, onSend }) {
 
 function ClarificationScreen({ onBack }) {
   return (
-    <div className="max-w-2xl mx-auto bg-white border border-gray-200 rounded-grab-lg p-8">
+    <div className="max-w-2xl mx-auto bg-white border border-gray-200 rounded-grab-lg p-5 sm:p-8">
       <div className="text-center mb-6">
         <div className="w-14 h-14 rounded-grab-lg bg-blue-50 flex items-center justify-center mx-auto mb-3">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" /></svg>
@@ -594,7 +594,7 @@ function AiBrief({ event, criteria, grade, open, onToggle }) {
     <div className="bg-white border border-gray-200 rounded-grab-lg mb-5 overflow-hidden">
       <button
         onClick={onToggle}
-        className="w-full px-6 py-4 flex items-center justify-between cursor-pointer bg-white border-none hover:bg-gray-50/50 transition-colors"
+        className="w-full px-4 sm:px-6 py-4 flex items-center justify-between gap-3 cursor-pointer bg-white border-none hover:bg-gray-50/50 transition-colors"
       >
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#00B14F] to-[#00875A] flex items-center justify-center">
@@ -610,7 +610,7 @@ function AiBrief({ event, criteria, grade, open, onToggle }) {
 
       <div className={`collapsible ${open ? 'open' : ''}`}>
         <div className="collapsible-inner">
-          <div className="p-6 space-y-4 border-t border-gray-100">
+          <div className="p-4 sm:p-6 space-y-4 border-t border-gray-100">
         {/* Company overview */}
         <ChatBubble label="Company & Event">
           <p className="text-sm text-gray-700 leading-relaxed"><MdText text={brief.companyBrief} /></p>
@@ -680,7 +680,7 @@ function ChatBubble({ label, accent, children }) {
 
 function AcceptedScreen({ event, onBack }) {
   return (
-    <div className="max-w-2xl mx-auto bg-white border border-gray-200 rounded-grab-lg p-8">
+    <div className="max-w-2xl mx-auto bg-white border border-gray-200 rounded-grab-lg p-5 sm:p-8">
       <div className="text-center mb-6">
         <div className="w-14 h-14 rounded-grab-lg bg-emerald-50 flex items-center justify-center mx-auto mb-3">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>

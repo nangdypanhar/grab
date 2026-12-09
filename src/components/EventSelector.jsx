@@ -1,6 +1,6 @@
 export default function EventSelector({ onSelect }) {
   return (
-    <div className="max-w-3xl mx-auto px-6 py-10">
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10">
       <div className="mb-8">
         <h1 className="text-xl font-bold text-gray-900 mb-1">New Submission</h1>
         <p className="text-sm text-gray-500">Select the type of event you'd like to submit.</p>

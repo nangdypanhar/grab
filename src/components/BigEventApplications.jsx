@@ -6,7 +6,7 @@ export default function BigEventApplications({ onBack, onSelectEvent }) {
   const low = SAMPLE_BIG_EVENTS.filter(e => e.potential === 'low');
 
   return (
-    <div className="max-w-4xl mx-auto px-5 py-10">
+    <div className="max-w-4xl mx-auto px-4 sm:px-5 py-10">
       <button onClick={onBack} className="flex items-center gap-2 text-sm font-semibold text-grab-gray hover:text-grab-dark mb-6 transition-colors bg-transparent border-none cursor-pointer">
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M10 13l-5-5 5-5" /></svg>
         Back

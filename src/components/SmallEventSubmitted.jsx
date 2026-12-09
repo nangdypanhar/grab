@@ -1,6 +1,6 @@
 export default function SmallEventSubmitted({ formData, onNavigate }) {
   return (
-    <div className="max-w-2xl mx-auto px-6 py-16">
+    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-16">
       <div className="text-center mb-8">
         <div className="w-12 h-12 rounded-full bg-green-50 flex items-center justify-center mx-auto mb-4">
           <svg width="24" height="24" viewBox="0 0 32 32" fill="none">

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 
 export default function Toast({ notifications, onDismiss }) {
   return (
-    <div className="fixed bottom-4 right-4 z-[100] flex flex-col-reverse gap-2 max-w-sm">
+    <div className="fixed bottom-4 left-4 right-4 sm:left-auto z-[100] flex flex-col-reverse gap-2 max-w-sm">
       {notifications.map(n => (
         <ToastItem key={n.id} notification={n} onDismiss={onDismiss} />
       ))}
