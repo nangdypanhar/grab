@@ -4,6 +4,7 @@ import EventStatus from './components/EventStatus';
 import EventForm from './components/EventForm';
 import EventSubmitted from './components/EventSubmitted';
 import AdminReview from './components/AdminReview';
+import { getThread } from './data/discussion';
 import Dashboard from './components/Dashboard';
 import { SplitToast } from './components/Toast';
 import NotificationBell from './components/NotificationBell';
@@ -23,15 +24,41 @@ function generateCriteria(aiScore) {
 }
 
 const INITIAL_SUBMISSIONS = [
-  { id: 1, title: 'University Tech Festival', organizer: 'ABC University', refId: 'GP-1038', date: '2026-12-05', submittedDate: '2026-12-04T14:30:00', attendees: 200, lifecycle: 'review', potential: 'High', aiScore: 74, reviewer: 'Lina Sok', receivedAgo: '3d ago', criteria: { audienceReach: 22, audienceFit: 18, brandVisibility: 19, partnershipPotential: 15 } },
-  { id: 2, title: 'Merchant Workshop - BKK1', organizer: 'Phnom Penh Chamber', refId: 'GP-1040', date: '2026-11-28', submittedDate: '2026-11-27T09:15:00', attendees: 45, lifecycle: 'closed', potential: 'Medium', aiScore: 56, reviewer: 'Nita Chan', receivedAgo: '10d ago', closedAs: 'success', criteria: { audienceReach: 15, audienceFit: 14, brandVisibility: 13, partnershipPotential: 14 } },
-  { id: 3, title: 'Community Ride Day', organizer: 'Phnom Penh Cycling Club', refId: 'GP-1043', date: '2026-12-20', submittedDate: '2026-11-30T16:45:00', attendees: 180, lifecycle: 'waiting', potential: 'Low', aiScore: 28, reviewer: 'Lina Sok', receivedAgo: '7d ago', criteria: { audienceReach: 7, audienceFit: 8, brandVisibility: 6, partnershipPotential: 7 } },
-  { id: 4, title: 'National Youth Festival', organizer: 'SE Asia Events Co.', refId: 'GP-1041', date: '2027-01-15', submittedDate: '2026-12-05T10:00:00', attendees: 2000, lifecycle: 'review', potential: 'High', aiScore: 89, reviewer: null, receivedAgo: '2d ago', criteria: { audienceReach: 27, audienceFit: 24, brandVisibility: 22, partnershipPotential: 16 } },
-  { id: 5, title: 'Regional Food Expo', organizer: 'Southeast Asia Foodies', refId: 'GP-1045', date: '2027-01-23', submittedDate: '2026-12-02T11:20:00', attendees: 1500, lifecycle: 'waiting', potential: 'Medium', aiScore: 76, reviewer: 'Nita Chan', receivedAgo: '5d ago', criteria: { audienceReach: 21, audienceFit: 19, brandVisibility: 20, partnershipPotential: 16 } },
-  { id: 6, title: 'Tech Startup Summit', organizer: 'TechCambodia', refId: 'GP-1039', date: '2027-03-10', submittedDate: '2026-12-03T08:50:00', attendees: 500, lifecycle: 'review', potential: 'Medium', aiScore: 65, reviewer: 'Lina Sok', receivedAgo: '4d ago', criteria: { audienceReach: 18, audienceFit: 16, brandVisibility: 17, partnershipPotential: 14 } },
-  { id: 7, title: 'Local Market Day', organizer: 'Village Council', refId: 'GP-1035', date: '2026-11-10', submittedDate: '2026-11-17T13:10:00', attendees: 300, lifecycle: 'closed', potential: 'Low', aiScore: 32, reviewer: 'Lina Sok', receivedAgo: '20d ago', closedAs: 'declined', criteria: { audienceReach: 8, audienceFit: 9, brandVisibility: 8, partnershipPotential: 7 } },
-  { id: 8, title: 'Driver Onboarding', organizer: 'Grab Phnom Penh', refId: 'GP-1032', date: '2026-10-15', submittedDate: '2026-11-22T15:30:00', attendees: 32, lifecycle: 'decision', potential: 'High', aiScore: 81, reviewer: 'Nita Chan', receivedAgo: '15d ago', criteria: { audienceReach: 23, audienceFit: 21, brandVisibility: 20, partnershipPotential: 17 } },
-  { id: 9, title: 'Campus GrabFood Day', organizer: 'RUPP Student Union', refId: 'GP-1046', date: '2027-01-08', submittedDate: '2026-12-06T17:05:00', attendees: 350, lifecycle: 'review', potential: 'High', aiScore: 82, reviewer: null, receivedAgo: '1d ago', criteria: { audienceReach: 25, audienceFit: 22, brandVisibility: 19, partnershipPotential: 16 } },
+  { id: 1, title: 'University Tech Festival', organizer: 'ABC University', refId: 'GP-1038', date: '2026-12-05', submittedDate: '2026-12-04T14:30:00', attendees: 200, lifecycle: 'review', potential: 'High', aiScore: 74, reviewer: 'Lina Sok', receivedAgo: '3d ago', criteria: { audienceReach: 22, audienceFit: 18, brandVisibility: 19, partnershipPotential: 15 }, location: 'ITC Building, Phnom Penh', targetAudience: 'Engineering students', sponsorshipType: 'In-kind + Cash', eventBudget: '$5,000 - $15,000', whatYouOffer: 'Logo on banners, booth space, MC mentions, social media posts to 5K followers', whatGrabGets: 'Ride vouchers for students, $3,000 funding, GrabFood promo codes' },
+  { id: 2, title: 'Merchant Workshop - BKK1', organizer: 'Phnom Penh Chamber', refId: 'GP-1040', date: '2026-11-28', submittedDate: '2026-11-27T09:15:00', attendees: 45, lifecycle: 'closed', potential: 'Medium', aiScore: 56, reviewer: 'Nita Chan', receivedAgo: '10d ago', closedAs: 'success', criteria: { audienceReach: 15, audienceFit: 14, brandVisibility: 13, partnershipPotential: 14 }, location: 'BKK1 Community Hall', targetAudience: 'Local merchants', sponsorshipType: 'In-kind Only', eventBudget: '$1,000 - $5,000', whatYouOffer: 'Merchant onboarding workshop, Grab branding at venue', whatGrabGets: 'GrabMart merchant vouchers, logistics support' },
+  { id: 3, title: 'Community Ride Day', organizer: 'Phnom Penh Cycling Club', refId: 'GP-1043', date: '2026-12-20', submittedDate: '2026-11-30T16:45:00', attendees: 180, lifecycle: 'waiting', potential: 'Low', aiScore: 28, reviewer: 'Lina Sok', receivedAgo: '7d ago', criteria: { audienceReach: 7, audienceFit: 8, brandVisibility: 6, partnershipPotential: 7 }, location: 'Riverside Park', targetAudience: 'Cycling enthusiasts', sponsorshipType: 'In-kind Only', eventBudget: 'Under $1,000', whatYouOffer: 'Jersey branding, event photos with Grab logo', whatGrabGets: 'GrabBike promo codes for participants' },
+  { id: 4, title: 'National Youth Festival', organizer: 'SE Asia Events Co.', refId: 'GP-1041', date: '2027-01-15', submittedDate: '2026-12-05T10:00:00', attendees: 2000, lifecycle: 'review', potential: 'High', aiScore: 89, reviewer: null, receivedAgo: '2d ago', criteria: { audienceReach: 27, audienceFit: 24, brandVisibility: 22, partnershipPotential: 16 }, location: 'Koh Pich Convention Center', targetAudience: 'University students 18-25', sponsorshipType: 'In-kind + Cash', eventBudget: '$15,000 - $50,000', whatYouOffer: 'Main stage branding, dedicated Grab booth, MC mentions, 50K social reach, promo codes to all attendees', whatGrabGets: '$10,000 funding, ride vouchers, GrabFood credits, co-branded merchandise' },
+  { id: 5, title: 'Regional Food Expo', organizer: 'Southeast Asia Foodies', refId: 'GP-1045', date: '2027-01-23', submittedDate: '2026-12-02T11:20:00', attendees: 1500, lifecycle: 'waiting', potential: 'Medium', aiScore: 76, reviewer: 'Nita Chan', receivedAgo: '5d ago', criteria: { audienceReach: 21, audienceFit: 19, brandVisibility: 20, partnershipPotential: 16 }, location: 'AEON Mall Sen Sok', targetAudience: 'Food lovers, families', sponsorshipType: 'In-kind + Cash', eventBudget: '$5,000 - $15,000', whatYouOffer: 'GrabFood branding at all booths, app feature, social campaign', whatGrabGets: '$5,000 funding, GrabFood delivery vouchers, food vendor partnerships' },
+  { id: 6, title: 'Tech Startup Summit', organizer: 'TechCambodia', refId: 'GP-1039', date: '2027-03-10', submittedDate: '2026-12-03T08:50:00', attendees: 500, lifecycle: 'review', potential: 'Medium', aiScore: 65, reviewer: 'Lina Sok', receivedAgo: '4d ago', criteria: { audienceReach: 18, audienceFit: 16, brandVisibility: 17, partnershipPotential: 14 }, location: 'Factory Phnom Penh', targetAudience: 'Tech professionals, startups', sponsorshipType: 'In-kind Only', eventBudget: '$5,000 - $15,000', whatYouOffer: 'Speaker slot, demo booth, logo on all materials, LinkedIn campaign', whatGrabGets: 'Ride vouchers for attendees, tech recruitment booth' },
+  { id: 7, title: 'Local Market Day', organizer: 'Village Council', refId: 'GP-1035', date: '2026-11-10', submittedDate: '2026-11-17T13:10:00', attendees: 300, lifecycle: 'closed', potential: 'Low', aiScore: 32, reviewer: 'Lina Sok', receivedAgo: '20d ago', closedAs: 'declined', criteria: { audienceReach: 8, audienceFit: 9, brandVisibility: 8, partnershipPotential: 7 }, location: 'Sen Monorom Village', targetAudience: 'Local residents', sponsorshipType: 'In-kind Only', eventBudget: 'Under $1,000', whatYouOffer: 'Banner placement at market entrance', whatGrabGets: 'GrabMart delivery promotion' },
+  { id: 8, title: 'Driver Onboarding', organizer: 'Grab Phnom Penh', refId: 'GP-1032', date: '2026-10-15', submittedDate: '2026-11-22T15:30:00', attendees: 32, lifecycle: 'decision', potential: 'High', aiScore: 81, reviewer: 'Nita Chan', receivedAgo: '15d ago', criteria: { audienceReach: 23, audienceFit: 21, brandVisibility: 20, partnershipPotential: 17 }, location: 'Grab Office, Phnom Penh', targetAudience: 'New Grab drivers', sponsorshipType: 'In-kind Only', eventBudget: '$1,000 - $5,000', whatYouOffer: 'Driver training materials, onboarding support', whatGrabGets: 'Training facility, refreshments, driver starter kits',
+    offer: {
+      level: 'Premium',
+      grabProvides: [
+        'Training room at the Grab Phnom Penh office for all onboarding sessions',
+        'Refreshments for every session, capped at $300 in total',
+        'Grab driver starter kits (vest, phone holder, welcome guide) for all 32 new drivers',
+      ],
+      schemes: [
+        { service: 'GrabRide', description: '50% OFF, capped at KHR 5,000 per ride', details: 'Up to 2 rides per driver · 64 total redemptions', estimatedValue: '$115' },
+        { service: 'In-App Visibility', description: 'Driver-app banner + push notification', details: 'Geo-targeted to Phnom Penh · 1-day campaign', estimatedValue: '$800' },
+      ],
+      totalValue: 915,
+      organizerProvides: [
+        'Grab logo on all training slides and printed materials',
+        'Photos and a short recap post after each session',
+        'Attendance list so Grab can track driver activation',
+      ],
+      duration: 'Campaign runs from 2 weeks before to 2 weeks after the event',
+      nextSteps: [
+        'Accept the offer in the portal (or request changes in the Discussion tab)',
+        'Grab sends the partnership agreement within 3 working days',
+        'Share final event materials for logo and branding approval',
+        'Receive promo codes and in-app assets 7 days before the event',
+      ],
+      notes: 'Starter kits will be delivered to the venue one day before the first session.',
+    } },
+  { id: 9, title: 'Campus GrabFood Day', organizer: 'RUPP Student Union', refId: 'GP-1046', date: '2027-01-08', submittedDate: '2026-12-06T17:05:00', attendees: 350, lifecycle: 'review', potential: 'High', aiScore: 82, reviewer: null, receivedAgo: '1d ago', criteria: { audienceReach: 25, audienceFit: 22, brandVisibility: 19, partnershipPotential: 16 }, location: 'RUPP Campus, Phnom Penh', targetAudience: 'University students', sponsorshipType: 'In-kind + Cash', eventBudget: '$1,000 - $5,000', whatYouOffer: 'Campus-wide promotion, student ambassador program, social media campaign', whatGrabGets: '$2,000 funding, GrabFood credits, campus delivery setup' },
 ];
 
 function assignPotential(attendees) {
@@ -41,7 +68,7 @@ function assignPotential(attendees) {
   return { potential, aiScore, criteria: generateCriteria(aiScore) };
 }
 
-function AppPanel({ role, submissions, onAddSubmission, onUpdateLifecycle, onOrganizerRespond, onOfferResponse, demoMode, toastNotifications, bellNotifications, onDismissToast, onClearBell, onRemoveBell }) {
+function AppPanel({ role, submissions, onAddSubmission, onUpdateLifecycle, onOrganizerRespond, onOfferResponse, onNegotiate, demoMode, toastNotifications, bellNotifications, onDismissToast, onClearBell, onRemoveBell }) {
   const [view, setView] = useState('home');
   const [lastSubmitted, setLastSubmitted] = useState(null);
   const [selectedEventId, setSelectedEventId] = useState(null);
@@ -60,12 +87,10 @@ function AppPanel({ role, submissions, onAddSubmission, onUpdateLifecycle, onOrg
     const entry = {
       id: Date.now(),
       title: data.eventTitle,
-     
       organizer: data.orgName,
       refId: `GP-${1050 + Math.floor(Math.random() * 100)}`,
       date: data.eventDate,
       attendees: Number(data.expectedAttendees),
-     
       lifecycle: 'review',
       potential,
       aiScore,
@@ -73,6 +98,12 @@ function AppPanel({ role, submissions, onAddSubmission, onUpdateLifecycle, onOrg
       reviewer: null,
       receivedAgo: 'Just now',
       submittedDate: new Date().toISOString(),
+      location: data.eventLocation,
+      targetAudience: data.targetAudience,
+      sponsorshipType: data.sponsorshipType,
+      eventBudget: data.eventBudget,
+      whatYouOffer: data.whatYouOffer,
+      whatGrabGets: data.whatGrabGets,
     };
     onAddSubmission(entry);
     setSelectedEvent(entry);
@@ -100,7 +131,7 @@ function AppPanel({ role, submissions, onAddSubmission, onUpdateLifecycle, onOrg
             <GrabLogo height={16} color={isAdmin ? '#fff' : '#00B14F'} />
             <span className={`text-[13px] font-bold px-1.5 py-0.5 rounded mt-0.5 ${
               isAdmin ? 'bg-white/20 text-white' : 'bg-[#00B14F] text-white'
-            }`}>Event</span>
+            }`}>Partnership</span>
           </div>
           <span className={`text-[10px] font-bold uppercase tracking-widest ${
             isAdmin ? 'text-white/70' : 'text-gray-400'
@@ -112,6 +143,7 @@ function AppPanel({ role, submissions, onAddSubmission, onUpdateLifecycle, onOrg
               }`}>Home</button>
             )}
             <NotificationBell
+              onDark={isAdmin}
               notifications={bellNotifications || []}
               onClear={onClearBell}
               onClickItem={(ev, notifId) => {
@@ -130,6 +162,7 @@ function AppPanel({ role, submissions, onAddSubmission, onUpdateLifecycle, onOrg
           submissions={submissions}
           onNavigate={navigate}
           isAdmin={isAdmin}
+          demoMode={demoMode}
           onSelectEvent={ev => {
             setSelectedEvent(ev);
             navigate(isAdmin ? 'admin-review' : 'status');
@@ -144,7 +177,7 @@ function AppPanel({ role, submissions, onAddSubmission, onUpdateLifecycle, onOrg
         <EventSubmitted formData={lastSubmitted || {}} onNavigate={navigate} />
       )}
       {view === 'status' && !isAdmin && (
-        <EventStatus event={selectedEvent} onBack={() => navigate('home')} onRespond={onOrganizerRespond} onOfferResponse={onOfferResponse} />
+        <EventStatus event={selectedEvent} onBack={() => navigate('home')} onRespond={onOrganizerRespond} onOfferResponse={onOfferResponse} onNegotiate={onNegotiate} />
       )}
 
       {view === 'admin-review' && isAdmin && (
@@ -208,12 +241,10 @@ export default function App() {
     const entry = {
       id: Date.now(),
       title: data.eventTitle,
-     
       organizer: data.orgName,
       refId: `GP-${1050 + Math.floor(Math.random() * 100)}`,
       date: data.eventDate,
       attendees: Number(data.expectedAttendees),
-     
       lifecycle: 'review',
       potential,
       aiScore,
@@ -221,6 +252,12 @@ export default function App() {
       reviewer: null,
       receivedAgo: 'Just now',
       submittedDate: new Date().toISOString(),
+      location: data.eventLocation,
+      targetAudience: data.targetAudience,
+      sponsorshipType: data.sponsorshipType,
+      eventBudget: data.eventBudget,
+      whatYouOffer: data.whatYouOffer,
+      whatGrabGets: data.whatGrabGets,
     };
     addSubmission(entry);
     setSelectedEvent(entry);
@@ -228,13 +265,31 @@ export default function App() {
     navigate('submitted');
   }, [navigate, addSubmission]);
 
-  const handleUpdateLifecycle = useCallback((id, newLifecycle, closedAs) => {
+  // `extra` carries what Grab sent, and each item is also appended to the discussion thread:
+  //   message   → clarification questions   (kind: 'questions')
+  //   offer     → partnership offer         (kind: 'offer')
+  //   rejection → decline reasons + message (kind: 'decline')
+  const handleUpdateLifecycle = useCallback((id, newLifecycle, closedAs, extra = {}) => {
+    const { message, offer, rejection } = extra;
     const ev = submissions.find(s => s.id === id);
-    setSubmissions(prev => prev.map(s =>
-      s.id === id ? { ...s, lifecycle: newLifecycle, ...(closedAs ? { closedAs } : {}) } : s
-    ));
+    const at = new Date().toISOString();
+    const posts = [
+      message && { from: 'grab', kind: 'questions', at, ...message },
+      offer && { from: 'grab', kind: 'offer', at, offer },
+      rejection && { from: 'grab', kind: 'decline', at, ...rejection },
+    ].filter(Boolean);
+    const apply = s => ({
+      ...s,
+      lifecycle: newLifecycle,
+      ...(closedAs ? { closedAs } : {}),
+      ...(message ? { clarification: message } : {}),
+      ...(offer ? { offer, organizerResponse: null } : {}),
+      ...(rejection ? { rejection } : {}),
+      ...(posts.length ? { discussion: [...getThread(s), ...posts] } : {}),
+    });
+    setSubmissions(prev => prev.map(s => s.id === id ? apply(s) : s));
     if (ev) {
-      const updatedEv = { ...ev, lifecycle: newLifecycle, ...(closedAs ? { closedAs } : {}) };
+      const updatedEv = apply(ev);
       if (newLifecycle === 'waiting') {
         pushToast('Clarification Sent', `Questions sent to ${ev.organizer}.`, 'info', 'admin');
         pushBell('Action Required', `Grab has questions about "${ev.title}". Tap to view and respond.`, 'warning', 'organizer', updatedEv);
@@ -251,15 +306,36 @@ export default function App() {
     }
   }, [submissions, pushToast, pushBell]);
 
-  const handleOrganizerRespond = useCallback((id, responseData) => {
+  const handleOrganizerRespond = useCallback((id, response) => {
     const ev = submissions.find(s => s.id === id);
-    setSubmissions(prev => prev.map(s =>
-      s.id === id ? { ...s, lifecycle: 'review', organizerResponse: responseData } : s
-    ));
+    const responseData = { ...response, respondedAt: new Date().toISOString() };
+    const apply = s => ({
+      ...s,
+      lifecycle: 'review',
+      organizerResponse: responseData,
+      discussion: [...getThread(s), { from: 'organizer', kind: 'reply', at: responseData.respondedAt, ...response }],
+    });
+    setSubmissions(prev => prev.map(s => s.id === id ? apply(s) : s));
     if (ev) {
-      const updatedEv = { ...ev, lifecycle: 'review', organizerResponse: responseData };
+      const updatedEv = apply(ev);
       pushToast('Response Sent', `Your response for "${ev.title}" was sent to Grab.`, 'success', 'organizer');
       pushBell('Organizer Responded', `${ev.organizer} replied to your questions about "${ev.title}".${responseData.fileName ? ' Attached: ' + responseData.fileName : ''}`, 'new', 'admin', updatedEv);
+    }
+  }, [submissions, pushToast, pushBell]);
+
+  const handleNegotiate = useCallback((id, text) => {
+    const ev = submissions.find(s => s.id === id);
+    const at = new Date().toISOString();
+    const apply = s => ({
+      ...s,
+      lifecycle: 'review',
+      organizerResponse: { text, kind: 'negotiation', respondedAt: at },
+      discussion: [...getThread(s), { from: 'organizer', kind: 'negotiation', at, text }],
+    });
+    setSubmissions(prev => prev.map(s => s.id === id ? apply(s) : s));
+    if (ev) {
+      pushToast('Change Request Sent', `Your requested changes for "${ev.title}" were sent to Grab.`, 'success', 'organizer');
+      pushBell('Offer Changes Requested', `${ev.organizer} asked for changes to the offer for "${ev.title}".`, 'new', 'admin', apply(ev));
     }
   }, [submissions, pushToast, pushBell]);
 
@@ -288,7 +364,7 @@ export default function App() {
         <div className="bg-[#1C1C1C] text-white px-5 py-2.5 flex items-center justify-between shrink-0 z-50">
           <div className="flex items-center gap-2">
             <GrabLogo height={16} color="#00B14F" />
-            <span className="text-sm font-bold text-white leading-none mt-0.5">Event</span>
+            <span className="text-sm font-bold text-white leading-none mt-0.5">Partnership</span>
             <span className="text-[9px] font-bold bg-amber-500 text-white px-2 py-0.5 rounded uppercase tracking-wider ml-1">Demo</span>
           </div>
           <button
@@ -309,6 +385,7 @@ export default function App() {
               onUpdateLifecycle={handleUpdateLifecycle}
               onOrganizerRespond={handleOrganizerRespond}
               onOfferResponse={handleOfferResponse}
+              onNegotiate={handleNegotiate}
               demoMode
               toastNotifications={toasts}
               bellNotifications={organizerBell}
@@ -325,6 +402,7 @@ export default function App() {
               onUpdateLifecycle={handleUpdateLifecycle}
               onOrganizerRespond={handleOrganizerRespond}
               onOfferResponse={handleOfferResponse}
+              onNegotiate={handleNegotiate}
               demoMode
               toastNotifications={toasts}
               bellNotifications={adminBell}
@@ -372,6 +450,7 @@ export default function App() {
           submissions={submissions}
           onNavigate={navigate}
           isAdmin={isAdmin}
+          demoMode={demoMode}
           onSelectEvent={ev => {
             setSelectedEvent(ev);
             navigate(isAdmin ? 'admin-review' : 'status');
@@ -386,7 +465,7 @@ export default function App() {
         <EventSubmitted formData={lastSubmitted || {}} onNavigate={navigate} />
       )}
       {view === 'status' && !isAdmin && (
-        <EventStatus event={selectedEvent} onBack={() => navigate('home')} onRespond={handleOrganizerRespond} onOfferResponse={handleOfferResponse} />
+        <EventStatus event={selectedEvent} onBack={() => navigate('home')} onRespond={handleOrganizerRespond} onOfferResponse={handleOfferResponse} onNegotiate={handleNegotiate} />
       )}
 
       {view === 'admin-review' && isAdmin && (

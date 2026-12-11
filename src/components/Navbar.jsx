@@ -22,7 +22,7 @@ export default function Navbar({ currentView, onNavigate, role, onRoleChange, on
         >
           <GrabLogo height={22} />
           <span className="mt-1 inline-flex items-center gap-0.5 leading-none">
-            <span className="text-[13px] font-bold text-white bg-[#00B14F] px-1.5 py-0.5 rounded">Event</span>
+            <span className="text-[13px] font-bold text-white bg-[#00B14F] px-1.5 py-0.5 rounded">Partnership</span>
           </span>
         </button>
 

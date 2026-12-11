@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 
-export default function NotificationBell({ notifications, onClear, onClickItem }) {
+// `onDark`: render the trigger for a dark/colored header (e.g. the green admin bar in split screen).
+export default function NotificationBell({ notifications, onClear, onClickItem, onDark = false }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const count = notifications.length;
@@ -15,14 +16,17 @@ export default function NotificationBell({ notifications, onClear, onClickItem }
     <div className="relative" ref={ref}>
       <button
         onClick={() => setOpen(!open)}
-        className="relative w-8 h-8 rounded-lg flex items-center justify-center bg-transparent border-none cursor-pointer hover:bg-gray-100 transition-colors"
+        aria-label="Notifications"
+        className={`relative w-8 h-8 rounded-lg flex items-center justify-center bg-transparent border-none cursor-pointer transition-colors ${
+          onDark ? 'hover:bg-white/15' : 'hover:bg-gray-100'
+        }`}
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={onDark ? '#ffffff' : '#6b7280'} strokeWidth="2" strokeLinecap="round">
           <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" />
           <path d="M13.73 21a2 2 0 01-3.46 0" />
         </svg>
         {count > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 w-4.5 h-4.5 min-w-[18px] bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center animate-bounce"
+          <span className={`absolute -top-0.5 -right-0.5 w-4.5 h-4.5 min-w-[18px] bg-red-500 text-white ${onDark ? 'ring-2 ring-[#00875A]' : ''} text-[10px] font-bold rounded-full flex items-center justify-center animate-bounce`}
             style={{ animationIterationCount: 3, animationDuration: '0.5s' }}
           >
             {count}
