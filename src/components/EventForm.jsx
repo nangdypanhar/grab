@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
+import DocumentList from './DocumentList';
 import { Ticket, TicketHeader, TicketStatus, TicketSection, TicketField, TicketTear } from './Ticket';
 import { formatTicketDate } from '../data/ticketFormat';
 
@@ -47,7 +48,7 @@ const SPONSORSHIP_TYPES = [
 
 export default function EventForm({ onBack, onSubmitted }) {
   const [form, setForm] = useState(EMPTY);
-  const [fileName, setFileName] = useState('');
+  const [file, setFile] = useState(null); // { name, size, url? }
   const [currentStep, setCurrentStep] = useState(1);
 
   const isFilled = form.orgName !== '';
@@ -58,19 +59,19 @@ export default function EventForm({ onBack, onSubmitted }) {
 
   const fillSample = useCallback(() => {
     setForm(SAMPLE);
-    setFileName('Partnership_Proposal_Youth_Festival.pdf');
+    setFile({ name: 'Partnership_Proposal_Youth_Festival.pdf', size: 2_400_000 });
   }, []);
 
   const clearForm = useCallback(() => {
     setForm(EMPTY);
-    setFileName('');
+    setFile(null);
     setCurrentStep(1);
   }, []);
 
   const handleSubmit = useCallback(e => {
     e.preventDefault();
-    onSubmitted(form);
-  }, [form, onSubmitted]);
+    onSubmitted({ ...form, documents: file ? [file] : [] });
+  }, [form, file, onSubmitted]);
 
   const goNext = () => setCurrentStep(s => Math.min(3, s + 1));
   const goPrev = () => setCurrentStep(s => Math.max(1, s - 1));
@@ -142,24 +143,24 @@ export default function EventForm({ onBack, onSubmitted }) {
         {/* Step 1: Event Details */}
         {currentStep === 1 && (
           <div className="space-y-4">
-            <Section title="Proposal Document" icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" /><path d="M14 2v6h6" /></svg>} defaultOpen>
+            <Section title="Supporting Documents" icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" /><path d="M14 2v6h6" /></svg>} defaultOpen>
               <label className="flex flex-col items-center justify-center border border-dashed border-gray-300 rounded-lg py-6 cursor-pointer hover:border-[#00B14F] hover:bg-green-50/30 transition-colors">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="1.5" strokeLinecap="round" className="mb-2">
                   <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
                   <path d="M14 2v6h6M12 18v-6M9 15l3-3 3 3" />
                 </svg>
-                <span className="text-sm font-medium text-gray-600">Upload your proposal</span>
+                <span className="text-sm font-medium text-gray-600">Upload supporting documents</span>
                 <span className="text-xs text-gray-400 mt-0.5">PDF, DOC, DOCX, or PPTX (max 10MB)</span>
-                <input type="file" className="hidden" accept=".pdf,.doc,.docx,.pptx" onChange={e => setFileName(e.target.files?.[0]?.name || '')} />
+                <input type="file" className="hidden" accept=".pdf,.doc,.docx,.pptx" onChange={e => { const f = e.target.files?.[0]; setFile(f ? { name: f.name, size: f.size, url: URL.createObjectURL(f) } : null); }} />
               </label>
-              {fileName && (
+              {file && (
                 <div className="flex items-center gap-2 bg-green-50 px-3 py-2 rounded-lg text-sm text-green-700">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                     <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
                     <path d="M14 2v6h6" />
                   </svg>
-                  {fileName}
-                  <button type="button" onClick={() => setFileName('')} className="ml-auto text-green-400 hover:text-green-600 bg-transparent border-none cursor-pointer p-0">
+                  {file.name}
+                  <button type="button" onClick={() => setFile(null)} className="ml-auto text-green-400 hover:text-green-600 bg-transparent border-none cursor-pointer p-0">
                     <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 4l8 8M12 4l-8 8" /></svg>
                   </button>
                 </div>
@@ -193,18 +194,8 @@ export default function EventForm({ onBack, onSubmitted }) {
                 <Field id="targetAudience" label="Target Audience" placeholder="e.g. University students" value={form.targetAudience} onChange={v => update('targetAudience', v)} />
                 <Field id="expectedAttendees" label="Expected Attendees" type="number" placeholder="e.g. 2000" value={form.expectedAttendees} onChange={v => update('expectedAttendees', v)} />
               </div>
-              <div className="grid sm:grid-cols-2 gap-4">
-                <Dropdown
-                  label="Estimated Event Budget"
-                  placeholder="Total budget for the event"
-                  value={form.eventBudget}
-                  onChange={v => update('eventBudget', v)}
-                  options={['Under $1,000', '$1,000 - $5,000', '$5,000 - $15,000', '$15,000 - $50,000', 'Over $50,000']}
-                  customInput="Enter custom amount..."
-                />
-              </div>
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="eventDetails" className="text-xs font-medium text-gray-600">Description</label>
+                <label htmlFor="eventDetails" className="text-xs font-medium text-gray-600">Event Description</label>
                 <textarea id="eventDetails" value={form.eventDetails} placeholder="Describe your event, goals, and what you're looking for from Grab..." rows={3} className={inputClass + ' !h-auto min-h-[80px] py-3 leading-relaxed resize-y'} onChange={e => update('eventDetails', e.target.value)} />
               </div>
             </Section>
@@ -255,6 +246,16 @@ export default function EventForm({ onBack, onSubmitted }) {
                     </button>
                   );
                 })}
+              </div>
+              <div className="grid sm:grid-cols-2 gap-4 pt-1">
+                <Dropdown
+                  label="Estimated Event Budget"
+                  placeholder="Total budget for the event"
+                  value={form.eventBudget}
+                  onChange={v => update('eventBudget', v)}
+                  options={['Under $1,000', '$1,000 - $5,000', '$5,000 - $15,000', '$15,000 - $50,000', 'Over $50,000']}
+                  customInput="Enter custom amount..."
+                />
               </div>
             </Section>
 
@@ -346,9 +347,16 @@ export default function EventForm({ onBack, onSubmitted }) {
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-4">
                   <TicketField label="Date" value={formatTicketDate(form.eventDate)} />
                   <TicketField label="Attendees" value={form.expectedAttendees ? Number(form.expectedAttendees).toLocaleString() : ''} />
-                  <TicketField label="Event budget" value={form.eventBudget} />
                   <TicketField label="Org type" value={form.orgType} />
                   <TicketField label="Location" value={form.eventLocation} className="col-span-2 sm:col-span-4" />
+                  <div className="col-span-2 sm:col-span-4 min-w-0">
+                    <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Event description</p>
+                    <p className={`text-sm leading-relaxed whitespace-pre-wrap ${form.eventDetails ? 'text-gray-700' : 'text-gray-300'}`}>{form.eventDetails || 'Not filled in'}</p>
+                  </div>
+                  <div className="col-span-2 sm:col-span-4 min-w-0">
+                    <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1.5">Supporting documents</p>
+                    <DocumentList documents={file ? [file] : []} source={form} emptyText="None uploaded" />
+                  </div>
                 </div>
               </TicketSection>
 
@@ -358,7 +366,10 @@ export default function EventForm({ onBack, onSubmitted }) {
                 title="Sponsorship"
                 action={<button type="button" onClick={() => setCurrentStep(2)} className="text-xs text-[#00B14F] font-semibold bg-transparent border-none cursor-pointer hover:underline">Edit</button>}
               >
-                <TicketField label="Type" value={form.sponsorshipType} className="mb-4" />
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-4 mb-4">
+                  <TicketField label="Type" value={form.sponsorshipType} />
+                  <TicketField label="Event budget" value={form.eventBudget} />
+                </div>
                 <div className="grid sm:grid-cols-2 gap-3">
                   <div className="rounded-xl border border-dashed border-[#00B14F]/30 bg-[#00B14F]/[0.04] p-3.5">
                     <p className="text-[10px] font-bold text-[#00875A] uppercase tracking-wider mb-1">What you offer</p>

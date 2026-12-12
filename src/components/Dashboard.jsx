@@ -1,5 +1,7 @@
-import { SCORING_CRITERIA, SCORING_NOTE } from '../data/scoring';
 import { useState, useMemo } from 'react';
+import CollapsibleText from './CollapsibleText';
+import AdminOverview from './AdminOverview';
+import StatTile from './StatTile';
 
 const LIFECYCLE_STEPS = [
   { key: 'review', label: 'To Review', desc: 'New applications' },
@@ -7,6 +9,10 @@ const LIFECYCLE_STEPS = [
   { key: 'decision', label: 'Offer Sent', desc: 'Pending organizer response' },
   { key: 'closed', label: 'Completed', desc: 'Accepted or declined' },
 ];
+
+// Remember Overview vs list across visits (e.g. coming back from a full review / status page).
+let lastAdminView = 'overview';
+let lastOrgView = 'overview';
 
 const POTENTIAL_COLOR = { High: '#10b981', Medium: '#f59e0b', Low: '#ef4444' };
 
@@ -24,12 +30,167 @@ function getScoreGrade(score) {
   return { label: 'Low', color: '#ef4444', bg: 'bg-red-50 border-red-200' };
 }
 
+// ---- Admin queue sorting ----
+
+// Lower bound of a budget range: "$5,000 - $15,000" → 5000, "Under $1,000" → 0, "Over $50,000" → 50000.
+function budgetValue(b) {
+  if (!b) return null;
+  if (/^under/i.test(b)) return 0;
+  const n = b.replace(/,/g, '').match(/\d+(\.\d+)?/);
+  return n ? Number(n[0]) : null;
+}
+
+const SORT_OPTIONS = [
+  { key: 'aiScore', label: 'AI score', value: s => s.aiScore ?? null, defaultDir: 'desc', asc: 'Lowest first', desc: 'Highest first' },
+  { key: 'attendees', label: 'Attendees', value: s => s.attendees ?? null, defaultDir: 'desc', asc: 'Fewest first', desc: 'Most first' },
+  { key: 'date', label: 'Event date', value: s => (s.date ? new Date(s.date).getTime() : null), defaultDir: 'asc', asc: 'Soonest first', desc: 'Latest first' },
+  { key: 'submitted', label: 'Submitted', value: s => (s.submittedDate ? new Date(s.submittedDate).getTime() : null), defaultDir: 'desc', asc: 'Oldest first', desc: 'Newest first' },
+  { key: 'budget', label: 'Budget', value: s => budgetValue(s.eventBudget), defaultDir: 'desc', asc: 'Smallest first', desc: 'Largest first' },
+  { key: 'title', label: 'Event name', value: s => s.title?.toLowerCase() ?? null, defaultDir: 'asc', asc: 'A to Z', desc: 'Z to A' },
+];
+
+// Sort a list by { key, dir }. Missing values always sink to the bottom, whatever the direction.
+function sortBy(list, sort, options = SORT_OPTIONS) {
+  const value = options.find(o => o.key === sort.key).value;
+  const sign = sort.dir === 'asc' ? 1 : -1;
+  return [...list].sort((a, b) => {
+    const va = value(a), vb = value(b);
+    if (va == null || vb == null) return va == null ? (vb == null ? 0 : 1) : -1;
+    const cmp = typeof va === 'string' ? va.localeCompare(vb) : va - vb;
+    return cmp * sign || ((b.aiScore ?? 0) - (a.aiScore ?? 0));
+  });
+}
+
+// Organizers don't see a score until review is done, so unscored ones sort as "missing".
+const ORG_SORT_OPTIONS = SORT_OPTIONS.map(o =>
+  o.key === 'aiScore' ? { ...o, value: s => (s.lifecycle === 'review' ? null : s.aiScore ?? null) } : o,
+);
+
+function SortArrow({ dir, active }) {
+  return (
+    <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className={`shrink-0 transition-transform ${active ? '' : 'opacity-0 group-hover:opacity-40'} ${dir === 'asc' ? 'rotate-180' : ''}`}>
+      <path d="M8 3v10M4 9l4 4 4-4" />
+    </svg>
+  );
+}
+
+// Clickable column header: first click sorts in the column's natural direction, the next flips it.
+function SortHeader({ sortKey, sort, onChange, className = '', center, options = SORT_OPTIONS, children }) {
+  const opt = options.find(o => o.key === sortKey);
+  const active = sort.key === sortKey;
+  const next = active ? { key: sortKey, dir: sort.dir === 'asc' ? 'desc' : 'asc' } : { key: sortKey, dir: opt.defaultDir };
+  return (
+    <th className={`${className} py-3 font-semibold ${center ? 'text-center' : 'text-left'}`} aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+      <button
+        type="button"
+        onClick={() => onChange(next)}
+        title={`Sort by ${opt.label.toLowerCase()}`}
+        className={`group inline-flex items-center gap-1 whitespace-nowrap bg-transparent border-none p-0 cursor-pointer text-xs font-semibold ${active ? 'text-[#00875A]' : 'text-gray-500 hover:text-gray-800'}`}
+      >
+        {children}
+        <SortArrow dir={active ? sort.dir : opt.defaultDir} active={active} />
+      </button>
+    </th>
+  );
+}
+
+// "Sort by" menu in the toolbar; covers columns that are hidden on small screens (and attendees).
+function SortMenu({ sort, onChange, options = SORT_OPTIONS }) {
+  const [open, setOpen] = useState(false);
+  const current = options.find(o => o.key === sort.key);
+  return (
+    <div className="relative ml-auto flex items-center gap-1.5">
+      <span className="hidden sm:inline text-xs text-gray-400">Sort by</span>
+      <button
+        type="button"
+        onClick={() => setOpen(o => !o)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        className="h-9 inline-flex items-center gap-2 pl-3 pr-2.5 bg-white border border-gray-200 rounded-grab-md text-sm font-semibold text-gray-800 hover:border-gray-300 cursor-pointer"
+      >
+        {current.label}
+        <span className="text-xs font-normal text-gray-400">· {current[sort.dir]}</span>
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round"><path d="M4 6l4 4 4-4" /></svg>
+      </button>
+      <button
+        type="button"
+        onClick={() => onChange({ key: sort.key, dir: sort.dir === 'asc' ? 'desc' : 'asc' })}
+        title={`Switch to ${current[sort.dir === 'asc' ? 'desc' : 'asc'].toLowerCase()}`}
+        aria-label="Reverse sort order"
+        className="h-9 w-9 inline-flex items-center justify-center bg-white border border-gray-200 rounded-grab-md text-gray-500 hover:text-[#00875A] hover:border-gray-300 cursor-pointer"
+      >
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 2v12M2 11l3 3 3-3M11 14V2M8 5l3-3 3 3" /></svg>
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
+          <ul role="listbox" className="absolute right-0 top-full mt-1.5 z-30 w-56 bg-white border border-gray-200 rounded-grab-md shadow-lg py-1 list-none m-0 p-1">
+            {options.map(o => {
+              const active = o.key === sort.key;
+              return (
+                <li key={o.key}>
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={active}
+                    onClick={() => { onChange({ key: o.key, dir: active ? sort.dir : o.defaultDir }); setOpen(false); }}
+                    className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-left text-sm border-none cursor-pointer ${active ? 'bg-[#00B14F]/[0.08] text-[#00875A] font-semibold' : 'bg-transparent text-gray-700 hover:bg-gray-50'}`}
+                  >
+                    {o.label}
+                    <span className="text-[11px] font-normal text-gray-400">{o[active ? sort.dir : o.defaultDir]}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
+
+// AI score as a ring that fills to score/100 in the grade colour, with the grade on a solid pill.
+function ScoreRing({ score, grade, pending }) {
+  const r = 20;
+  const c = 2 * Math.PI * r;
+  // Not scored yet: same ring, all grey, with a dash.
+  if (pending) {
+    return (
+      <div className="flex flex-col items-center gap-1" title="AI score pending: the application is still under review">
+        <div className="relative w-12 h-12">
+          <svg width="48" height="48" viewBox="0 0 48 48">
+            <circle cx="24" cy="24" r={r} fill="#f9fafb" stroke="#e5e7eb" strokeWidth="4" strokeDasharray="3 4" />
+          </svg>
+          <span className="absolute inset-0 flex items-center justify-center text-[17px] font-extrabold text-gray-300">–</span>
+        </div>
+        <span className="text-[9px] font-bold uppercase tracking-wide text-gray-500 bg-gray-100 px-1.5 py-[1px] rounded-full leading-[14px]">Pending</span>
+      </div>
+    );
+  }
+  const pct = Math.max(0, Math.min(100, score)) / 100;
+  return (
+    <div className="flex flex-col items-center gap-1" title={`AI score ${score}/100 · ${grade.label}`}>
+      <div className="relative w-12 h-12">
+        <svg width="48" height="48" viewBox="0 0 48 48" className="-rotate-90">
+          <circle cx="24" cy="24" r={r} fill={grade.color + '14'} stroke={grade.color + '26'} strokeWidth="4" />
+          <circle cx="24" cy="24" r={r} fill="none" stroke={grade.color} strokeWidth="4" strokeLinecap="round" strokeDasharray={`${c * pct} ${c}`} />
+        </svg>
+        <span className="absolute inset-0 flex items-center justify-center text-[17px] font-extrabold tracking-tight" style={{ color: grade.color }}>{score}</span>
+      </div>
+      <span className="text-[9px] font-bold uppercase tracking-wide text-white px-1.5 py-[1px] rounded-full leading-[14px]" style={{ backgroundColor: grade.color }}>{grade.label}</span>
+    </div>
+  );
+}
+
 export default function Dashboard({ submissions, onNavigate, isAdmin, onSelectEvent, demoMode }) {
   const [activeStep, setActiveStep] = useState('review');
   const [search, setSearch] = useState('');
   const [previewId, setPreviewId] = useState(null);
-  const [adminNav, setAdminNav] = useState('dashboard');
+  const [view, setViewState] = useState(lastAdminView);
+  const setView = v => { lastAdminView = v; setViewState(v); };
   const [adminPage, setAdminPage] = useState(1);
+  const [sort, setSort] = useState({ key: 'aiScore', dir: 'desc' });
+  const changeSort = next => { setSort(next); setAdminPage(1); setPreviewId(null); };
   const adminPageSize = 5;
 
   const counts = useMemo(() => {
@@ -44,8 +205,8 @@ export default function Dashboard({ submissions, onNavigate, isAdmin, onSelectEv
       const q = search.toLowerCase();
       list = list.filter(s => [s.title, s.organizer, s.refId, s.location].some(v => v?.toLowerCase().includes(q)));
     }
-    return [...list].sort((a, b) => b.aiScore - a.aiScore);
-  }, [submissions, activeStep, search]);
+    return sortBy(list, sort);
+  }, [submissions, activeStep, search, sort]);
 
   const adminTotalPages = Math.max(1, Math.ceil(filtered.length / adminPageSize));
   const adminSafePage = Math.min(adminPage, adminTotalPages);
@@ -66,10 +227,41 @@ export default function Dashboard({ submissions, onNavigate, isAdmin, onSelectEv
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
       {/* Header row */}
-      <div className="mb-6">
-        <p className="text-xs font-semibold text-[#00B14F] uppercase tracking-widest mb-1">Partnerships</p>
-        <h1 className="text-2xl font-extrabold text-gray-900">Review Queue</h1>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold text-[#00B14F] uppercase tracking-widest mb-1">Partnerships</p>
+          <h1 className="text-2xl font-extrabold text-gray-900">{view === 'overview' ? 'Overview' : 'Review Queue'}</h1>
+        </div>
+        <div className="inline-flex p-1 bg-gray-100 rounded-grab-md" role="tablist">
+          {[{ key: 'overview', label: 'Overview' }, { key: 'queue', label: 'Review queue' }].map(t => (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={view === t.key}
+              onClick={() => setView(t.key)}
+              className={`px-4 py-1.5 rounded-lg text-sm font-semibold border-none cursor-pointer transition-colors ${
+                view === t.key ? 'bg-white text-gray-900 shadow-sm' : 'bg-transparent text-gray-500 hover:text-gray-800'
+              }`}
+            >
+              {t.label}
+              {t.key === 'queue' && counts.review > 0 && (
+                <span className="ml-1.5 text-[10px] font-bold text-white bg-[#00B14F] px-1.5 py-0.5 rounded-full">{counts.review}</span>
+              )}
+            </button>
+          ))}
+        </div>
       </div>
+
+      {view === 'overview' && (
+        <AdminOverview
+          submissions={submissions}
+          onOpenStage={key => { setActiveStep(key); setPreviewId(null); setAdminPage(1); setSearch(''); setView('queue'); }}
+          onOpenEvent={e => onSelectEvent(e)}
+        />
+      )}
+
+      {view === 'queue' && (<>
 
       {/* Pipeline stepper — arrow-shaped steps (plain boxes in a 2×2 grid on small screens) */}
       <div className="bg-white border border-gray-200 rounded-grab-lg p-1 mb-6 grid grid-cols-2 gap-1 md:flex md:gap-0">
@@ -113,9 +305,7 @@ export default function Dashboard({ submissions, onNavigate, isAdmin, onSelectEv
             className="w-full pl-9 pr-3 py-2 bg-white border border-gray-200 rounded-grab-md text-sm focus:outline-none focus:ring-2 focus:ring-[#00B14F]/20 focus:border-[#00B14F]"
           />
         </div>
-        <span className="hidden sm:inline text-xs text-gray-400 ml-auto">
-          Sorted by AI score (highest first)
-        </span>
+        <SortMenu sort={sort} onChange={changeSort} />
       </div>
 
       {/* Main area */}
@@ -126,13 +316,16 @@ export default function Dashboard({ submissions, onNavigate, isAdmin, onSelectEv
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-gray-200 bg-gray-50/60 text-xs">
-                  <th className="text-left font-semibold text-gray-500 px-4 sm:px-5 py-3 w-[72px]">Score</th>
-                  <th className="text-left font-semibold text-gray-500 px-4 py-3">Event</th>
+                  <SortHeader sortKey="aiScore" sort={sort} onChange={changeSort} className="text-center px-3 sm:px-4 w-[84px]" center>
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="#00B14F"><path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9L12 2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z" /></svg>
+                    AI score
+                  </SortHeader>
+                  <SortHeader sortKey="title" sort={sort} onChange={changeSort} className="px-4">Event</SortHeader>
                   <th className="text-left font-semibold text-gray-500 px-4 py-3">Status</th>
                   {!adminCompact && <th className="hidden md:table-cell text-left font-semibold text-gray-500 px-4 py-3">Type</th>}
-                  {!adminCompact && <th className="hidden lg:table-cell text-left font-semibold text-gray-500 px-4 py-3">Budget</th>}
-                  <th className="hidden sm:table-cell text-left font-semibold text-gray-500 px-4 py-3">Event date</th>
-                  {!adminCompact && <th className="hidden xl:table-cell text-left font-semibold text-gray-500 px-4 py-3">Submitted</th>}
+                  {!adminCompact && <SortHeader sortKey="budget" sort={sort} onChange={changeSort} className="hidden lg:table-cell px-4">Budget</SortHeader>}
+                  <SortHeader sortKey="date" sort={sort} onChange={changeSort} className="hidden sm:table-cell px-4">Event date</SortHeader>
+                  {!adminCompact && <SortHeader sortKey="submitted" sort={sort} onChange={changeSort} className="hidden xl:table-cell px-4">Submitted</SortHeader>}
                   <th className="px-2 sm:px-4 py-3 w-10"></th>
                 </tr>
               </thead>
@@ -156,11 +349,8 @@ export default function Dashboard({ submissions, onNavigate, isAdmin, onSelectEv
                       } ${i < adminPaged.length - 1 ? 'border-b border-gray-100' : ''} ${s.receivedAgo === 'Just now' ? 'highlight-new' : ''}`}
                     >
                       {/* Score */}
-                      <td className="px-4 sm:px-5 py-3">
-                        <div className="w-12 h-12 rounded-grab-md flex flex-col items-center justify-center border" style={{ borderColor: grade.color + '30', backgroundColor: grade.color + '08' }}>
-                          <span className="text-base font-extrabold leading-none" style={{ color: grade.color }}>{s.aiScore}</span>
-                          <span className="text-[8px] font-semibold uppercase tracking-wide mt-0.5" style={{ color: grade.color }}>{grade.label}</span>
-                        </div>
+                      <td className="px-3 sm:px-4 py-3">
+                        <ScoreRing score={s.aiScore} grade={grade} />
                       </td>
 
                       {/* Event */}
@@ -251,7 +441,7 @@ export default function Dashboard({ submissions, onNavigate, isAdmin, onSelectEv
         {/* Detail side panel */}
         {previewEvent && (
           <div className="hidden lg:block w-[340px] shrink-0 sticky top-20">
-            <DetailPanel event={previewEvent} onOpen={onSelectEvent} />
+            <EventSummaryPanel event={previewEvent} status={adminStatus(previewEvent)} ctaLabel="Open full review" viewer="admin" onOpen={onSelectEvent} />
           </div>
         )}
       </div>
@@ -273,10 +463,11 @@ export default function Dashboard({ submissions, onNavigate, isAdmin, onSelectEv
             >
               <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 4l8 8M12 4l-8 8" /></svg>
             </button>
-            <DetailPanel event={previewEvent} onOpen={onSelectEvent} />
+            <EventSummaryPanel event={previewEvent} status={adminStatus(previewEvent)} ctaLabel="Open full review" viewer="admin" onOpen={onSelectEvent} />
           </div>
         </div>
       )}
+      </>)}
     </div>
   );
 }
@@ -437,106 +628,6 @@ function AdminSidebar({ activeNav, setActiveNav, counts, compact }) {
   );
 }
 
-function DetailPanel({ event, onOpen }) {
-  const criteria = event.criteria || {};
-  // Colours and icons per criterion; labels and weights come from the shared scoring config.
-  const STYLE = {
-    audienceFit: { color: '#3B82F6',
-      icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" /></svg> },
-    mobilityDemand: { color: '#00B14F',
-      icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 17h14M6 17l1.5-5h9L18 17M8 12l1-3h6l1 3" /><circle cx="8" cy="18" r="1.5" /><circle cx="16" cy="18" r="1.5" /></svg> },
-    measurableValue: { color: '#F59E0B',
-      icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18" /><path d="M7 15l4-4 3 3 5-6" /></svg> },
-    brandVisibility: { color: '#8B5CF6',
-      icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg> },
-  };
-  const CRITERIA_LIST = SCORING_CRITERIA.map(c => ({ ...c, ...STYLE[c.key] }));
-
-  const grade = getScoreGrade(event.aiScore);
-
-  return (
-    <div className="bg-white border border-gray-200 rounded-grab-lg overflow-hidden">
-      {/* Score hero */}
-      <div className="relative p-6 pb-5 bg-gradient-to-br from-[#00875A] to-[#00A86B] text-white">
-        <div className="flex items-start justify-between gap-3 mb-4 pr-8 lg:pr-0">
-          <div>
-            <h3 className="font-bold text-lg leading-tight">{event.title}</h3>
-            <p className="text-green-200 text-xs mt-1">{event.organizer}</p>
-          </div>
-        </div>
-        <div className="flex items-end gap-3">
-          <div>
-            <p className="text-[10px] uppercase tracking-widest text-green-200 mb-1">AI Score</p>
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-5xl font-extrabold leading-none">{event.aiScore}</span>
-              <span className="text-lg text-green-300 font-medium">/100</span>
-            </div>
-          </div>
-          <span className="text-xs font-semibold px-2 py-1 rounded-lg mb-1" style={{
-            backgroundColor: grade.color + '25',
-            color: grade.color,
-          }}>
-            {event.potential} potential
-          </span>
-        </div>
-        <div className="mt-4 h-2 bg-white/10 rounded-full overflow-hidden">
-          <div className="h-full rounded-full transition-all duration-700" style={{ width: `${event.aiScore}%`, backgroundColor: grade.color }} />
-        </div>
-      </div>
-
-      {/* Criteria breakdown — each bar has its own color */}
-      <div className="p-5 border-b border-gray-100">
-        <p className="text-xs font-semibold text-gray-900 uppercase tracking-wide mb-0.5">Score Breakdown</p>
-        <p className="text-[10px] text-gray-400 mb-3">{SCORING_NOTE}</p>
-        <div className="space-y-3">
-          {CRITERIA_LIST.map(c => {
-            const val = criteria[c.key] || 0;
-            const pct = Math.round((val / c.max) * 100);
-            return (
-              <div key={c.key} className="flex items-center gap-3">
-                <span className="shrink-0 w-6 h-6 rounded-md flex items-center justify-center" style={{ backgroundColor: c.color + '15', color: c.color }}>{c.icon}</span>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-xs text-gray-600">{c.label}</span>
-                    <span className="text-xs font-bold" style={{ color: c.color }}>{val}<span className="text-gray-400 font-normal">/{c.max}</span></span>
-                  </div>
-                  <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                    <div className="h-full rounded-full transition-all duration-500" style={{
-                      width: `${pct}%`,
-                      backgroundColor: c.color,
-                    }} />
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Quick info */}
-      <div className="p-5 space-y-2.5 border-b border-gray-100">
-        <InfoRow label="Event date" value={formatDateLong(event.date)} />
-        <InfoRow label="Attendees" value={event.attendees?.toLocaleString()} />
-        {event.reviewer && <InfoRow label="Reviewer" value={event.reviewer} />}
-        <InfoRow label="Received" value={event.receivedAgo} />
-      </div>
-
-      {/* CTA */}
-      <div className="p-5">
-        <button
-          onClick={() => onOpen(event)}
-          className="w-full flex items-center justify-center gap-2 py-3 rounded-grab-md text-sm font-bold bg-[#00B14F] text-white hover:bg-[#009E47] transition-colors cursor-pointer border-none"
-        >
-          Open full review
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-            <path d="M3 8h10M9 4l4 4-4 4" />
-          </svg>
-        </button>
-      </div>
-    </div>
-  );
-}
-
 function Pagination({ page, totalPages, total, pageSize, onChange }) {
   const navBtn = 'w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-default bg-transparent border-none cursor-pointer transition-colors';
   return (
@@ -573,15 +664,6 @@ function Pagination({ page, totalPages, total, pageSize, onChange }) {
   );
 }
 
-function InfoRow({ label, value }) {
-  return (
-    <div className="flex items-center justify-between">
-      <span className="text-xs text-gray-400">{label}</span>
-      <span className="text-xs font-semibold text-gray-700">{value}</span>
-    </div>
-  );
-}
-
 // Admin-facing status: what (if anything) the Grab team needs to do next.
 function adminStatus(s) {
   if (s.lifecycle === 'review') {
@@ -613,44 +695,29 @@ function formatDateLong(d) {
   return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-function formatSubmittedAt(d) {
-  if (!d) return '—';
-  const date = new Date(d);
-  if (isNaN(date)) return d;
-  const dd = String(date.getDate()).padStart(2, '0');
-  const mm = String(date.getMonth() + 1).padStart(2, '0');
-  const yyyy = date.getFullYear();
-  let h = date.getHours();
-  const min = String(date.getMinutes()).padStart(2, '0');
-  const ampm = h >= 12 ? 'PM' : 'AM';
-  h = h % 12 || 12;
-  return `${dd}/${mm}/${yyyy} at ${String(h).padStart(2, '0')}:${min} ${ampm}`;
-}
-
-const ORG_STATUS_FILTERS = [
-  { key: 'all', label: 'All' },
-  { key: 'review', label: 'Under review' },
-  { key: 'waiting', label: 'In discussion' },
-  { key: 'decision', label: 'Offer received' },
-  { key: 'accepted', label: 'Accepted' },
-  { key: 'declined', label: 'Declined' },
+// Organizer's view of the same four stages as the admin queue. `action`: waiting on the organizer.
+const ORG_STAGES = [
+  { key: 'review', label: 'Under Review', desc: 'Grab is reviewing' },
+  { key: 'waiting', label: 'In Discussion', desc: 'Grab needs more info', action: true },
+  { key: 'decision', label: 'Offer Received', desc: 'Respond to Grab\'s offer', action: true },
+  { key: 'closed', label: 'Completed', desc: 'Accepted or declined' },
 ];
-
-function orgStatusKey(s) {
-  if (s.lifecycle === 'closed') return s.closedAs === 'success' ? 'accepted' : 'declined';
-  return s.lifecycle;
-}
 
 function OrganizerDashboard({ submissions, onNavigate, onSelectEvent, demoMode }) {
   const [selectedId, setSelectedId] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [orgNav, setOrgNav] = useState('applications');
   const [orgSearch, setOrgSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('review');
+  const [view, setViewState] = useState(lastOrgView);
+  const setView = v => { lastOrgView = v; setViewState(v); setCurrentPage(1); setSelectedId(null); };
+  const openStage = key => { setStatusFilter(key); setCurrentPage(1); setSelectedId(null); setView('list'); };
+  const [orgSort, setOrgSort] = useState({ key: 'submitted', dir: 'desc' });
+  const changeOrgSort = next => { setOrgSort(next); setCurrentPage(1); setSelectedId(null); };
   const pageSize = 5;
 
   const orgFiltered = useMemo(() => {
-    let list = statusFilter === 'all' ? submissions : submissions.filter(s => orgStatusKey(s) === statusFilter);
+    let list = view === 'overview' ? submissions : submissions.filter(s => s.lifecycle === statusFilter);
     if (orgSearch) {
       const q = orgSearch.toLowerCase();
       list = list.filter(s =>
@@ -659,12 +726,12 @@ function OrganizerDashboard({ submissions, onNavigate, onSelectEvent, demoMode }
         s.location?.toLowerCase().includes(q)
       );
     }
-    return list;
-  }, [submissions, statusFilter, orgSearch]);
+    return sortBy(list, orgSort, ORG_SORT_OPTIONS);
+  }, [submissions, statusFilter, orgSearch, orgSort, view]);
 
   const statusCounts = useMemo(() => {
     const c = { all: submissions.length };
-    submissions.forEach(s => { const k = orgStatusKey(s); c[k] = (c[k] || 0) + 1; });
+    submissions.forEach(s => { c[s.lifecycle] = (c[s.lifecycle] || 0) + 1; });
     return c;
   }, [submissions]);
 
@@ -672,11 +739,11 @@ function OrganizerDashboard({ submissions, onNavigate, onSelectEvent, demoMode }
   const safePage = Math.min(currentPage, totalPages);
   const paged = orgFiltered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
-  const underReview = submissions.filter(s => s.lifecycle === 'review').length;
+
   const actionNeeded = submissions.filter(s => s.lifecycle === 'waiting').length;
   const offerReceived = submissions.filter(s => s.lifecycle === 'decision').length;
   const accepted = submissions.filter(s => s.lifecycle === 'closed' && s.closedAs === 'success').length;
-  const declined = submissions.filter(s => s.lifecycle === 'closed' && s.closedAs === 'declined').length;
+  const declined = submissions.filter(s => s.lifecycle === 'closed' && s.closedAs !== 'success').length;
 
   const selectedEvent = submissions.find(s => s.id === selectedId) || null;
   const orgCompact = !!selectedEvent || demoMode;
@@ -703,8 +770,28 @@ function OrganizerDashboard({ submissions, onNavigate, onSelectEvent, demoMode }
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-3 mb-6">
         <div>
-          <p className="text-xs font-semibold text-[#00B14F] uppercase tracking-widest mb-1">Grab Partnership</p>
-          <h1 className="text-2xl font-extrabold text-gray-900">My Applications</h1>
+          <p className="text-xs font-semibold text-[#00B14F] uppercase tracking-widest mb-1">Partnerships</p>
+          <h1 className="text-2xl font-extrabold text-gray-900">{view === 'overview' ? 'My Applications' : 'Review Queue'}</h1>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+        <div className="inline-flex p-1 bg-gray-100 rounded-grab-md" role="tablist">
+          {[{ key: 'overview', label: 'Overview' }, { key: 'list', label: 'Review queue' }].map(t => (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={view === t.key}
+              onClick={() => setView(t.key)}
+              className={`px-4 py-1.5 rounded-lg text-sm font-semibold border-none cursor-pointer transition-colors ${
+                view === t.key ? 'bg-white text-gray-900 shadow-sm' : 'bg-transparent text-gray-500 hover:text-gray-800'
+              }`}
+            >
+              {t.label}
+              {t.key === 'list' && actionNeeded + offerReceived > 0 && (
+                <span className="ml-1.5 text-[10px] font-bold text-white bg-amber-500 px-1.5 py-0.5 rounded-full" title="Waiting for your response">{actionNeeded + offerReceived}</span>
+              )}
+            </button>
+          ))}
         </div>
         <button
           onClick={() => onNavigate('new-event')}
@@ -713,37 +800,81 @@ function OrganizerDashboard({ submissions, onNavigate, onSelectEvent, demoMode }
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M8 3v10M3 8h10" /></svg>
           New Proposal
         </button>
+        </div>
       </div>
 
-      {/* Quick stat boxes */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
-        <StatBox
-          label="Active"
-          value={underReview}
-          sub={`${submissions.length} total applications`}
-          icon={<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="1.5" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>}
-          color="border-blue-200 bg-blue-50/40"
-        />
-        <StatBox
-          label="Needs Attention"
-          value={actionNeeded + offerReceived}
-          sub="Requires your response"
-          icon={<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="1.5" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><path d="M12 8v4M12 16h.01" /></svg>}
-          color="border-amber-200 bg-amber-50/40"
-          highlight={(actionNeeded + offerReceived) > 0}
-        />
-        <StatBox
-          label="Completed"
-          value={accepted + declined}
-          sub={accepted > 0 ? `${accepted} accepted · ${declined} declined` : `${declined} declined`}
-          icon={<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="1.5" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><path d="M9 12l2 2 4-4" /></svg>}
-          color="border-emerald-200 bg-emerald-50/40"
-        />
+      {view === 'overview' && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+          <StatTile
+            label="Active"
+            value={statusCounts.review || 0}
+            foot={<><b className="text-gray-700 font-semibold">{submissions.length}</b> total applications</>}
+            icon={<><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></>}
+            onClick={() => openStage('review')}
+          />
+          <StatTile
+            label="Needs attention"
+            value={actionNeeded + offerReceived}
+            badge={actionNeeded + offerReceived > 0 ? { text: 'Action needed', cls: 'bg-amber-50 text-amber-700' } : null}
+            foot="Requires your response"
+            icon={<><circle cx="12" cy="12" r="10" /><path d="M12 8v4M12 16h.01" /></>}
+            onClick={() => openStage(offerReceived > 0 && actionNeeded === 0 ? 'decision' : 'waiting')}
+          />
+          <StatTile
+            label="Completed"
+            value={accepted + declined}
+            foot={<><b className="text-gray-700 font-semibold">{accepted}</b> accepted · <b className="text-gray-700 font-semibold">{declined}</b> declined</>}
+            icon={<><circle cx="12" cy="12" r="10" /><path d="M9 12l2 2 4-4" /></>}
+            onClick={() => openStage('closed')}
+          />
+        </div>
+      )}
+
+      {view === 'list' && (
+      /* Pipeline — same arrow steps as the admin queue, worded for the organizer.
+          Click a step to filter the table. */
+      <div className="bg-white border border-gray-200 rounded-grab-lg p-1 mb-6 grid grid-cols-2 gap-1 md:flex md:gap-0">
+        {ORG_STAGES.map((step, i) => {
+          const active = statusFilter === step.key;
+          const count = statusCounts[step.key] || 0;
+          const needsAction = step.action && count > 0;
+          const shape = i === 0 ? 'pipe-first' : i === ORG_STAGES.length - 1 ? 'pipe-last' : 'pipe-mid';
+          return (
+            <button
+              key={step.key}
+              type="button"
+              aria-pressed={active}
+              onClick={() => { setStatusFilter(step.key); setCurrentPage(1); setSelectedId(null); }}
+              title={needsAction ? `${count} waiting for your response` : undefined}
+              className={`pipe-step ${shape} flex-1 relative flex flex-col items-center py-3 px-2 md:px-6 rounded-grab-md transition-colors cursor-pointer border-none ${
+                active ? 'bg-[#00875A] text-white' : 'bg-gray-100 text-gray-500 hover:text-[#00875A] hover:bg-green-100'
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <span className={`text-[13px] sm:text-sm font-bold text-center ${active ? 'text-white' : 'text-gray-700'}`}>{step.label}</span>
+                <span className={`relative text-xs font-bold px-1.5 py-0.5 rounded-md ${
+                  active ? 'bg-white/20 text-white' : needsAction ? 'bg-amber-100 text-amber-700' : 'bg-white text-gray-400'
+                }`}>
+                  {count}
+                  {needsAction && !active && (
+                    <span className="absolute -top-1 -right-1 flex w-2 h-2">
+                      <span className="absolute inset-0 rounded-full bg-amber-500 opacity-60 animate-ping" />
+                      <span className="relative w-2 h-2 rounded-full bg-amber-500 ring-2 ring-white" />
+                    </span>
+                  )}
+                </span>
+              </div>
+              <span className={`text-xs md:text-[10px] mt-0.5 text-center leading-snug ${active ? 'text-green-200' : 'text-gray-400'}`}>{step.desc}</span>
+            </button>
+          );
+        })}
       </div>
+
+      )}
 
       {/* Toolbar: search + status filter */}
       <div className="flex flex-wrap items-center gap-3 mb-4">
-        <div className="relative flex-1 min-w-[220px] max-w-sm">
+        <div className="relative flex-1 min-w-0 sm:max-w-sm">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" className="absolute left-3 top-1/2 -translate-y-1/2">
             <circle cx="11" cy="11" r="8" /><path d="M21 21l-4.35-4.35" />
           </svg>
@@ -755,25 +886,7 @@ function OrganizerDashboard({ submissions, onNavigate, onSelectEvent, demoMode }
             className="w-full pl-9 pr-3 py-2 bg-white border border-gray-200 rounded-grab-md text-sm focus:outline-none focus:ring-2 focus:ring-[#00B14F]/20 focus:border-[#00B14F]"
           />
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          {ORG_STATUS_FILTERS.map(f => {
-            const active = statusFilter === f.key;
-            return (
-              <button
-                key={f.key}
-                onClick={() => { setStatusFilter(f.key); setCurrentPage(1); setSelectedId(null); }}
-                className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-colors border ${
-                  active
-                    ? 'bg-[#00B14F] border-[#00B14F] text-white'
-                    : 'bg-white border-gray-200 text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                }`}
-              >
-                {f.label}
-                <span className={`text-[10px] font-bold ${active ? 'text-white/80' : 'text-gray-400'}`}>{statusCounts[f.key] || 0}</span>
-              </button>
-            );
-          })}
-        </div>
+        <SortMenu sort={orgSort} onChange={changeOrgSort} options={ORG_SORT_OPTIONS} />
       </div>
 
       {/* Main: event list + sidebar */}
@@ -781,32 +894,48 @@ function OrganizerDashboard({ submissions, onNavigate, onSelectEvent, demoMode }
         {/* Table */}
         <div className={`${selectedEvent ? 'flex-1 min-w-0' : 'w-full'}`} style={{ transition: 'flex 400ms cubic-bezier(0.4, 0, 0.2, 1)' }}>
           <div className="bg-white border border-gray-200 rounded-grab-lg overflow-hidden">
+            <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-gray-200 bg-gray-50/60">
-                  <th className="text-left font-semibold text-gray-500 px-4 sm:px-5 py-3">Event</th>
-                  <th className="text-left font-semibold text-gray-500 px-4 py-3">Status</th>
-                  <th className="text-left font-semibold text-gray-500 px-4 py-3">Type</th>
-                  {!orgCompact && <th className="hidden sm:table-cell text-left font-semibold text-gray-500 px-4 py-3">AI Score</th>}
-                  {!orgCompact && <th className="hidden md:table-cell text-left font-semibold text-gray-500 px-4 py-3">Submitted At</th>}
+                <tr className="border-b border-gray-200 bg-gray-50/60 text-xs">
+                  <SortHeader sortKey="aiScore" sort={orgSort} onChange={changeOrgSort} options={ORG_SORT_OPTIONS} className="text-center px-3 sm:px-4 w-[84px]" center>
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="#00B14F"><path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9L12 2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z" /></svg>
+                    AI score
+                  </SortHeader>
+                  <SortHeader sortKey="title" sort={orgSort} onChange={changeOrgSort} options={ORG_SORT_OPTIONS} className="px-4">Event</SortHeader>
+                  <th className="hidden sm:table-cell text-left font-semibold text-gray-500 px-4 py-3">Status</th>
+                  {!orgCompact && <th className="hidden md:table-cell text-left font-semibold text-gray-500 px-4 py-3">Type</th>}
+                  {!orgCompact && <SortHeader sortKey="submitted" sort={orgSort} onChange={changeOrgSort} options={ORG_SORT_OPTIONS} className="hidden md:table-cell px-4">Submitted</SortHeader>}
                   <th className="px-2 sm:px-4 py-3 w-10"></th>
                 </tr>
               </thead>
               <tbody>
                 {paged.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="px-5 py-12 text-center text-sm text-gray-400">
-                      {submissions.length === 0 ? 'No applications yet' : 'No applications match your search or filter'}
+                    <td colSpan={6} className="px-5 py-12 text-center">
+                      <p className="text-sm text-gray-400">{submissions.length === 0 ? 'No applications yet' : 'No applications match your search or filter'}</p>
                     </td>
                   </tr>
                 )}
                 {paged.map((s, i) => {
                   const isSelected = selectedId === s.id;
                   return (
-                    <tr key={s.id} onClick={() => setSelectedId(isSelected ? null : s.id)} className={`cursor-pointer transition-colors ${isSelected ? 'bg-[#00B14F]/5' : 'hover:bg-gray-50/50'} ${i < paged.length - 1 ? 'border-b border-gray-100' : ''}`}>
-                      <td className="px-4 sm:px-5 py-3 min-w-[200px]">
+                    <tr key={s.id} onClick={() => setSelectedId(isSelected ? null : s.id)} className={`cursor-pointer transition-colors align-middle ${isSelected ? 'bg-[#00B14F]/5' : 'hover:bg-gray-50/50'} ${i < paged.length - 1 ? 'border-b border-gray-100' : ''} ${s.receivedAgo === 'Just now' ? 'highlight-new' : ''}`}>
+                      {/* AI score (first column, as in the admin queue) */}
+                      <td className="pl-3 pr-1 sm:px-4 py-3">
+                        {s.lifecycle !== 'review' && s.aiScore != null ? (
+                          <ScoreRing score={s.aiScore} grade={getScoreGrade(s.aiScore)} />
+                        ) : (
+                          <ScoreRing pending />
+                        )}
+                      </td>
+                      <td className="px-3 sm:px-4 py-3 min-w-[150px] sm:min-w-[200px]">
                         <p className="font-semibold text-gray-900 leading-tight">{s.title}</p>
                         <p className="text-xs text-gray-400 mt-0.5">{s.organizer}{s.refId && <> · <span className="font-mono">{s.refId}</span></>}</p>
+                        <span className={`sm:hidden mt-1.5 inline-flex items-center gap-1.5 whitespace-nowrap text-[11px] font-semibold px-2 py-0.5 rounded-lg ${statusStyle(s)}`}>
+                          <span className="w-1.5 h-1.5 rounded-full bg-current" />
+                          {statusLabel(s)}
+                        </span>
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-[11px] text-gray-500">
                           <span className="inline-flex items-center gap-1 font-semibold text-[#00875A] bg-[#00B14F]/10 px-1.5 py-0.5 rounded-md">
                             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" /><circle cx="9" cy="7" r="4" /></svg>
@@ -820,56 +949,43 @@ function OrganizerDashboard({ submissions, onNavigate, onSelectEvent, demoMode }
                           )}
                         </div>
                       </td>
-                      <td className="px-4 py-3">
-                        <span className={`inline-block whitespace-nowrap text-[11px] font-semibold px-2 py-1 rounded-lg ${statusStyle(s)}`}>
+                      <td className="hidden sm:table-cell px-4 py-3">
+                        <span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-[11px] font-semibold px-2 py-1 rounded-lg ${statusStyle(s)}`}>
+                          <span className="w-1.5 h-1.5 rounded-full bg-current" />
                           {statusLabel(s)}
                         </span>
                       </td>
-                      <td className="px-4 py-3">
-                        {s.sponsorshipType ? (
-                          <span className={`inline-block whitespace-nowrap text-[11px] font-semibold px-2 py-1 rounded-lg ${
-                            s.sponsorshipType.includes('Cash') ? 'bg-purple-50 text-purple-700' :
-                            s.sponsorshipType === 'Title Sponsorship' ? 'bg-indigo-50 text-indigo-700' :
-                            s.sponsorshipType === 'Strategic Partnership' ? 'bg-teal-50 text-teal-700' :
-                            'bg-blue-50 text-blue-700'
-                          }`}>{s.sponsorshipType}</span>
-                        ) : (
-                          <span className="text-xs text-gray-300">—</span>
-                        )}
-                      </td>
                       {!orgCompact && (
-                        <td className="hidden sm:table-cell px-4 py-3">
-                          {s.lifecycle !== 'review' && s.aiScore != null ? (
-                            <span className={`inline-flex items-center gap-1.5 text-xs font-bold px-2 py-1 rounded-lg ${
-                              s.aiScore >= 85 ? 'bg-emerald-50 text-emerald-700' :
-                              s.aiScore >= 70 ? 'bg-blue-50 text-blue-700' :
-                              s.aiScore >= 50 ? 'bg-amber-50 text-amber-700' :
-                              'bg-red-50 text-red-600'
-                            }`}>
-                              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" /></svg>
-                              {s.aiScore}
-                            </span>
+                      <td className="hidden md:table-cell px-4 py-3">
+                          {s.sponsorshipType ? (
+                            <span className={`inline-block whitespace-nowrap text-[11px] font-semibold px-2 py-1 rounded-lg ${
+                              s.sponsorshipType.includes('Cash') ? 'bg-purple-50 text-purple-700' :
+                              s.sponsorshipType === 'Title Sponsorship' ? 'bg-indigo-50 text-indigo-700' :
+                              s.sponsorshipType === 'Strategic Partnership' ? 'bg-teal-50 text-teal-700' :
+                              'bg-blue-50 text-blue-700'
+                            }`}>{s.sponsorshipType}</span>
                           ) : (
-                            <span className="text-[10px] text-gray-300 italic">Pending</span>
+                            <span className="text-xs text-gray-300">—</span>
                           )}
                         </td>
                       )}
-                      {!orgCompact && <td className="hidden md:table-cell px-4 py-3 text-gray-500 text-xs whitespace-nowrap">{formatSubmittedAt(s.submittedDate)}</td>}
+                      {!orgCompact && (
+                        <td className="hidden md:table-cell px-4 py-3 whitespace-nowrap">
+                          <p className="text-xs text-gray-600">{formatDateLong(s.submittedDate?.slice(0, 10))}</p>
+                          {s.receivedAgo && <p className="text-[10px] text-gray-400 mt-0.5">{s.receivedAgo}</p>}
+                        </td>
+                      )}
                       <td className="px-2 sm:px-4 py-3">
-                        <button
-                          onClick={e => { e.stopPropagation(); setSelectedId(isSelected ? null : s.id); }}
-                          className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-300 hover:text-[#00B14F] hover:bg-green-50 transition-colors bg-transparent border-none cursor-pointer"
-                        >
-                          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
-                            <path d="M6 4l4 4-4 4" />
-                          </svg>
-                        </button>
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#d1d5db" strokeWidth="1.5" strokeLinecap="round">
+                          <path d="M6 4l4 4-4 4" />
+                        </svg>
                       </td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
+            </div>
             {/* Pagination */}
             <div className="border-t border-gray-100">
               <Pagination
@@ -886,7 +1002,7 @@ function OrganizerDashboard({ submissions, onNavigate, onSelectEvent, demoMode }
         {/* Detail sidebar */}
         {selectedEvent && (
           <div key={selectedEvent.id} className="hidden lg:block w-[360px] shrink-0 sticky top-20 animate-slide-in-right">
-            <OrganizerDetailPanel event={selectedEvent} statusLabel={statusLabel} statusStyle={statusStyle} onOpen={onSelectEvent} />
+            <EventSummaryPanel event={selectedEvent} status={{ label: statusLabel(selectedEvent), cls: statusStyle(selectedEvent) }} ctaLabel="View full status" onOpen={onSelectEvent} />
           </div>
         )}
       </div>
@@ -908,7 +1024,7 @@ function OrganizerDashboard({ submissions, onNavigate, onSelectEvent, demoMode }
             >
               <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 4l8 8M12 4l-8 8" /></svg>
             </button>
-            <OrganizerDetailPanel event={selectedEvent} statusLabel={statusLabel} statusStyle={statusStyle} onOpen={onSelectEvent} />
+            <EventSummaryPanel event={selectedEvent} status={{ label: statusLabel(selectedEvent), cls: statusStyle(selectedEvent) }} ctaLabel="View full status" onOpen={onSelectEvent} />
           </div>
         </div>
       )}
@@ -953,8 +1069,10 @@ function OrganizerSidebar({ activeNav, setActiveNav, counts, compact, onNavigate
   );
 }
 
-// Summary of one application in the organizer's side panel (and the mobile bottom sheet).
-function OrganizerDetailPanel({ event, statusLabel, statusStyle, onOpen }) {
+// Summary of one application, shared by the organizer and admin side panels (and mobile bottom sheets).
+// `status` is { label, cls }; the AI score lives in the table and the full review, not here.
+function EventSummaryPanel({ event, status, ctaLabel, onOpen, viewer = 'organizer' }) {
+  const who = viewer === 'admin' ? 'they' : 'you';
   return (
     <div className="bg-white border border-gray-200 rounded-grab-lg overflow-hidden">
       {/* Header */}
@@ -964,7 +1082,7 @@ function OrganizerDetailPanel({ event, statusLabel, statusStyle, onOpen }) {
           <p className="text-green-100/90 text-xs mt-1">{event.organizer} · <span className="font-mono">{event.refId}</span></p>
         </div>
         <div className="flex items-center gap-2 mt-3">
-          <span className={`text-[11px] font-semibold px-2 py-1 rounded-lg ${statusStyle(event)}`}>{statusLabel(event)}</span>
+          <span className={`text-[11px] font-semibold px-2 py-1 rounded-lg ${status.cls}`}>{status.label}</span>
           <span className="text-[11px] text-green-100/80">Received {event.receivedAgo}</span>
         </div>
       </div>
@@ -983,21 +1101,12 @@ function OrganizerDetailPanel({ event, statusLabel, statusStyle, onOpen }) {
         <PanelRow icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z" /><circle cx="7" cy="7" r="1.5" /></svg>} label="Sponsorship" value={event.sponsorshipType} />
       </div>
 
-      {/* What you offered / what you expect (full text on the status page) */}
-      {(event.whatYouOffer || event.whatGrabGets) && (
-        <div className="px-5 py-4 space-y-3 border-b border-gray-100">
-          {event.whatYouOffer && (
-            <div>
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wide mb-1">What you offer</p>
-              <p className="text-xs text-gray-600 leading-relaxed line-clamp-3">{event.whatYouOffer}</p>
-            </div>
-          )}
-          {event.whatGrabGets && (
-            <div>
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wide mb-1">What you expect</p>
-              <p className="text-xs text-gray-600 leading-relaxed line-clamp-3">{event.whatGrabGets}</p>
-            </div>
-          )}
+      {/* Event description, what the organizer offers and expects — each collapses to 3 lines */}
+      {(event.description || event.whatYouOffer || event.whatGrabGets) && (
+        <div className="px-5 py-1 border-b border-gray-100 divide-y divide-dashed divide-gray-200 [&>*]:py-3">
+          {event.description && <CollapsibleText key={`d-${event.id}`} label="Event description" text={event.description} />}
+          {event.whatYouOffer && <CollapsibleText key={`o-${event.id}`} label={`What ${who} offer`} text={event.whatYouOffer} />}
+          {event.whatGrabGets && <CollapsibleText key={`e-${event.id}`} label={`What ${who} expect`} text={event.whatGrabGets} />}
         </div>
       )}
 
@@ -1007,7 +1116,7 @@ function OrganizerDetailPanel({ event, statusLabel, statusStyle, onOpen }) {
           onClick={() => onOpen(event)}
           className="w-full flex items-center justify-center gap-2 py-3 rounded-grab-md text-sm font-bold bg-[#00B14F] text-white hover:bg-[#009E47] transition-colors cursor-pointer border-none"
         >
-          View full status
+          {ctaLabel}
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <path d="M3 8h10M9 4l4 4-4 4" />
           </svg>
@@ -1046,19 +1155,6 @@ function PanelRow({ icon, label, value }) {
         <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">{label}</p>
         <p className={`text-sm font-medium break-words ${value ? 'text-gray-800' : 'text-gray-300'}`}>{value || '—'}</p>
       </div>
-    </div>
-  );
-}
-
-function StatBox({ label, value, sub, icon, color, highlight }) {
-  return (
-    <div className={`rounded-grab-lg border p-4 ${color} transition-all ${highlight ? 'ring-2 ring-amber-300/50' : ''}`}>
-      <div className="flex items-center justify-between mb-3">
-        <span className="text-xs font-semibold text-gray-500">{label}</span>
-        {icon}
-      </div>
-      <p className="text-2xl font-extrabold text-gray-900">{value}</p>
-      <p className="text-xs sm:text-[11px] text-gray-400 mt-0.5">{sub}</p>
     </div>
   );
 }

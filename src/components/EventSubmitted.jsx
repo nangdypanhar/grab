@@ -1,4 +1,5 @@
 import { Ticket, TicketHeader, TicketStatus, TicketSection, TicketField, TicketTear } from './Ticket';
+import DocumentList from './DocumentList';
 import { formatTicketDate } from '../data/ticketFormat';
 
 export default function EventSubmitted({ formData, onNavigate }) {
@@ -31,6 +32,18 @@ export default function EventSubmitted({ formData, onNavigate }) {
             <TicketField label="Event budget" value={formData.eventBudget} />
             <TicketField label="Sponsorship" value={formData.sponsorshipType} />
             <TicketField label="Location" value={formData.eventLocation} className="col-span-2 sm:col-span-4" />
+            {formData.eventDetails && (
+              <div className="col-span-2 sm:col-span-4 min-w-0">
+                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Event description</p>
+                <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">{formData.eventDetails}</p>
+              </div>
+            )}
+            {formData.documents?.length > 0 && (
+              <div className="col-span-2 sm:col-span-4 min-w-0">
+                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1.5">Supporting documents</p>
+                <DocumentList documents={formData.documents} source={formData} />
+              </div>
+            )}
           </div>
         </TicketSection>
 

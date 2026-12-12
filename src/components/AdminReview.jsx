@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import CollapsibleText from './CollapsibleText';
+import DocumentList from './DocumentList';
 import { DiscussionThread, DiscussionNote } from './DiscussionThread';
 import { getThread } from '../data/discussion';
 import { detectSpecialCases, levelForScore, requestedCash } from '../data/partnershipSchemes';
@@ -128,6 +130,12 @@ function exportProposalReport(event, criteria) {
   </div>
 </div>
 
+${event.description ? `
+<div class="section">
+  <div class="section-title">Event Description</div>
+  <p style="font-size:13px;color:#374151">${event.description}</p>
+</div>` : ''}
+
 <div class="section">
   <div class="section-title">Partnership Proposal</div>
   <div class="two-col">
@@ -252,10 +260,10 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
               <span className="text-4xl font-extrabold">{event.aiScore}</span>
               <span className="text-green-300 text-sm">/100</span>
             </div>
-            <span className="inline-block mt-1 text-[11px] font-semibold px-2 py-0.5 rounded-md" style={{
-              backgroundColor: grade.color + '25',
-              color: grade.color,
-            }}>{event.potential} potential</span>
+            <span className="inline-flex items-center gap-1.5 mt-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-white shadow-sm" style={{ color: grade.color }}>
+              <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: grade.color }} />
+              {event.potential} potential
+            </span>
             <button
               onClick={() => exportProposalReport(event, criteria)}
               className="mt-2 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/20 cursor-pointer transition-colors sm:ml-auto"
@@ -406,15 +414,44 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
                   </div>
                 </div>
 
-                {/* What they offer us / What they want from us */}
-                <div className="grid sm:grid-cols-2 gap-3">
+                {/* Event description */}
+                {event.description && (
                   <div className="border border-gray-200 rounded-grab-md p-4">
-                    <p className="text-xs font-bold text-gray-900 uppercase tracking-wide mb-2">What they offer us</p>
-                    <p className="text-sm text-gray-700 leading-relaxed">{event.whatYouOffer || 'Not specified'}</p>
+                    <CollapsibleText
+                      key={event.id}
+                      label="Event description"
+                      text={event.description}
+                      labelClass="text-xs font-bold text-gray-900 uppercase tracking-wide"
+                      textClass="text-sm text-gray-700 leading-relaxed"
+                    />
+                  </div>
+                )}
+
+                {/* Supporting documents */}
+                <div className="border border-gray-200 rounded-grab-md p-4">
+                  <p className="text-xs font-bold text-gray-900 uppercase tracking-wide mb-2">Supporting documents</p>
+                  <DocumentList documents={event.documents} source={event} />
+                </div>
+
+                {/* What they offer us / What they want from us */}
+                <div className="grid sm:grid-cols-2 gap-3 items-start">
+                  <div className="border border-gray-200 rounded-grab-md p-4">
+                    <CollapsibleText
+                      key={event.id}
+                      label="What they offer us"
+                      text={event.whatYouOffer || 'Not specified'}
+                      labelClass="text-xs font-bold text-gray-900 uppercase tracking-wide"
+                      textClass="text-sm text-gray-700 leading-relaxed"
+                    />
                   </div>
                   <div className="border border-gray-200 rounded-grab-md p-4">
-                    <p className="text-xs font-bold text-gray-900 uppercase tracking-wide mb-2">What they want from us</p>
-                    <p className="text-sm text-gray-700 leading-relaxed">{event.whatGrabGets || 'Not specified'}</p>
+                    <CollapsibleText
+                      key={event.id}
+                      label="What they want from us"
+                      text={event.whatGrabGets || 'Not specified'}
+                      labelClass="text-xs font-bold text-gray-900 uppercase tracking-wide"
+                      textClass="text-sm text-gray-700 leading-relaxed"
+                    />
                   </div>
                 </div>
               </div>

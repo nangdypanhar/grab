@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import CollapsibleText from './CollapsibleText';
+import DocumentList from './DocumentList';
 import { DiscussionThread, DiscussionNote } from './DiscussionThread';
 import { getThread } from '../data/discussion';
 
@@ -377,15 +379,30 @@ export default function EventStatus({ event, onBack, onRespond, onOfferResponse,
               <h2 className="text-sm font-bold text-gray-800">Event Information</h2>
             </div>
             <div className="px-6 py-5">
-              <div className="grid sm:grid-cols-2 gap-x-10 gap-y-3">
-                <InfoRow label="Organization" value={e.organizer} />
-                <InfoRow label="Expected Attendees" value={e.attendees?.toLocaleString()} />
-                <InfoRow label="Event Date" value={formatDate(e.date)} />
-                <InfoRow label="Location" value={e.location} />
-                <InfoRow label="Target Audience" value={e.targetAudience} />
-                <InfoRow label="Sponsorship Type" value={e.sponsorshipType} highlight />
-                <InfoRow label="Event Budget" value={e.eventBudget} />
-                <InfoRow label="Submitted" value={e.receivedAgo} />
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-5">
+                <InfoTile icon="org" label="Organization" value={e.organizer} />
+                <InfoTile icon="date" label="Event date" value={formatDate(e.date)} />
+                <InfoTile icon="people" label="Expected attendees" value={e.attendees?.toLocaleString()} />
+                <InfoTile icon="pin" label="Location" value={e.location} />
+                <InfoTile icon="target" label="Target audience" value={e.targetAudience} />
+                <InfoTile icon="tag" label="Sponsorship type" value={e.sponsorshipType} pill />
+                <InfoTile icon="money" label="Event budget" value={e.eventBudget} />
+                <InfoTile icon="clock" label="Submitted" value={e.receivedAgo} />
+              </div>
+              {e.description && (
+                <div className="mt-4 pt-4 border-t border-gray-50">
+                  <CollapsibleText
+                    key={e.id}
+                    label="Event description"
+                    text={e.description}
+                    labelClass="text-xs font-bold text-gray-700 uppercase tracking-wide"
+                    textClass="text-sm text-gray-600 leading-relaxed"
+                  />
+                </div>
+              )}
+              <div className="mt-4 pt-4 border-t border-gray-50">
+                <p className="text-xs font-bold text-gray-700 uppercase tracking-wide mb-2">Supporting documents</p>
+                <DocumentList documents={e.documents} source={e} />
               </div>
             </div>
           </div>
@@ -493,11 +510,32 @@ function TabBtn({ active, onClick, label, badge, icon }) {
   );
 }
 
-function InfoRow({ label, value, highlight }) {
+const INFO_ICONS = {
+  org: <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6" />,
+  date: <><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></>,
+  people: <><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" /></>,
+  pin: <><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" /><circle cx="12" cy="10" r="3" /></>,
+  target: <><circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" /></>,
+  tag: <><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z" /><circle cx="7" cy="7" r="1.5" /></>,
+  money: <><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6 12h.01M18 12h.01" /></>,
+  clock: <><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></>,
+};
+
+// One fact in the Event Information grid: icon, small label, bold value.
+function InfoTile({ icon, label, value, pill }) {
   return (
-    <div className="flex justify-between items-center gap-4 py-1.5 border-b border-gray-50 last:border-0">
-      <span className="text-sm text-gray-400">{label}</span>
-      <span className={`text-sm font-medium text-right ${highlight ? 'text-[#00875A] font-semibold' : 'text-gray-800'}`}>{value ?? '—'}</span>
+    <div className="flex items-start gap-3 min-w-0">
+      <div className="hidden sm:flex w-8 h-8 rounded-lg bg-[#00B14F]/[0.08] text-[#00875A] items-center justify-center shrink-0">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{INFO_ICONS[icon]}</svg>
+      </div>
+      <div className="min-w-0">
+        <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">{label}</p>
+        {pill && value ? (
+          <span className="inline-block mt-1 text-xs font-semibold text-[#00875A] bg-[#00B14F]/10 px-2 py-0.5 rounded-md">{value}</span>
+        ) : (
+          <p className="text-sm font-semibold text-gray-900 mt-0.5 break-words">{value || '—'}</p>
+        )}
+      </div>
     </div>
   );
 }
