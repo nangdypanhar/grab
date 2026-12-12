@@ -5,33 +5,28 @@ import EventForm from './components/EventForm';
 import EventSubmitted from './components/EventSubmitted';
 import AdminReview from './components/AdminReview';
 import { getThread } from './data/discussion';
+import { SCORING_CRITERIA } from './data/scoring';
 import Dashboard from './components/Dashboard';
 import { SplitToast } from './components/Toast';
 import NotificationBell from './components/NotificationBell';
-import GrabLogo from './components/GrabLogo';
+import { GrabPartnershipLogo } from './components/GrabLogo';
 
 function generateCriteria(aiScore) {
-  const maxes = { audienceReach: 30, audienceFit: 25, brandVisibility: 25, partnershipPotential: 20 };
   const ratio = aiScore / 100;
   const jitter = () => 0.85 + Math.random() * 0.3;
   const clamp = (v, max) => Math.min(max, Math.max(1, Math.round(v)));
-  return {
-    audienceReach: clamp(maxes.audienceReach * ratio * jitter(), maxes.audienceReach),
-    audienceFit: clamp(maxes.audienceFit * ratio * jitter(), maxes.audienceFit),
-    brandVisibility: clamp(maxes.brandVisibility * ratio * jitter(), maxes.brandVisibility),
-    partnershipPotential: clamp(maxes.partnershipPotential * ratio * jitter(), maxes.partnershipPotential),
-  };
+  return Object.fromEntries(SCORING_CRITERIA.map(c => [c.key, clamp(c.max * ratio * jitter(), c.max)]));
 }
 
 const INITIAL_SUBMISSIONS = [
-  { id: 1, title: 'University Tech Festival', organizer: 'ABC University', refId: 'GP-1038', date: '2026-12-05', submittedDate: '2026-12-04T14:30:00', attendees: 200, lifecycle: 'review', potential: 'High', aiScore: 74, reviewer: 'Lina Sok', receivedAgo: '3d ago', criteria: { audienceReach: 22, audienceFit: 18, brandVisibility: 19, partnershipPotential: 15 }, location: 'ITC Building, Phnom Penh', targetAudience: 'Engineering students', sponsorshipType: 'In-kind + Cash', eventBudget: '$5,000 - $15,000', whatYouOffer: 'Logo on banners, booth space, MC mentions, social media posts to 5K followers', whatGrabGets: 'Ride vouchers for students, $3,000 funding, GrabFood promo codes' },
-  { id: 2, title: 'Merchant Workshop - BKK1', organizer: 'Phnom Penh Chamber', refId: 'GP-1040', date: '2026-11-28', submittedDate: '2026-11-27T09:15:00', attendees: 45, lifecycle: 'closed', potential: 'Medium', aiScore: 56, reviewer: 'Nita Chan', receivedAgo: '10d ago', closedAs: 'success', criteria: { audienceReach: 15, audienceFit: 14, brandVisibility: 13, partnershipPotential: 14 }, location: 'BKK1 Community Hall', targetAudience: 'Local merchants', sponsorshipType: 'In-kind Only', eventBudget: '$1,000 - $5,000', whatYouOffer: 'Merchant onboarding workshop, Grab branding at venue', whatGrabGets: 'GrabMart merchant vouchers, logistics support' },
-  { id: 3, title: 'Community Ride Day', organizer: 'Phnom Penh Cycling Club', refId: 'GP-1043', date: '2026-12-20', submittedDate: '2026-11-30T16:45:00', attendees: 180, lifecycle: 'waiting', potential: 'Low', aiScore: 28, reviewer: 'Lina Sok', receivedAgo: '7d ago', criteria: { audienceReach: 7, audienceFit: 8, brandVisibility: 6, partnershipPotential: 7 }, location: 'Riverside Park', targetAudience: 'Cycling enthusiasts', sponsorshipType: 'In-kind Only', eventBudget: 'Under $1,000', whatYouOffer: 'Jersey branding, event photos with Grab logo', whatGrabGets: 'GrabBike promo codes for participants' },
-  { id: 4, title: 'National Youth Festival', organizer: 'SE Asia Events Co.', refId: 'GP-1041', date: '2027-01-15', submittedDate: '2026-12-05T10:00:00', attendees: 2000, lifecycle: 'review', potential: 'High', aiScore: 89, reviewer: null, receivedAgo: '2d ago', criteria: { audienceReach: 27, audienceFit: 24, brandVisibility: 22, partnershipPotential: 16 }, location: 'Koh Pich Convention Center', targetAudience: 'University students 18-25', sponsorshipType: 'In-kind + Cash', eventBudget: '$15,000 - $50,000', whatYouOffer: 'Main stage branding, dedicated Grab booth, MC mentions, 50K social reach, promo codes to all attendees', whatGrabGets: '$10,000 funding, ride vouchers, GrabFood credits, co-branded merchandise' },
-  { id: 5, title: 'Regional Food Expo', organizer: 'Southeast Asia Foodies', refId: 'GP-1045', date: '2027-01-23', submittedDate: '2026-12-02T11:20:00', attendees: 1500, lifecycle: 'waiting', potential: 'Medium', aiScore: 76, reviewer: 'Nita Chan', receivedAgo: '5d ago', criteria: { audienceReach: 21, audienceFit: 19, brandVisibility: 20, partnershipPotential: 16 }, location: 'AEON Mall Sen Sok', targetAudience: 'Food lovers, families', sponsorshipType: 'In-kind + Cash', eventBudget: '$5,000 - $15,000', whatYouOffer: 'GrabFood branding at all booths, app feature, social campaign', whatGrabGets: '$5,000 funding, GrabFood delivery vouchers, food vendor partnerships' },
-  { id: 6, title: 'Tech Startup Summit', organizer: 'TechCambodia', refId: 'GP-1039', date: '2027-03-10', submittedDate: '2026-12-03T08:50:00', attendees: 500, lifecycle: 'review', potential: 'Medium', aiScore: 65, reviewer: 'Lina Sok', receivedAgo: '4d ago', criteria: { audienceReach: 18, audienceFit: 16, brandVisibility: 17, partnershipPotential: 14 }, location: 'Factory Phnom Penh', targetAudience: 'Tech professionals, startups', sponsorshipType: 'In-kind Only', eventBudget: '$5,000 - $15,000', whatYouOffer: 'Speaker slot, demo booth, logo on all materials, LinkedIn campaign', whatGrabGets: 'Ride vouchers for attendees, tech recruitment booth' },
-  { id: 7, title: 'Local Market Day', organizer: 'Village Council', refId: 'GP-1035', date: '2026-11-10', submittedDate: '2026-11-17T13:10:00', attendees: 300, lifecycle: 'closed', potential: 'Low', aiScore: 32, reviewer: 'Lina Sok', receivedAgo: '20d ago', closedAs: 'declined', criteria: { audienceReach: 8, audienceFit: 9, brandVisibility: 8, partnershipPotential: 7 }, location: 'Sen Monorom Village', targetAudience: 'Local residents', sponsorshipType: 'In-kind Only', eventBudget: 'Under $1,000', whatYouOffer: 'Banner placement at market entrance', whatGrabGets: 'GrabMart delivery promotion' },
-  { id: 8, title: 'Driver Onboarding', organizer: 'Grab Phnom Penh', refId: 'GP-1032', date: '2026-10-15', submittedDate: '2026-11-22T15:30:00', attendees: 32, lifecycle: 'decision', potential: 'High', aiScore: 81, reviewer: 'Nita Chan', receivedAgo: '15d ago', criteria: { audienceReach: 23, audienceFit: 21, brandVisibility: 20, partnershipPotential: 17 }, location: 'Grab Office, Phnom Penh', targetAudience: 'New Grab drivers', sponsorshipType: 'In-kind Only', eventBudget: '$1,000 - $5,000', whatYouOffer: 'Driver training materials, onboarding support', whatGrabGets: 'Training facility, refreshments, driver starter kits',
+  { id: 1, title: 'University Tech Festival', organizer: 'ABC University', refId: 'GP-1038', date: '2026-12-05', submittedDate: '2026-12-04T14:30:00', attendees: 200, lifecycle: 'review', potential: 'High', aiScore: 74, reviewer: 'Lina Sok', receivedAgo: '3d ago', criteria: { audienceFit: 22, mobilityDemand: 18, measurableValue: 15, brandVisibility: 19 }, location: 'ITC Building, Phnom Penh', targetAudience: 'Engineering students', sponsorshipType: 'In-kind + Cash', eventBudget: '$5,000 - $15,000', whatYouOffer: 'Logo on banners, booth space, MC mentions, social media posts to 5K followers', whatGrabGets: 'Ride vouchers for students, $3,000 funding, GrabFood promo codes' },
+  { id: 2, title: 'Merchant Workshop - BKK1', organizer: 'Phnom Penh Chamber', refId: 'GP-1040', date: '2026-11-28', submittedDate: '2026-11-27T09:15:00', attendees: 45, lifecycle: 'closed', potential: 'Medium', aiScore: 56, reviewer: 'Nita Chan', receivedAgo: '10d ago', closedAs: 'success', criteria: { audienceFit: 17, mobilityDemand: 12, measurableValue: 14, brandVisibility: 13 }, location: 'BKK1 Community Hall', targetAudience: 'Local merchants', sponsorshipType: 'In-kind Only', eventBudget: '$1,000 - $5,000', whatYouOffer: 'Merchant onboarding workshop, Grab branding at venue', whatGrabGets: 'GrabMart merchant vouchers, logistics support' },
+  { id: 3, title: 'Community Ride Day', organizer: 'Phnom Penh Cycling Club', refId: 'GP-1043', date: '2026-12-20', submittedDate: '2026-11-30T16:45:00', attendees: 180, lifecycle: 'waiting', potential: 'Low', aiScore: 28, reviewer: 'Lina Sok', receivedAgo: '7d ago', criteria: { audienceFit: 10, mobilityDemand: 6, measurableValue: 6, brandVisibility: 6 }, location: 'Riverside Park', targetAudience: 'Cycling enthusiasts', sponsorshipType: 'In-kind Only', eventBudget: 'Under $1,000', whatYouOffer: 'Jersey branding, event photos with Grab logo', whatGrabGets: 'GrabBike promo codes for participants' },
+  { id: 4, title: 'National Youth Festival', organizer: 'SE Asia Events Co.', refId: 'GP-1041', date: '2027-01-15', submittedDate: '2026-12-05T10:00:00', attendees: 2000, lifecycle: 'review', potential: 'High', aiScore: 89, reviewer: null, receivedAgo: '2d ago', criteria: { audienceFit: 29, mobilityDemand: 22, measurableValue: 16, brandVisibility: 22 }, location: 'Koh Pich Convention Center', targetAudience: 'University students 18-25', sponsorshipType: 'In-kind + Cash', eventBudget: '$15,000 - $50,000', whatYouOffer: 'Main stage branding, dedicated Grab booth, MC mentions, 50K social reach, promo codes to all attendees', whatGrabGets: '$10,000 funding, ride vouchers, GrabFood credits, co-branded merchandise' },
+  { id: 5, title: 'Regional Food Expo', organizer: 'Southeast Asia Foodies', refId: 'GP-1045', date: '2027-01-23', submittedDate: '2026-12-02T11:20:00', attendees: 1500, lifecycle: 'waiting', potential: 'Medium', aiScore: 76, reviewer: 'Nita Chan', receivedAgo: '5d ago', criteria: { audienceFit: 23, mobilityDemand: 18, measurableValue: 15, brandVisibility: 20 }, location: 'AEON Mall Sen Sok', targetAudience: 'Food lovers, families', sponsorshipType: 'In-kind + Cash', eventBudget: '$5,000 - $15,000', whatYouOffer: 'GrabFood branding at all booths, app feature, social campaign', whatGrabGets: '$5,000 funding, GrabFood delivery vouchers, food vendor partnerships' },
+  { id: 6, title: 'Tech Startup Summit', organizer: 'TechCambodia', refId: 'GP-1039', date: '2027-03-10', submittedDate: '2026-12-03T08:50:00', attendees: 500, lifecycle: 'review', potential: 'Medium', aiScore: 65, reviewer: 'Lina Sok', receivedAgo: '4d ago', criteria: { audienceFit: 19, mobilityDemand: 15, measurableValue: 14, brandVisibility: 17 }, location: 'Factory Phnom Penh', targetAudience: 'Tech professionals, startups', sponsorshipType: 'In-kind Only', eventBudget: '$5,000 - $15,000', whatYouOffer: 'Speaker slot, demo booth, logo on all materials, LinkedIn campaign', whatGrabGets: 'Ride vouchers for attendees, tech recruitment booth' },
+  { id: 7, title: 'Local Market Day', organizer: 'Village Council', refId: 'GP-1035', date: '2026-11-10', submittedDate: '2026-11-17T13:10:00', attendees: 300, lifecycle: 'closed', potential: 'Low', aiScore: 32, reviewer: 'Lina Sok', receivedAgo: '20d ago', closedAs: 'declined', criteria: { audienceFit: 11, mobilityDemand: 7, measurableValue: 6, brandVisibility: 8 }, location: 'Sen Monorom Village', targetAudience: 'Local residents', sponsorshipType: 'In-kind Only', eventBudget: 'Under $1,000', whatYouOffer: 'Banner placement at market entrance', whatGrabGets: 'GrabMart delivery promotion' },
+  { id: 8, title: 'Driver Onboarding', organizer: 'Grab Phnom Penh', refId: 'GP-1032', date: '2026-10-15', submittedDate: '2026-11-22T15:30:00', attendees: 32, lifecycle: 'decision', potential: 'High', aiScore: 81, reviewer: 'Nita Chan', receivedAgo: '15d ago', criteria: { audienceFit: 25, mobilityDemand: 19, measurableValue: 17, brandVisibility: 20 }, location: 'Grab Office, Phnom Penh', targetAudience: 'New Grab drivers', sponsorshipType: 'In-kind Only', eventBudget: '$1,000 - $5,000', whatYouOffer: 'Driver training materials, onboarding support', whatGrabGets: 'Training facility, refreshments, driver starter kits',
     offer: {
       level: 'Premium',
       grabProvides: [
@@ -58,7 +53,7 @@ const INITIAL_SUBMISSIONS = [
       ],
       notes: 'Starter kits will be delivered to the venue one day before the first session.',
     } },
-  { id: 9, title: 'Campus GrabFood Day', organizer: 'RUPP Student Union', refId: 'GP-1046', date: '2027-01-08', submittedDate: '2026-12-06T17:05:00', attendees: 350, lifecycle: 'review', potential: 'High', aiScore: 82, reviewer: null, receivedAgo: '1d ago', criteria: { audienceReach: 25, audienceFit: 22, brandVisibility: 19, partnershipPotential: 16 }, location: 'RUPP Campus, Phnom Penh', targetAudience: 'University students', sponsorshipType: 'In-kind + Cash', eventBudget: '$1,000 - $5,000', whatYouOffer: 'Campus-wide promotion, student ambassador program, social media campaign', whatGrabGets: '$2,000 funding, GrabFood credits, campus delivery setup' },
+  { id: 9, title: 'Campus GrabFood Day', organizer: 'RUPP Student Union', refId: 'GP-1046', date: '2027-01-08', submittedDate: '2026-12-06T17:05:00', attendees: 350, lifecycle: 'review', potential: 'High', aiScore: 82, reviewer: null, receivedAgo: '1d ago', criteria: { audienceFit: 26, mobilityDemand: 21, measurableValue: 16, brandVisibility: 19 }, location: 'RUPP Campus, Phnom Penh', targetAudience: 'University students', sponsorshipType: 'In-kind + Cash', eventBudget: '$1,000 - $5,000', whatYouOffer: 'Campus-wide promotion, student ambassador program, social media campaign', whatGrabGets: '$2,000 funding, GrabFood credits, campus delivery setup' },
 ];
 
 function assignPotential(attendees) {
@@ -128,10 +123,7 @@ function AppPanel({ role, submissions, onAddSubmission, onUpdateLifecycle, onOrg
           isAdmin ? 'bg-[#00875A] border-[#00875A]' : 'bg-white border-gray-200'
         }`}>
           <div className="flex items-center gap-2">
-            <GrabLogo height={16} color={isAdmin ? '#fff' : '#00B14F'} />
-            <span className={`text-[13px] font-bold px-1.5 py-0.5 rounded mt-0.5 ${
-              isAdmin ? 'bg-white/20 text-white' : 'bg-[#00B14F] text-white'
-            }`}>Partnership</span>
+            <GrabPartnershipLogo height={16} color={isAdmin ? '#fff' : '#00B14F'} />
           </div>
           <span className={`text-[10px] font-bold uppercase tracking-widest ${
             isAdmin ? 'text-white/70' : 'text-gray-400'
@@ -363,8 +355,7 @@ export default function App() {
         {/* Demo mode top bar */}
         <div className="bg-[#1C1C1C] text-white px-5 py-2.5 flex items-center justify-between shrink-0 z-50">
           <div className="flex items-center gap-2">
-            <GrabLogo height={16} color="#00B14F" />
-            <span className="text-sm font-bold text-white leading-none mt-0.5">Partnership</span>
+            <GrabPartnershipLogo height={16} color="#00B14F" />
             <span className="text-[9px] font-bold bg-amber-500 text-white px-2 py-0.5 rounded uppercase tracking-wider ml-1">Demo</span>
           </div>
           <button

@@ -52,10 +52,12 @@ The app has a **split-screen demo mode** showing both roles side by side, or can
 
 ### AI Scoring System
 Every submitted proposal receives an automated score (0-100) based on 4 criteria:
-- **Audience Reach** (max 30) — Scale of event and media coverage
-- **Audience Fit** (max 25) — How closely attendees match Grab's target users
+- **Audience Fit** (max 30) — How closely attendees match Grab's target users
+- **Mobility Demand** (max 25) — How likely the event is to drive rides and deliveries
+- **Measurable Value** (max 20) — How easily results can be tracked (promo redemptions, sign-ups, attendance)
 - **Brand Visibility** (max 25) — Logo placement and digital exposure opportunities
-- **Partnership Potential** (max 20) — Long-term collaboration value
+
+These are starting weights, defined in `src/data/scoring.js`. They should be validated against past partnership outcomes rather than treated as a formal model.
 
 Scores determine the event's potential rating: High (70+), Medium (45-69), Low (<45).
 

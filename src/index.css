@@ -179,3 +179,21 @@ table {
 .animate-row-select {
   animation: rowHighlight 500ms ease-out;
 }
+
+/* Arrow-shaped pipeline steps (admin Review Queue). Each step points into the next;
+   the overlap leaves a thin white gap so the arrows read as separate steps. */
+@media (min-width: 768px) {
+  .pipe-step { --pipe-tip: 14px; border-radius: 0; }
+  .pipe-step + .pipe-step { margin-left: calc(var(--pipe-tip) * -1 + 4px); }
+  .pipe-first {
+    clip-path: polygon(0 0, calc(100% - var(--pipe-tip)) 0, 100% 50%, calc(100% - var(--pipe-tip)) 100%, 0 100%);
+    border-top-left-radius: 0.75rem; border-bottom-left-radius: 0.75rem;
+  }
+  .pipe-mid {
+    clip-path: polygon(0 0, calc(100% - var(--pipe-tip)) 0, 100% 50%, calc(100% - var(--pipe-tip)) 100%, 0 100%, var(--pipe-tip) 50%);
+  }
+  .pipe-last {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, var(--pipe-tip) 50%);
+    border-top-right-radius: 0.75rem; border-bottom-right-radius: 0.75rem;
+  }
+}

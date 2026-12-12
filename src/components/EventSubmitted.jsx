@@ -1,7 +1,10 @@
+import { Ticket, TicketHeader, TicketStatus, TicketSection, TicketField, TicketTear } from './Ticket';
+import { formatTicketDate } from '../data/ticketFormat';
+
 export default function EventSubmitted({ formData, onNavigate }) {
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
-      <div className="text-center mb-8">
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8">
+      <div className="text-center mb-6">
         <div className="w-14 h-14 rounded-full bg-[#00B14F]/10 flex items-center justify-center mx-auto mb-4">
           <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
             <path d="M8 16l5 5 11-11" stroke="#00B14F" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
@@ -13,38 +16,43 @@ export default function EventSubmitted({ formData, onNavigate }) {
         </p>
       </div>
 
-      <div className="bg-white border border-gray-200 rounded-grab-lg overflow-hidden mb-5">
-        <div className="px-5 py-3 border-b border-gray-100 bg-gray-50/50">
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Application Summary</p>
-        </div>
-        <div className="p-5 space-y-2.5">
-          <Row label="Organization" value={formData.orgName} />
-          <Row label="Event" value={formData.eventTitle} />
-          <Row label="Date" value={formData.eventDate} />
-          <Row label="Location" value={formData.eventLocation} />
-          <Row label="Attendees" value={formData.expectedAttendees} />
-          {formData.eventBudget && <Row label="Event Budget" value={formData.eventBudget} />}
-          {formData.sponsorshipType && <Row label="Sponsorship Type" value={formData.sponsorshipType} />}
-        </div>
-      </div>
+      <Ticket className="mb-6 fade-slide-up">
+        <TicketHeader
+          variant="plain"
+          status={<TicketStatus tone="submitted">Submitted</TicketStatus>}
+          title={formData.eventTitle}
+          subtitle={formData.orgName}
+        />
 
-      <div className="bg-white border border-gray-200 rounded-grab-lg p-5 mb-5">
-        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-4">Application Progress</p>
-        <div className="flex items-center gap-0">
-          <Step num="1" label="Event Detail" done />
-          <StepLine done />
-          <Step num="2" label="Sponsorship Review" active />
-          <StepLine />
-          <Step num="3" label="Final Decision" />
-        </div>
-      </div>
+        <TicketSection title="Application summary">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-4">
+            <TicketField label="Date" value={formatTicketDate(formData.eventDate)} />
+            <TicketField label="Attendees" value={formData.expectedAttendees ? Number(formData.expectedAttendees).toLocaleString() : ''} />
+            <TicketField label="Event budget" value={formData.eventBudget} />
+            <TicketField label="Sponsorship" value={formData.sponsorshipType} />
+            <TicketField label="Location" value={formData.eventLocation} className="col-span-2 sm:col-span-4" />
+          </div>
+        </TicketSection>
 
-      <div className="bg-[#00B14F]/[0.06] border border-[#00B14F]/20 rounded-grab-lg px-4 py-3.5 mb-6 flex items-center gap-3">
-        <div className="w-2 h-2 rounded-full bg-[#00B14F] animate-pulse shrink-0" />
-        <p className="text-sm text-[#00875A]">
-          <span className="font-semibold">Submitted to Grab</span> — Your application is now being reviewed. You'll be notified when they respond.
-        </p>
-      </div>
+        <TicketTear />
+
+        <TicketSection title="Application progress">
+          <div className="flex items-center gap-0">
+            <Step num="1" label="Event Detail" done />
+            <StepLine done />
+            <Step num="2" label="Sponsorship Review" active />
+            <StepLine />
+            <Step num="3" label="Final Decision" />
+          </div>
+          <div className="mt-4 flex items-center gap-2.5 rounded-xl bg-[#00B14F]/[0.06] px-3.5 py-2.5">
+            <span className="w-2 h-2 rounded-full bg-[#00B14F] animate-pulse shrink-0" />
+            <p className="text-xs sm:text-sm text-[#00875A]">
+              <span className="font-semibold">Being reviewed by Grab.</span> You'll be notified when they respond.
+            </p>
+          </div>
+        </TicketSection>
+
+      </Ticket>
 
       <div className="flex justify-center gap-3">
         <button
@@ -60,15 +68,6 @@ export default function EventSubmitted({ formData, onNavigate }) {
           My Applications
         </button>
       </div>
-    </div>
-  );
-}
-
-function Row({ label, value }) {
-  return (
-    <div className="flex justify-between gap-4">
-      <span className="text-sm text-gray-500">{label}</span>
-      <span className="text-sm font-medium text-gray-900 text-right">{value || '—'}</span>
     </div>
   );
 }
@@ -89,5 +88,5 @@ function Step({ num, label, done, active }) {
 }
 
 function StepLine({ done }) {
-  return <div className={`flex-1 min-w-[16px] h-px mx-1 sm:mx-2 self-start mt-[16px] ${done ? 'bg-[#00B14F]' : 'bg-gray-200'}`} />;
+  return <div className={`flex-1 min-w-[16px] h-px mx-1 sm:mx-2 self-start mt-[16px] ${done ? 'bg-[#00B14F]' : 'bg-[#E5E5E5]'}`} />;
 }

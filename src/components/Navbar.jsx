@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import NotificationBell from './NotificationBell';
-import GrabLogo from './GrabLogo';
+import { GrabPartnershipLogo } from './GrabLogo';
 
 export default function Navbar({ currentView, onNavigate, role, onRoleChange, onToggleDemo, bellNotifications, onClearBell, onClickNotification }) {
   const isAdmin = role === 'admin';
@@ -20,10 +20,7 @@ export default function Navbar({ currentView, onNavigate, role, onRoleChange, on
           className="flex items-center gap-2 bg-transparent border-none cursor-pointer"
           onClick={() => onNavigate('home')}
         >
-          <GrabLogo height={22} />
-          <span className="mt-1 inline-flex items-center gap-0.5 leading-none">
-            <span className="text-[13px] font-bold text-white bg-[#00B14F] px-1.5 py-0.5 rounded">Partnership</span>
-          </span>
+          <GrabPartnershipLogo height={22} />
         </button>
 
         <div className="flex items-center gap-1">

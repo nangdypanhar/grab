@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { DiscussionThread, DiscussionNote } from './DiscussionThread';
 import { getThread } from '../data/discussion';
+import { Ticket, TicketSection, TicketField, TicketTear } from './Ticket';
+import { formatTicketDate } from '../data/ticketFormat';
 
 export default function EventStatus({ event, onBack, onRespond, onOfferResponse, onNegotiate }) {
   const [offerResponded, setOfferResponded] = useState(null);
@@ -368,55 +370,45 @@ export default function EventStatus({ event, onBack, onRespond, onOfferResponse,
       {/* ── Tab: Event Details ── */}
       {activeTab === 'details' && (
         <div className="space-y-5 animate-tab" key="details">
-          {/* Info grid */}
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden animate-fade-in stagger-1">
-            <div className="px-6 py-4 border-b border-gray-50 flex items-center gap-2">
-              <div className="w-6 h-6 rounded-lg bg-gray-100 flex items-center justify-center">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M9 9h6M9 13h4" /></svg>
+          {/* Event information — ticket style */}
+          <Ticket className="animate-fade-in stagger-1">
+            <TicketSection title="Event information" className="pt-5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-4">
+                <TicketField label="Organization" value={e.organizer} className="col-span-2 sm:col-span-1" />
+                <TicketField label="Event date" value={formatTicketDate(e.date)} />
+                <TicketField label="Attendees" value={e.attendees?.toLocaleString()} />
+                <TicketField label="Submitted" value={e.receivedAgo} />
+                <TicketField label="Location" value={e.location} className="col-span-2" />
+                <TicketField label="Target audience" value={e.targetAudience} className="col-span-2" />
               </div>
-              <h2 className="text-sm font-bold text-gray-800">Event Information</h2>
-            </div>
-            <div className="px-6 py-5">
-              <div className="grid sm:grid-cols-2 gap-x-10 gap-y-3">
-                <InfoRow label="Organization" value={e.organizer} />
-                <InfoRow label="Expected Attendees" value={e.attendees?.toLocaleString()} />
-                <InfoRow label="Event Date" value={formatDate(e.date)} />
-                <InfoRow label="Location" value={e.location} />
-                <InfoRow label="Target Audience" value={e.targetAudience} />
-                <InfoRow label="Sponsorship Type" value={e.sponsorshipType} highlight />
-                <InfoRow label="Event Budget" value={e.eventBudget} />
-                <InfoRow label="Submitted" value={e.receivedAgo} />
-              </div>
-            </div>
-          </div>
+            </TicketSection>
 
-          {/* Mutual benefits */}
-          {(e.whatYouOffer || e.whatGrabGets) && (
-            <div className="grid sm:grid-cols-2 gap-4 animate-fade-in stagger-2">
-              {e.whatYouOffer && (
-                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 hover:shadow-md transition-shadow">
-                  <div className="flex items-center gap-2.5 mb-3">
-                    <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center shadow-sm shadow-emerald-200">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>
-                    </div>
-                    <p className="text-xs font-bold text-gray-700 uppercase tracking-wide">What you offer Grab</p>
+            <TicketTear />
+
+            <TicketSection title="Sponsorship" className="pb-5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-4 mb-4">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Type</p>
+                  {e.sponsorshipType
+                    ? <span className="inline-block text-xs font-bold text-[#00875A] bg-[#00B14F]/10 px-2 py-0.5 rounded-md">{e.sponsorshipType}</span>
+                    : <p className="text-sm font-bold text-gray-300">—</p>}
+                </div>
+                <TicketField label="Event budget" value={e.eventBudget} />
+              </div>
+              {(e.whatYouOffer || e.whatGrabGets) && (
+                <div className="grid sm:grid-cols-2 gap-3">
+                  <div className="rounded-xl border border-dashed border-[#00B14F]/30 bg-[#00B14F]/[0.04] p-3.5">
+                    <p className="text-[10px] font-bold text-[#00875A] uppercase tracking-wider mb-1">What you offer Grab</p>
+                    <p className={`text-sm leading-relaxed ${e.whatYouOffer ? 'text-gray-700' : 'text-gray-300'}`}>{e.whatYouOffer || 'Not specified'}</p>
                   </div>
-                  <p className="text-sm text-gray-600 leading-relaxed">{e.whatYouOffer}</p>
+                  <div className="rounded-xl border border-dashed border-gray-300 bg-gray-50 p-3.5">
+                    <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">What you expect from Grab</p>
+                    <p className={`text-sm leading-relaxed ${e.whatGrabGets ? 'text-gray-700' : 'text-gray-300'}`}>{e.whatGrabGets || 'Not specified'}</p>
+                  </div>
                 </div>
               )}
-              {e.whatGrabGets && (
-                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 hover:shadow-md transition-shadow">
-                  <div className="flex items-center gap-2.5 mb-3">
-                    <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-purple-400 to-purple-600 flex items-center justify-center shadow-sm shadow-purple-200">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z" /></svg>
-                    </div>
-                    <p className="text-xs font-bold text-gray-700 uppercase tracking-wide">What you expect from Grab</p>
-                  </div>
-                  <p className="text-sm text-gray-600 leading-relaxed">{e.whatGrabGets}</p>
-                </div>
-              )}
-            </div>
-          )}
+            </TicketSection>
+          </Ticket>
 
           {/* What to expect — review only */}
           {effectiveLifecycle === 'review' && (
@@ -490,15 +482,6 @@ function TabBtn({ active, onClick, label, badge, icon }) {
       )}
       {active && <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#00B14F]" />}
     </button>
-  );
-}
-
-function InfoRow({ label, value, highlight }) {
-  return (
-    <div className="flex justify-between items-center gap-4 py-1.5 border-b border-gray-50 last:border-0">
-      <span className="text-sm text-gray-400">{label}</span>
-      <span className={`text-sm font-medium text-right ${highlight ? 'text-[#00875A] font-semibold' : 'text-gray-800'}`}>{value ?? '—'}</span>
-    </div>
   );
 }
 

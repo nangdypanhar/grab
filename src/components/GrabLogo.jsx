@@ -18,3 +18,27 @@ export default function GrabLogo({ height = 24, color = '#00B14F' }) {
     </svg>
   );
 }
+
+// "Grab" mark + product word in the same colour, styled like the GrabFood lockup;
+// the word sits on the mark's bottom edge.
+export function GrabPartnershipLogo({ height = 24, color = '#00B14F' }) {
+  return (
+    <span className="inline-flex items-baseline leading-none select-none" style={{ gap: height * 0.1 }}>
+      <GrabLogo height={height} color={color} />
+      <span
+        style={{
+          color,
+          fontFamily: "'Poppins', 'Inter', sans-serif",
+          // Styled after the GrabFood logo (Poppins Medium, tight spacing), but the longer
+          // word is set smaller: capitals ~80% of the "G" height.
+          fontWeight: 500,
+          fontSize: height * 1.12,
+          letterSpacing: '-0.04em',
+          lineHeight: 1,
+        }}
+      >
+        Partnership
+      </span>
+    </span>
+  );
+}

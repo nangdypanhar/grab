@@ -1,4 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
+import { Ticket, TicketHeader, TicketStatus, TicketSection, TicketField, TicketTear } from './Ticket';
+import { formatTicketDate } from '../data/ticketFormat';
 
 const EMPTY = {
   orgName: '',
@@ -328,56 +330,48 @@ export default function EventForm({ onBack, onSubmitted }) {
               </div>
             </Section>
 
-            {/* Review summary */}
-            <div className="bg-white border border-gray-200 rounded-grab-md overflow-hidden">
-              <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-bold text-gray-900">Review Your Application</p>
-                  <p className="text-xs text-gray-400 mt-0.5">Confirm all details are correct before submitting.</p>
-                </div>
-              </div>
-              <div className="divide-y divide-gray-100">
-                <div className="p-5">
-                  <div className="flex items-center justify-between mb-3">
-                    <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Event Details</p>
-                    <button type="button" onClick={() => setCurrentStep(1)} className="text-xs text-[#00B14F] font-medium bg-transparent border-none cursor-pointer hover:underline">
-                      Edit
-                    </button>
-                  </div>
-                  <div className="grid sm:grid-cols-2 gap-x-8 gap-y-2">
-                    <ReviewRow label="Organization" value={form.orgName} />
-                    <ReviewRow label="Type" value={form.orgType} />
-                    <ReviewRow label="Event" value={form.eventTitle} />
-                    <ReviewRow label="Date" value={form.eventDate} />
-                    <ReviewRow label="Location" value={form.eventLocation} />
-                    <ReviewRow label="Attendees" value={form.expectedAttendees} />
-                    <ReviewRow label="Event Budget" value={form.eventBudget} />
-                  </div>
-                </div>
+            {/* Review summary — ticket style */}
+            <Ticket>
+              <TicketHeader
+                variant="plain"
+                status={<TicketStatus tone="draft">Draft</TicketStatus>}
+                title={form.eventTitle}
+                subtitle={[form.orgName, form.orgType].filter(Boolean).join(' · ')}
+              />
 
-                <div className="p-5">
-                  <div className="flex items-center justify-between mb-3">
-                    <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Sponsorship</p>
-                    <button type="button" onClick={() => setCurrentStep(2)} className="text-xs text-[#00B14F] font-medium bg-transparent border-none cursor-pointer hover:underline">
-                      Edit
-                    </button>
-                  </div>
-                  <ReviewRow label="Type" value={form.sponsorshipType} />
-                  {form.whatYouOffer && (
-                    <div className="mt-3 bg-gray-50 rounded-lg p-3">
-                      <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide">What you offer</span>
-                      <p className="text-sm text-gray-700 mt-1 leading-relaxed">{form.whatYouOffer}</p>
-                    </div>
-                  )}
-                  {form.whatGrabGets && (
-                    <div className="mt-2 bg-gray-50 rounded-lg p-3">
-                      <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide">What you expect from Grab</span>
-                      <p className="text-sm text-gray-700 mt-1 leading-relaxed">{form.whatGrabGets}</p>
-                    </div>
-                  )}
+              <TicketSection
+                title="Event details"
+                action={<button type="button" onClick={() => setCurrentStep(1)} className="text-xs text-[#00B14F] font-semibold bg-transparent border-none cursor-pointer hover:underline">Edit</button>}
+              >
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-4">
+                  <TicketField label="Date" value={formatTicketDate(form.eventDate)} />
+                  <TicketField label="Attendees" value={form.expectedAttendees ? Number(form.expectedAttendees).toLocaleString() : ''} />
+                  <TicketField label="Event budget" value={form.eventBudget} />
+                  <TicketField label="Org type" value={form.orgType} />
+                  <TicketField label="Location" value={form.eventLocation} className="col-span-2 sm:col-span-4" />
                 </div>
-              </div>
-            </div>
+              </TicketSection>
+
+              <TicketTear />
+
+              <TicketSection
+                title="Sponsorship"
+                action={<button type="button" onClick={() => setCurrentStep(2)} className="text-xs text-[#00B14F] font-semibold bg-transparent border-none cursor-pointer hover:underline">Edit</button>}
+              >
+                <TicketField label="Type" value={form.sponsorshipType} className="mb-4" />
+                <div className="grid sm:grid-cols-2 gap-3">
+                  <div className="rounded-xl border border-dashed border-[#00B14F]/30 bg-[#00B14F]/[0.04] p-3.5">
+                    <p className="text-[10px] font-bold text-[#00875A] uppercase tracking-wider mb-1">What you offer</p>
+                    <p className={`text-sm leading-relaxed ${form.whatYouOffer ? 'text-gray-700' : 'text-gray-300'}`}>{form.whatYouOffer || 'Not filled in'}</p>
+                  </div>
+                  <div className="rounded-xl border border-dashed border-gray-300 bg-gray-50 p-3.5">
+                    <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">What you expect from Grab</p>
+                    <p className={`text-sm leading-relaxed ${form.whatGrabGets ? 'text-gray-700' : 'text-gray-300'}`}>{form.whatGrabGets || 'Not filled in'}</p>
+                  </div>
+                </div>
+              </TicketSection>
+
+            </Ticket>
 
             <div className="flex justify-between pt-2">
               <button type="button" onClick={goPrev} className="h-12 px-6 rounded-grab-md text-sm font-bold border border-[#E5E5E5] text-[#6E6E6E] hover:bg-[#F7F7F7] transition-colors cursor-pointer bg-white flex items-center gap-2">
@@ -392,15 +386,6 @@ export default function EventForm({ onBack, onSubmitted }) {
           </div>
         )}
       </form>
-    </div>
-  );
-}
-
-function ReviewRow({ label, value }) {
-  return (
-    <div className="flex items-center justify-between gap-4 py-1">
-      <span className="text-sm text-gray-500">{label}</span>
-      <span className={`text-sm text-right ${value ? 'font-semibold text-gray-900' : 'text-gray-300'}`}>{value || '—'}</span>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { SCORING_CRITERIA, SCORING_NOTE } from '../data/scoring';
 import { useState, useMemo } from 'react';
 
 const LIFECYCLE_STEPS = [
@@ -70,33 +71,29 @@ export default function Dashboard({ submissions, onNavigate, isAdmin, onSelectEv
         <h1 className="text-2xl font-extrabold text-gray-900">Review Queue</h1>
       </div>
 
-      {/* Pipeline stepper — horizontal connected steps */}
+      {/* Pipeline stepper — arrow-shaped steps (plain boxes in a 2×2 grid on small screens) */}
       <div className="bg-white border border-gray-200 rounded-grab-lg p-1 mb-6 grid grid-cols-2 gap-1 md:flex md:gap-0">
         {LIFECYCLE_STEPS.map((step, i) => {
           const active = activeStep === step.key;
           const count = counts[step.key];
+          const shape = i === 0 ? 'pipe-first' : i === LIFECYCLE_STEPS.length - 1 ? 'pipe-last' : 'pipe-mid';
           return (
             <button
               key={step.key}
               onClick={() => { setActiveStep(step.key); setPreviewId(null); setAdminPage(1); }}
-              className={`flex-1 relative flex flex-col items-center py-3 px-2 rounded-grab-md transition-all cursor-pointer border-none ${
+              className={`pipe-step ${shape} flex-1 relative flex flex-col items-center py-3 px-2 md:px-6 rounded-grab-md transition-colors cursor-pointer border-none ${
                 active
-                  ? 'bg-[#00875A] text-white shadow-sm'
-                  : 'bg-transparent text-gray-500 hover:text-[#00875A] hover:bg-green-50'
+                  ? 'bg-[#00875A] text-white'
+                  : 'bg-gray-100 text-gray-500 hover:text-[#00875A] hover:bg-green-100'
               }`}
             >
               <div className="flex items-center gap-2">
                 <span className={`text-[13px] sm:text-sm font-bold text-center ${active ? 'text-white' : 'text-gray-700'}`}>{step.label}</span>
                 <span className={`text-xs font-bold px-1.5 py-0.5 rounded-md ${
-                  active ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-400'
+                  active ? 'bg-white/20 text-white' : 'bg-white text-gray-400'
                 }`}>{count}</span>
               </div>
               <span className={`text-xs md:text-[10px] mt-0.5 text-center leading-snug ${active ? 'text-green-200' : 'text-gray-400'}`}>{step.desc}</span>
-              {i < LIFECYCLE_STEPS.length - 1 && (
-                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke={active ? 'rgba(255,255,255,0.3)' : '#d1d5db'} strokeWidth="2" strokeLinecap="round" className="hidden md:block absolute -right-1.5 top-1/2 -translate-y-1/2 z-10">
-                  <path d="M6 4l4 4-4 4" />
-                </svg>
-              )}
             </button>
           );
         })}
@@ -442,16 +439,18 @@ function AdminSidebar({ activeNav, setActiveNav, counts, compact }) {
 
 function DetailPanel({ event, onOpen }) {
   const criteria = event.criteria || {};
-  const CRITERIA_LIST = [
-    { key: 'audienceReach', label: 'Audience reach', max: 30, color: '#00B14F',
-      icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4-4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" /></svg> },
-    { key: 'audienceFit', label: 'Audience fit', max: 25, color: '#3B82F6',
+  // Colours and icons per criterion; labels and weights come from the shared scoring config.
+  const STYLE = {
+    audienceFit: { color: '#3B82F6',
       icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" /></svg> },
-    { key: 'brandVisibility', label: 'Brand visibility', max: 25, color: '#8B5CF6',
+    mobilityDemand: { color: '#00B14F',
+      icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 17h14M6 17l1.5-5h9L18 17M8 12l1-3h6l1 3" /><circle cx="8" cy="18" r="1.5" /><circle cx="16" cy="18" r="1.5" /></svg> },
+    measurableValue: { color: '#F59E0B',
+      icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18" /><path d="M7 15l4-4 3 3 5-6" /></svg> },
+    brandVisibility: { color: '#8B5CF6',
       icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg> },
-    { key: 'partnershipPotential', label: 'Partnership potential', max: 20, color: '#F59E0B',
-      icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg> },
-  ];
+  };
+  const CRITERIA_LIST = SCORING_CRITERIA.map(c => ({ ...c, ...STYLE[c.key] }));
 
   const grade = getScoreGrade(event.aiScore);
 
@@ -487,7 +486,8 @@ function DetailPanel({ event, onOpen }) {
 
       {/* Criteria breakdown — each bar has its own color */}
       <div className="p-5 border-b border-gray-100">
-        <p className="text-xs font-semibold text-gray-900 uppercase tracking-wide mb-3">Score Breakdown</p>
+        <p className="text-xs font-semibold text-gray-900 uppercase tracking-wide mb-0.5">Score Breakdown</p>
+        <p className="text-[10px] text-gray-400 mb-3">{SCORING_NOTE}</p>
         <div className="space-y-3">
           {CRITERIA_LIST.map(c => {
             const val = criteria[c.key] || 0;

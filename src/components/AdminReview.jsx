@@ -2,15 +2,11 @@ import { useState } from 'react';
 import { DiscussionThread, DiscussionNote } from './DiscussionThread';
 import { getThread } from '../data/discussion';
 import { detectSpecialCases, levelForScore, requestedCash } from '../data/partnershipSchemes';
+import { SCORING_CRITERIA, SCORING_NOTE } from '../data/scoring';
 
 const POTENTIAL_COLOR = { High: '#10b981', Medium: '#f59e0b', Low: '#ef4444' };
 
-const CRITERIA = [
-  { key: 'audienceReach', label: 'Audience reach', max: 30, desc: 'How many people the event will reach through attendance and media coverage.' },
-  { key: 'audienceFit', label: 'Audience fit', max: 25, desc: 'How closely the event audience matches Grab\'s target user demographics.' },
-  { key: 'brandVisibility', label: 'Brand visibility', max: 25, desc: 'Quality and quantity of logo placement, digital mentions, and brand exposure.' },
-  { key: 'partnershipPotential', label: 'Partnership potential', max: 20, desc: 'Likelihood of repeat collaboration and long-term strategic value.' },
-];
+const CRITERIA = SCORING_CRITERIA;
 
 function getScoreGrade(score) {
   if (score >= 80) return { label: 'Excellent', color: '#10b981' };
@@ -437,6 +433,9 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
             {/* Tab: AI Analysis — Scores + Brief combined */}
             {activeTab === 'ai' && (
               <div className="animate-fade-in">
+                <p className="px-4 sm:px-5 py-2.5 text-[11px] text-gray-400 border-b border-gray-100 bg-gray-50/60">
+                  Weights: {CRITERIA.map(c => `${c.label} ${c.max}%`).join(' · ')}. {SCORING_NOTE}
+                </p>
                 {/* Score breakdown */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-gray-100">
                   {CRITERIA.map(c => {
@@ -692,7 +691,8 @@ function RejectedScreen({ rejection, onBack }) {
 
 const DECLINE_REASONS = [
   { key: 'fit', text: "The event audience doesn't closely match Grab's target users" },
-  { key: 'reach', text: 'The expected reach is too small for the support requested' },
+  { key: 'demand', text: 'The event is unlikely to drive enough rides or deliveries for the support requested' },
+  { key: 'measurable', text: "We wouldn't be able to measure results clearly (e.g. promo redemptions or sign-ups)" },
   { key: 'budget', text: 'The requested budget or cash is beyond what we can offer for this event' },
   { key: 'timing', text: "The event timing doesn't fit our current campaign calendar" },
   { key: 'priorities', text: "The partnership objectives don't align with our current priorities" },
@@ -702,8 +702,10 @@ const DECLINE_REASONS = [
 function suggestedDeclineReasons(event) {
   const c = event.criteria || {};
   const keys = [];
-  if ((c.audienceFit || 0) / 25 < 0.6) keys.push('fit');
-  if ((c.audienceReach || 0) / 30 < 0.6) keys.push('reach');
+  const pct = key => (c[key] || 0) / SCORING_CRITERIA.find(x => x.key === key).max;
+  if (pct('audienceFit') < 0.6) keys.push('fit');
+  if (pct('mobilityDemand') < 0.6) keys.push('demand');
+  if (pct('measurableValue') < 0.5) keys.push('measurable');
   if (detectSpecialCases(event).some(sc => /cash|budget/i.test(sc.title))) keys.push('budget');
   if (!keys.length) keys.push('priorities');
   return keys;
@@ -909,17 +911,19 @@ function generateBrief(event, criteria) {
   const strengths = [];
   const concerns = [];
 
-  if (criteria.audienceReach >= 20) strengths.push('Strong audience reach with significant scale to generate brand exposure.');
-  else concerns.push('Limited audience reach. The event may not generate enough visibility to justify the partnership.');
+  const pct = key => (criteria[key] || 0) / CRITERIA.find(x => x.key === key).max;
 
-  if (criteria.audienceFit >= 17) strengths.push('Good demographic fit. The event audience aligns well with Grab\'s target users.');
+  if (pct('audienceFit') >= 0.67) strengths.push('Good audience fit. The attendees closely match Grab\'s target users.');
   else concerns.push('Weak audience fit. The attendee profile doesn\'t closely match Grab\'s core user base.');
 
-  if (criteria.brandVisibility >= 17) strengths.push('High brand visibility with multiple opportunities for logo placement and digital mentions.');
-  else concerns.push('Limited brand visibility. There may not be enough exposure opportunities for Grab\'s brand.');
+  if (pct('mobilityDemand') >= 0.67) strengths.push('Strong mobility demand. Attendees are likely to book rides and order food around the event.');
+  else concerns.push('Limited mobility demand. The event may not generate many rides or deliveries.');
 
-  if (criteria.partnershipPotential >= 14) strengths.push('Good long-term potential. This could lead to repeat collaborations.');
-  else concerns.push('Low repeat potential. This looks like a one-time engagement with limited strategic value.');
+  if (pct('measurableValue') >= 0.67) strengths.push('Measurable results. Promo redemptions, sign-ups or attendance can be tracked.');
+  else concerns.push('Hard to measure. There is no clear way to track what Grab gets back from this partnership.');
+
+  if (pct('brandVisibility') >= 0.67) strengths.push('High brand visibility with multiple opportunities for logo placement and digital mentions.');
+  else concerns.push('Limited brand visibility. There may not be enough exposure opportunities for Grab\'s brand.');
 
   let recommendation;
   if (score >= 75) recommendation = `With a score of **${score}/100**, this is a **strong candidate**. I recommend moving forward with an offer. The benefits outweigh the risks and this aligns well with Grab\'s partnership goals.`;
@@ -1433,19 +1437,19 @@ function formatLongDate(d) {
 const STRENGTH_SENTENCE = {
   audienceFit: (v, m, ctx, also) =>
     `The audience is ${also ? 'also ' : ''}an excellent fit for Grab (${v}/${m})${ctx.aud ? `: ${lowerFirst(ctx.aud)} are among our most active ride and food users` : ', closely matching our core user base'}.`,
-  audienceReach: (v, m, ctx, also) =>
-    `Reach is ${also ? 'also ' : ''}strong (${v}/${m}), giving Grab meaningful exposure across ${ctx.n.toLocaleString()} attendees.`,
+  mobilityDemand: (v, m, ctx, also) =>
+    `The event is ${also ? 'also ' : ''}likely to drive strong ride and delivery demand (${v}/${m}), with ${ctx.n.toLocaleString()} attendees travelling to and from the venue.`,
+  measurableValue: (v, m, ctx, also) =>
+    `Results are ${also ? 'also ' : ''}easy to measure (${v}/${m}) through promo-code redemptions and sign-ups.`,
   brandVisibility: (v, m, ctx, also) =>
     `The organizer ${also ? 'also ' : ''}offers solid brand visibility (${v}/${m})${ctx.offer ? `, including ${lowerFirst(ctx.offer)}` : ''}.`,
-  partnershipPotential: (v, m, ctx, also) =>
-    `There is ${also ? 'also ' : ''}clear potential for a longer-term relationship (${v}/${m}).`,
 };
 
 const WEAKNESS_PHRASE = {
-  audienceReach: (v, m, ctx) => `audience reach (${v}/${m}), as direct exposure at ${ctx.n.toLocaleString()} attendees is modest`,
   audienceFit: (v, m, ctx) => `audience fit (${v}/${m}), as ${ctx.aud ? lowerFirst(ctx.aud) : 'this audience'} are not a core Grab segment`,
+  mobilityDemand: (v, m, ctx) => `mobility demand (${v}/${m}), as ${ctx.n.toLocaleString()} attendees are unlikely to generate many rides or deliveries`,
+  measurableValue: (v, m) => `measurable value (${v}/${m}), as results would be hard to track`,
   brandVisibility: (v, m) => `brand visibility (${v}/${m}), as the placement on offer is limited`,
-  partnershipPotential: (v, m) => `long-term potential (${v}/${m}), as this appears to be a one-off event`,
 };
 
 // Professional, editable rationale in three parts: overview, why this level, what Grab gains.
