@@ -1,14 +1,49 @@
 import { GrabPartnershipLogo } from './GrabLogo';
 
-// Ticket / boarding-pass building blocks shared by the review and submitted screens.
-// Notches are circles in the page colour, so the card reads as a perforated ticket.
+import { useLayoutEffect, useRef, useState } from 'react';
 
-const PAGE_BG = '#F7F7F7';
+// Ticket / boarding-pass building blocks.
+// Notches are real holes: the card is masked with a circle at both edges of every <TicketTear>,
+// and a drop-shadow on the wrapper draws the outline around the cut shape.
+
+const NOTCH = 10; // notch radius in px
 
 export function Ticket({ children, className = '' }) {
+  const ref = useRef(null);
+  const [mask, setMask] = useState(null);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => {
+      const top = el.getBoundingClientRect().top;
+      const ys = [...el.querySelectorAll('[data-ticket-tear]')].map(t => {
+        const r = t.getBoundingClientRect();
+        return Math.round(r.top - top + r.height / 2);
+      });
+      if (!ys.length) { setMask(null); return; }
+      const holes = ys.flatMap(y => [
+        `radial-gradient(circle ${NOTCH}px at 0 ${y}px, transparent ${NOTCH - 0.5}px, #000 ${NOTCH}px)`,
+        `radial-gradient(circle ${NOTCH}px at 100% ${y}px, transparent ${NOTCH - 0.5}px, #000 ${NOTCH}px)`,
+      ]).join(', ');
+      setMask(holes);
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const maskStyle = mask ? {
+    WebkitMaskImage: mask, maskImage: mask,
+    WebkitMaskComposite: 'source-in', maskComposite: 'intersect',
+  } : undefined;
+
   return (
-    <div className={`relative bg-white rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(0,0,0,0.06)] ${className}`}>
-      {children}
+    <div className={`relative [filter:drop-shadow(0_0_0.6px_rgba(0,0,0,0.22))_drop-shadow(0_6px_14px_rgba(0,0,0,0.06))] ${className}`}>
+      <div ref={ref} className="relative bg-white rounded-2xl overflow-hidden" style={maskStyle}>
+        {children}
+      </div>
     </div>
   );
 }
@@ -55,13 +90,13 @@ export function TicketStatus({ children, tone = 'light' }) {
   return <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full ${cls}`}>{children}</span>;
 }
 
-// Perforated tear line with half-circle notches on both edges.
-export function TicketTear() {
+// Perforated tear line; the Ticket cuts a half-circle notch at both edges level with it.
+// `line={false}` keeps the notches without the dashed line (e.g. on a header/body boundary);
+// `className` lets it overlap a boundary, e.g. "-my-2.5".
+export function TicketTear({ line = true, className = '' }) {
   return (
-    <div className="relative h-7" aria-hidden>
-      <span className="absolute -left-3.5 top-0 w-7 h-7 rounded-full" style={{ backgroundColor: PAGE_BG, boxShadow: 'inset -4px 0 5px -3px rgba(0,0,0,0.12)' }} />
-      <span className="absolute -right-3.5 top-0 w-7 h-7 rounded-full" style={{ backgroundColor: PAGE_BG, boxShadow: 'inset 4px 0 5px -3px rgba(0,0,0,0.12)' }} />
-      <div className="absolute left-6 right-6 top-1/2 border-t-2 border-dashed border-gray-200" />
+    <div data-ticket-tear className={`relative h-5 ${className}`} aria-hidden>
+      {line && <div className="absolute left-5 right-5 top-1/2 border-t-2 border-dashed border-gray-200" />}
     </div>
   );
 }

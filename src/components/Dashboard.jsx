@@ -953,46 +953,49 @@ function OrganizerSidebar({ activeNav, setActiveNav, counts, compact, onNavigate
   );
 }
 
+// Summary of one application in the organizer's side panel (and the mobile bottom sheet).
 function OrganizerDetailPanel({ event, statusLabel, statusStyle, onOpen }) {
   return (
     <div className="bg-white border border-gray-200 rounded-grab-lg overflow-hidden">
       {/* Header */}
-      <div className="bg-gradient-to-br from-[#00875A] to-[#00A86B] p-5 text-white">
-        <div className="flex items-start justify-between gap-2 mb-3">
-          <div>
-            <h3 className="font-bold text-lg leading-tight">{event.title}</h3>
-            <p className="text-green-200 text-xs mt-1">{event.organizer}</p>
-          </div>
+      <div className="bg-gradient-to-br from-[#00875A] to-[#00A86B] px-5 pt-5 pb-4 text-white">
+        <div className="pr-10 lg:pr-0">
+          <h3 className="font-bold text-lg leading-tight break-words">{event.title}</h3>
+          <p className="text-green-100/90 text-xs mt-1">{event.organizer} · <span className="font-mono">{event.refId}</span></p>
         </div>
-        <span className={`inline-block text-[11px] font-semibold px-2 py-1 rounded-lg ${statusStyle(event)}`}>
-          {statusLabel(event)}
-        </span>
+        <div className="flex items-center gap-2 mt-3">
+          <span className={`text-[11px] font-semibold px-2 py-1 rounded-lg ${statusStyle(event)}`}>{statusLabel(event)}</span>
+          <span className="text-[11px] text-green-100/80">Received {event.receivedAgo}</span>
+        </div>
       </div>
 
-      {/* Info rows */}
-      <div className="p-5 space-y-2.5 border-b border-gray-100">
-        <InfoRow label="Event date" value={formatDateLong(event.date)} />
-        <InfoRow label="Location" value={event.location || '—'} />
-        <InfoRow label="Attendees" value={event.attendees?.toLocaleString()} />
-        <InfoRow label="Audience" value={event.targetAudience || '—'} />
-        {event.sponsorshipType && <InfoRow label="Sponsorship" value={event.sponsorshipType} />}
-        {event.eventBudget && <InfoRow label="Budget" value={event.eventBudget} />}
-        <InfoRow label="Received" value={event.receivedAgo} />
+      {/* Key facts */}
+      <div className="grid grid-cols-3 divide-x divide-gray-100 border-b border-gray-100">
+        <KeyFact label="Date" value={formatDateLong(event.date)} />
+        <KeyFact label="Attendees" value={event.attendees?.toLocaleString()} />
+        <KeyFact label="Budget" value={compactBudget(event.eventBudget)} title={event.eventBudget} />
       </div>
 
-      {/* What you offered / what you expect */}
+      {/* Details */}
+      <div className="px-5 py-4 space-y-3 border-b border-gray-100">
+        <PanelRow icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z" /><circle cx="12" cy="10" r="3" /></svg>} label="Location" value={event.location} />
+        <PanelRow icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" /></svg>} label="Audience" value={event.targetAudience} />
+        <PanelRow icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z" /><circle cx="7" cy="7" r="1.5" /></svg>} label="Sponsorship" value={event.sponsorshipType} />
+      </div>
+
+      {/* What you offered / what you expect (full text on the status page) */}
       {(event.whatYouOffer || event.whatGrabGets) && (
-        <div className="p-5 border-b border-gray-100 space-y-3">
+        <div className="px-5 py-4 space-y-3 border-b border-gray-100">
           {event.whatYouOffer && (
             <div>
               <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wide mb-1">What you offer</p>
-              <p className="text-xs text-gray-600 leading-relaxed">{event.whatYouOffer}</p>
+              <p className="text-xs text-gray-600 leading-relaxed line-clamp-3">{event.whatYouOffer}</p>
             </div>
           )}
           {event.whatGrabGets && (
             <div>
               <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wide mb-1">What you expect</p>
-              <p className="text-xs text-gray-600 leading-relaxed">{event.whatGrabGets}</p>
+              <p className="text-xs text-gray-600 leading-relaxed line-clamp-3">{event.whatGrabGets}</p>
             </div>
           )}
         </div>
@@ -1009,6 +1012,39 @@ function OrganizerDetailPanel({ event, statusLabel, statusStyle, onOpen }) {
             <path d="M3 8h10M9 4l4 4-4 4" />
           </svg>
         </button>
+      </div>
+    </div>
+  );
+}
+
+// One-line fact; values never wrap (long ones are cut with "…" and shown in full on hover).
+function KeyFact({ label, value, title }) {
+  return (
+    <div className="px-2 py-3 text-center min-w-0" title={title || value}>
+      <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">{label}</p>
+      <p className="text-[13px] font-bold text-gray-900 mt-0.5 leading-tight whitespace-nowrap truncate">{value || '—'}</p>
+    </div>
+  );
+}
+
+// "$5,000 - $15,000" → "$5K–$15K", "Under $1,000" → "Under $1K".
+function compactBudget(budget) {
+  if (!budget) return '';
+  return budget
+    .replace(/\$([\d,]+)/g, (_, n) => {
+      const v = Number(n.replace(/,/g, ''));
+      return v >= 1000 ? `$${+(v / 1000).toFixed(1)}K` : `$${v}`;
+    })
+    .replace(/\s*-\s*/, '–');
+}
+
+function PanelRow({ icon, label, value }) {
+  return (
+    <div className="flex items-start gap-3">
+      <span className="w-7 h-7 rounded-lg bg-gray-50 text-gray-400 flex items-center justify-center shrink-0">{icon}</span>
+      <div className="min-w-0">
+        <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">{label}</p>
+        <p className={`text-sm font-medium break-words ${value ? 'text-gray-800' : 'text-gray-300'}`}>{value || '—'}</p>
       </div>
     </div>
   );
