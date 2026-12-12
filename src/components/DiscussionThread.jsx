@@ -1,7 +1,9 @@
 // Shared discussion view used by both the admin (Grab) and organizer sides.
 // The viewer's own messages sit on the right; the other party's on the left.
 
+import { useState } from 'react';
 import { getThread } from '../data/discussion';
+import { PreviewModal, EyeIcon } from './DocumentList';
 
 function timeAgo(iso) {
   if (!iso) return '';
@@ -23,6 +25,7 @@ const ChatIcon = ({ size = 22, stroke = '#d1d5db' }) => (
 
 // `hidePendingOffer`: skip the latest offer message when the page already shows it as a full offer card.
 export function DiscussionThread({ event, viewer, emptyText, emptyAction, hidePendingOffer = false }) {
+  const [previewing, setPreviewing] = useState(null);
   const all = getThread(event);
   const thread = hidePendingOffer && all[all.length - 1]?.kind === 'offer' ? all.slice(0, -1) : all;
 
@@ -42,6 +45,7 @@ export function DiscussionThread({ event, viewer, emptyText, emptyAction, hidePe
 
   return (
     <div className="space-y-5">
+      {previewing && <PreviewModal doc={previewing} onClose={() => setPreviewing(null)} />}
       {thread.map((m, i) => {
         const mine = (viewer === 'admin') === (m.from === 'grab');
         const name = mine ? 'You' : m.from === 'grab' ? 'Grab Partnership Team' : event.organizer;
@@ -101,9 +105,13 @@ export function DiscussionThread({ event, viewer, emptyText, emptyAction, hidePe
                         <svg width="14" height="14" viewBox="0 0 16 16" fill="#00B14F" className="shrink-0"><path d="M3 1h7l3 3v9a2 2 0 01-2 2H3a2 2 0 01-2-2V3a2 2 0 012-2z" /></svg>
                         <span className="text-sm font-medium text-[#00875A]">{m.fileName}</span>
                         {m.fileUrl && (
-                          <a href={m.fileUrl} target="_blank" rel="noopener noreferrer" className="px-2 py-0.5 rounded-md bg-[#00B14F] text-white text-xs font-semibold hover:bg-[#009E47] transition-colors no-underline">
-                            View
-                          </a>
+                          <button
+                            type="button"
+                            onClick={() => setPreviewing({ name: m.fileName, url: m.fileUrl })}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#00B14F] text-white text-xs font-semibold hover:bg-[#009E47] transition-colors border-none cursor-pointer"
+                          >
+                            <EyeIcon size={12} /> Preview
+                          </button>
                         )}
                       </div>
                     )}

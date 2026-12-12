@@ -39,7 +39,7 @@ export default function DocumentList({ documents, source, emptyText = 'No docume
   );
 }
 
-function PreviewModal({ doc, source, onClose }) {
+export function PreviewModal({ doc, source, onClose }) {
   const ext = extOf(doc.name);
   // Browsers can show PDFs, images and plain text inline; Word / PowerPoint files need downloading.
   const inline = doc.url && (ext === 'PDF' || ['PNG', 'JPG', 'JPEG', 'GIF', 'WEBP', 'TXT'].includes(ext));
@@ -218,7 +218,7 @@ function FileBadge({ ext }) {
   );
 }
 
-function EyeIcon({ size = 16 }) {
+export function EyeIcon({ size = 16 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />

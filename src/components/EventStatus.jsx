@@ -1,8 +1,40 @@
 import { useState } from 'react';
 import CollapsibleText from './CollapsibleText';
-import DocumentList from './DocumentList';
+import DocumentList, { PreviewModal, EyeIcon } from './DocumentList';
 import { DiscussionThread, DiscussionNote } from './DiscussionThread';
 import { getThread } from '../data/discussion';
+
+// Demo helper for the Discussion reply: answers Grab's default questions and attaches
+// the sample updated proposal (public/samples/…pdf), so a demo needs only "Send".
+const SAMPLE_REPLY = `Hi Grab Partnerships team,
+
+Thank you for reviewing our proposal. Please find our answers below. The updated proposal is attached with full details.
+
+1. What Grab will receive
+• Ride demand: we expect around 1,200 of our 2,000 attendees (about 60%) to travel by ride-hailing. We will set up a dedicated GrabCar / GrabBike pick-up zone at the main gate.
+• New users: every attendee gets an exclusive first-ride code and a GrabFood code.
+• Clear results: within two weeks of the event, we will share a report on code redemptions, pick-up zone trips and booth visits.
+
+2. Promotional opportunities
+• Grab branding on the main stage, with "Ride with Grab" mentions from the MC throughout the day
+• A 6×3 m Grab booth in the food court, next to the GrabFood partner stalls
+• Grab logo on tickets, wristbands and all printed materials
+• Four co-branded social posts and one sponsored story series
+
+3. Audience reach
+• On site: 2,000 students aged 18–25 from 12 universities across Phnom Penh
+• Online: 50K+ combined followers, about 120K expected impressions
+• Momentum: last year's festival drew 1,600 people, and 900 have already registered for 2027
+
+We're happy to adjust any of these to fit Grab's goals. Looking forward to working together!
+
+Best regards,
+Southeast Asia Events Co.`;
+
+const SAMPLE_REPLY_FILE = {
+  name: 'Updated_Proposal_National_Youth_Festival.pdf',
+  url: `${import.meta.env.BASE_URL}samples/Updated_Proposal_National_Youth_Festival.pdf`,
+};
 
 export default function EventStatus({ event, onBack, onRespond, onOfferResponse, onNegotiate }) {
   const [offerResponded, setOfferResponded] = useState(null);
@@ -10,6 +42,7 @@ export default function EventStatus({ event, onBack, onRespond, onOfferResponse,
   const [negotiationText, setNegotiationText] = useState('');
   const [replyText, setReplyText] = useState('');
   const [replyFile, setReplyFile] = useState(null);
+  const [previewReply, setPreviewReply] = useState(false);
   const [activeTab, setActiveTab] = useState('details');
 
   const e = event || { title: 'Unknown Event', organizer: '—', attendees: 0, date: '' };
@@ -149,6 +182,8 @@ export default function EventStatus({ event, onBack, onRespond, onOfferResponse,
               emptyText={e.lifecycle === 'review' ? 'Your proposal is under review. If Grab needs more information, their questions will appear here.' : null}
             />
 
+            {previewReply && replyFile && <PreviewModal doc={replyFile} onClose={() => setPreviewReply(false)} />}
+
             {awaitingMyReply && <DiscussionNote tone="amber">Waiting for your response</DiscussionNote>}
 
             {awaitingMyReply && (
@@ -158,14 +193,24 @@ export default function EventStatus({ event, onBack, onRespond, onOfferResponse,
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-bold text-gray-800 mb-2">Your response</p>
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        <p className="text-sm font-bold text-gray-800">Your response</p>
+                        {/* Demo helper: fills a ready-made answer and attaches the sample updated proposal */}
+                        <button
+                          type="button"
+                          onClick={() => { setReplyText(SAMPLE_REPLY); setReplyFile(SAMPLE_REPLY_FILE); }}
+                          className="text-[11px] font-medium text-gray-500 hover:text-gray-800 border border-dashed border-gray-300 hover:border-gray-400 bg-white rounded-lg px-2.5 py-1 cursor-pointer transition-colors"
+                        >
+                          Fill sample
+                        </button>
+                      </div>
                       <div className="bg-white rounded-2xl rounded-tl-lg shadow-sm border border-gray-200 overflow-hidden transition-all focus-within:border-[#00B14F] focus-within:shadow-md focus-within:shadow-[#00B14F]/5">
                         <textarea
-                          rows={4}
+                          rows={10}
                           value={replyText}
                           onChange={ev => setReplyText(ev.target.value)}
                           placeholder="Type your answers here..."
-                          className="w-full px-5 pt-4 pb-2 text-sm text-gray-900 placeholder:text-gray-300 bg-transparent border-none outline-none resize-none"
+                          className="w-full min-h-[240px] px-5 pt-4 pb-2 text-sm leading-relaxed text-gray-900 placeholder:text-gray-300 bg-transparent border-none outline-none resize-y"
                         />
                         <div className="flex items-center justify-between px-4 py-3 bg-gray-50/80 border-t border-gray-100">
                           <div>
@@ -181,7 +226,12 @@ export default function EventStatus({ event, onBack, onRespond, onOfferResponse,
                             ) : (
                               <div className="flex items-center gap-2 text-xs bg-emerald-50 px-2.5 py-1.5 rounded-lg">
                                 <svg width="12" height="12" viewBox="0 0 16 16" fill="#00B14F"><path d="M3 1h7l3 3v9a2 2 0 01-2 2H3a2 2 0 01-2-2V3a2 2 0 012-2z" /></svg>
-                                <span className="text-emerald-700 font-medium max-w-[120px] truncate">{replyFile.name}</span>
+                                <span className="text-emerald-700 font-medium max-w-[160px] truncate">{replyFile.name}</span>
+                                {replyFile.url && (
+                                  <button type="button" onClick={() => setPreviewReply(true)} title="Preview" aria-label={`Preview ${replyFile.name}`} className="text-emerald-500 hover:text-emerald-800 bg-transparent border-none cursor-pointer p-0 flex">
+                                    <EyeIcon size={14} />
+                                  </button>
+                                )}
                                 <button onClick={() => setReplyFile(null)} className="text-emerald-400 hover:text-red-500 bg-transparent border-none cursor-pointer">
                                   <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 4l8 8M12 4l-8 8" /></svg>
                                 </button>
