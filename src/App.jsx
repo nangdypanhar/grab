@@ -7,6 +7,7 @@ import AdminReview from './components/AdminReview';
 import { getThread } from './data/discussion';
 import { SCORING_CRITERIA } from './data/scoring';
 import Dashboard from './components/Dashboard';
+import PartnershipFlow from './components/PartnershipFlow';
 import { SplitToast } from './components/Toast';
 import NotificationBell from './components/NotificationBell';
 import { GrabPartnershipLogo } from './components/GrabLogo';
@@ -176,6 +177,9 @@ function AppPanel({ role, submissions, onAddSubmission, onUpdateLifecycle, onOrg
 
       {view === 'admin-review' && isAdmin && (
         <AdminReview event={selectedEvent} onBack={() => navigate('home')} onUpdateLifecycle={onUpdateLifecycle} />
+      )}
+      {view === 'flow' && (
+        <PartnershipFlow onBack={() => navigate('home')} />
       )}
     </div>
   );
@@ -465,6 +469,9 @@ export default function App() {
 
       {view === 'admin-review' && isAdmin && (
         <AdminReview event={selectedEvent} onBack={() => navigate('home')} onUpdateLifecycle={handleUpdateLifecycle} />
+      )}
+      {view === 'flow' && (
+        <PartnershipFlow onBack={() => navigate('home')} />
       )}
     </div>
   );

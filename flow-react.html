@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Grab Partnership Flow</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #0F172A;
+            --surface: #1E293B;
+            --surface-hover: #273548;
+            --border: #334155;
+            --text: #F1F5F9;
+            --text-muted: #94A3B8;
+            --text-dim: #64748B;
+            --accent: #00B14F;
+            --sky: #0EA5E9;
+            --violet: #8B5CF6;
+            --amber: #F59E0B;
+            --red: #EF4444;
+            --shadow: rgba(0,0,0,0.3);
+        }
+
+        .light {
+            --bg: #F8FAFC;
+            --surface: #FFFFFF;
+            --surface-hover: #F1F5F9;
+            --border: #E2E8F0;
+            --text: #1E293B;
+            --text-muted: #64748B;
+            --text-dim: #94A3B8;
+            --shadow: rgba(0,0,0,0.08);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            transition: background 300ms, color 300ms;
+            min-height: 100vh;
+        }
+
+        .fade-in { animation: fadeIn 400ms ease both; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+        .pulse-ring { animation: pulseRing 2s ease-in-out infinite; }
+        @keyframes pulseRing {
+            0%, 100% { r: 16; opacity: 0.14; }
+            50% { r: 22; opacity: 0.06; }
+        }
+
+        .connector-draw { stroke-dasharray: 1000; stroke-dashoffset: 1000; animation: draw 800ms ease forwards; }
+        @keyframes draw { to { stroke-dashoffset: 0; } }
+
+        .node-pop { animation: nodePop 400ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+        @keyframes nodePop { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useCallback, useEffect, useRef } = React;
+
+        const STEPS = [
+            {
+                id: 'start',
+                label: 'Start',
+                lane: 'organizer',
+                type: 'start',
+                x: 74, y: 95,
+                detail: 'The organizer begins the partnership application process through the Grab Portal.',
+                color: '#0EA5E9',
+            },
+            {
+                id: 'submit',
+                label: 'Submit Application',
+                sublabel: '3-step form & docs',
+                lane: 'organizer',
+                type: 'activity',
+                x: 176, y: 94,
+                w: 120, h: 52,
+                gradient: 'sky',
+                detail: 'Organizer fills out a 3-step form: event details, expected reach, and supporting documents (permits, past event data).',
+                color: '#0EA5E9',
+            },
+            {
+                id: 'ai-score',
+                label: 'AI Score',
+                sublabel: 'Auto score + brief',
+                lane: 'admin',
+                type: 'activity',
+                x: 182, y: 274,
+                w: 132, h: 52,
+                gradient: 'grab',
+                detail: 'The system automatically scores the proposal using AI based on past partnerships, event scale, and market fit. A brief summary is generated for the admin.',
+                color: '#00B14F',
+            },
+            {
+                id: 'admin-review',
+                label: 'Admin Review',
+                sublabel: 'See AI summary',
+                lane: 'admin',
+                type: 'activity',
+                x: 339, y: 274,
+                w: 118, h: 52,
+                gradient: 'grab',
+                detail: 'Grab admin reviews the AI-generated score and summary. They can inspect all submitted documents and the scoring breakdown.',
+                color: '#00B14F',
+            },
+            {
+                id: 'admin-decision',
+                label: 'Admin Decision',
+                lane: 'admin',
+                type: 'decision',
+                x: 467, y: 274,
+                detail: 'Admin decides: Provide Offer (approve), open a Discussion (request more info), or Decline the application.',
+                color: '#F59E0B',
+                branches: [
+                    { label: 'Provide Offer', to: 'draft-offer', color: '#00B14F' },
+                    { label: 'Discussion', to: 'respond', color: '#F59E0B', optional: true },
+                    { label: 'Decline', to: 'declined-admin', color: '#EF4444', optional: true },
+                ],
+            },
+            {
+                id: 'draft-offer',
+                label: 'Draft & Send Offer',
+                sublabel: 'AI Draft Proposal',
+                lane: 'admin',
+                type: 'activity',
+                x: 626, y: 274,
+                w: 132, h: 52,
+                gradient: 'violet',
+                detail: 'Admin drafts a partnership offer (AI can auto-generate a proposal draft with promo schemes and pricing). The offer is sent to the organizer.',
+                color: '#8B5CF6',
+            },
+            {
+                id: 'review-offer',
+                label: 'Review Offer',
+                sublabel: 'Check terms & promos',
+                lane: 'organizer',
+                type: 'activity',
+                x: 626, y: 94,
+                w: 132, h: 52,
+                gradient: 'sky',
+                detail: 'The organizer reviews the partnership offer, including terms, promotional schemes, pricing, and any conditions.',
+                color: '#0EA5E9',
+            },
+            {
+                id: 'org-decision',
+                label: 'Offer OK?',
+                lane: 'organizer',
+                type: 'decision',
+                x: 762, y: 95,
+                detail: 'Organizer decides: Accept the offer, Request Changes (sends back to admin for revision), or Decline.',
+                color: '#F59E0B',
+                branches: [
+                    { label: 'Accept', to: 'accepted', color: '#00B14F' },
+                    { label: 'Request Changes', to: 'ai-score', color: '#F59E0B', optional: true },
+                    { label: 'Decline', to: 'declined-org', color: '#EF4444', optional: true },
+                ],
+            },
+            {
+                id: 'accepted',
+                label: 'Partnership Accepted',
+                lane: 'organizer',
+                type: 'end',
+                x: 874, y: 95,
+                detail: 'Partnership is confirmed! Both parties proceed with the agreed terms and promotional activities.',
+                color: '#00B14F',
+            },
+        ];
+
+        const OPTIONAL_NODES = [
+            {
+                id: 'respond',
+                label: 'Respond',
+                sublabel: 'Answer & attach',
+                lane: 'organizer',
+                type: 'activity',
+                x: 460, y: 94,
+                w: 120, h: 52,
+                outline: '#F59E0B',
+                detail: 'Organizer responds to admin questions, provides additional documents or clarifications.',
+                color: '#F59E0B',
+            },
+            {
+                id: 'declined-admin',
+                label: 'Declined',
+                lane: 'admin',
+                type: 'end-fail',
+                x: 528, y: 332,
+                detail: 'Application declined by Grab admin.',
+                color: '#EF4444',
+            },
+            {
+                id: 'declined-org',
+                label: 'Declined',
+                lane: 'organizer',
+                type: 'end-fail',
+                x: 862, y: 34,
+                detail: 'Offer declined by the organizer.',
+                color: '#EF4444',
+            },
+        ];
+
+        function ThemeToggle({ light, onToggle }) {
+            return (
+                <button onClick={onToggle}
+                    style={{
+                        width: 36, height: 36, borderRadius: 10,
+                        background: 'var(--surface)', border: '1px solid var(--border)',
+                        color: 'var(--text)', cursor: 'pointer', fontSize: 16,
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        transition: 'all 200ms',
+                    }}
+                    title={light ? 'Switch to dark' : 'Switch to light'}>
+                    {light ? '\u263E' : '\u263C'}
+                </button>
+            );
+        }
+
+        function ToggleGroup({ options, value, onChange }) {
+            return (
+                <div style={{
+                    display: 'inline-flex', borderRadius: 10, padding: 2,
+                    background: 'var(--surface)', border: '1px solid var(--border)',
+                    fontSize: 13,
+                }}>
+                    {options.map(opt => (
+                        <button key={opt.value} onClick={() => onChange(opt.value)}
+                            style={{
+                                padding: '4px 14px', borderRadius: 8, border: 'none',
+                                fontWeight: 600, cursor: 'pointer', transition: 'all 200ms',
+                                background: value === opt.value ? '#00B14F' : 'transparent',
+                                color: value === opt.value ? '#FFF' : 'var(--text-muted)',
+                            }}>
+                            {opt.label}
+                        </button>
+                    ))}
+                </div>
+            );
+        }
+
+        function Legend() {
+            const items = [
+                { color: '#0EA5E9', shape: 'circle', label: 'Start' },
+                { color: '#F59E0B', shape: 'diamond', label: 'Decision' },
+                { color: '#00B14F', shape: 'ring', label: 'End' },
+            ];
+            return (
+                <div style={{ display: 'flex', gap: 16, alignItems: 'center', fontSize: 12, color: 'var(--text-muted)' }}>
+                    <span style={{ fontWeight: 700, color: 'var(--text)', fontSize: 13 }}>Grab Partnership Flow</span>
+                    {items.map(it => (
+                        <span key={it.label} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                            {it.shape === 'circle' && <span style={{ width: 10, height: 10, borderRadius: '50%', background: it.color, display: 'inline-block' }} />}
+                            {it.shape === 'diamond' && <span style={{ width: 10, height: 10, background: it.color, transform: 'rotate(45deg)', display: 'inline-block' }} />}
+                            {it.shape === 'ring' && (
+                                <span style={{ width: 12, height: 12, borderRadius: '50%', border: `2px solid ${it.color}`, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                                    <span style={{ width: 6, height: 6, borderRadius: '50%', background: it.color }} />
+                                </span>
+                            )}
+                            {it.label}
+                        </span>
+                    ))}
+                </div>
+            );
+        }
+
+        function DetailPanel({ node, onClose }) {
+            if (!node) return null;
+            const allNodes = [...STEPS, ...OPTIONAL_NODES];
+            const n = allNodes.find(s => s.id === node);
+            if (!n) return null;
+            return (
+                <div className="fade-in" style={{
+                    background: 'var(--surface)', border: '1px solid var(--border)',
+                    borderRadius: 14, padding: '16px 20px', marginTop: 12,
+                    boxShadow: `0 8px 24px var(--shadow)`,
+                    maxWidth: 540, position: 'relative',
+                    borderLeft: `4px solid ${n.color}`,
+                }}>
+                    <button onClick={onClose} style={{
+                        position: 'absolute', top: 10, right: 14, background: 'none',
+                        border: 'none', color: 'var(--text-dim)', cursor: 'pointer', fontSize: 18, lineHeight: 1,
+                    }}>&times;</button>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                        <span style={{
+                            width: 8, height: 8, borderRadius: '50%', background: n.color,
+                        }} />
+                        <strong style={{ fontSize: 15 }}>{n.label}</strong>
+                        <span style={{
+                            fontSize: 11, color: 'var(--text-dim)', background: 'var(--bg)',
+                            padding: '2px 8px', borderRadius: 6, textTransform: 'uppercase', fontWeight: 600,
+                        }}>{n.lane === 'organizer' ? 'Organizer' : 'Grab Admin'}</span>
+                    </div>
+                    <p style={{ fontSize: 13, lineHeight: 1.6, color: 'var(--text-muted)' }}>{n.detail}</p>
+                    {n.branches && (
+                        <div style={{ marginTop: 10, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                            {n.branches.map(b => (
+                                <span key={b.label} style={{
+                                    fontSize: 11, padding: '3px 10px', borderRadius: 6,
+                                    border: `1px solid ${b.color}`, color: b.color, fontWeight: 600,
+                                    opacity: b.optional ? 0.7 : 1,
+                                }}>
+                                    {b.label} {b.optional && '(alt)'}
+                                </span>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        function FlowDiagram({ showBranches, activeNode, onNodeClick, walkStep }) {
+            const svgRef = useRef(null);
+
+            const isActive = (id) => walkStep < 0 || STEPS.findIndex(s => s.id === id) <= walkStep;
+            const isOptActive = (id) => showBranches && (walkStep < 0);
+
+            const nodeOpacity = (id) => {
+                if (walkStep < 0) return 1;
+                const idx = STEPS.findIndex(s => s.id === id);
+                if (idx < 0) return showBranches ? 0.3 : 0;
+                return idx <= walkStep ? 1 : 0.15;
+            };
+
+            return (
+                <div style={{ width: '100%', overflowX: 'auto' }}>
+                    <svg ref={svgRef} viewBox="0 0 1060 386" style={{ width: '100%', minWidth: 720, height: 'auto', display: 'block' }}
+                        role="img" aria-label="Grab Partnership Flow">
+                        <defs>
+                            <marker id="a-sky" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1.5 L9 5 L0 8.5z" fill="#0EA5E9"/></marker>
+                            <marker id="a-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1.5 L9 5 L0 8.5z" fill="#00B14F"/></marker>
+                            <marker id="a-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1.5 L9 5 L0 8.5z" fill="#8B5CF6"/></marker>
+                            <marker id="a-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1.5 L9 5 L0 8.5z" fill="#F59E0B"/></marker>
+                            <marker id="a-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1.5 L9 5 L0 8.5z" fill="#EF4444"/></marker>
+                            <linearGradient id="gSky" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#0EA5E9"/><stop offset="100%" stopColor="#0284C7"/></linearGradient>
+                            <linearGradient id="gGrab" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#00B14F"/><stop offset="100%" stopColor="#00875A"/></linearGradient>
+                            <linearGradient id="gViolet" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#8B5CF6"/><stop offset="100%" stopColor="#7C3AED"/></linearGradient>
+                        </defs>
+
+                        {/* Swimlanes */}
+                        <rect x="8" y="8" width="1044" height="174" rx="14" fill="rgba(14,165,233,0.06)" stroke="rgba(14,165,233,0.28)" strokeWidth="1.2"/>
+                        <path d="M22 8L46 8L46 182L22 182Q8 182 8 168L8 22Q8 8 22 8Z" fill="url(#gSky)"/>
+                        <text x="27" y="95" fill="#FFF" fontSize="11" fontWeight="700" letterSpacing="1.5" textAnchor="middle" dominantBaseline="central" transform="rotate(-90 27 95)">ORGANIZER</text>
+
+                        <rect x="8" y="194" width="1044" height="174" rx="14" fill="rgba(0,177,79,0.06)" stroke="rgba(0,177,79,0.28)" strokeWidth="1.2"/>
+                        <path d="M22 194L46 194L46 368L22 368Q8 368 8 354L8 208Q8 194 22 194Z" fill="url(#gGrab)"/>
+                        <text x="27" y="281" fill="#FFF" fontSize="11" fontWeight="700" letterSpacing="1.5" textAnchor="middle" dominantBaseline="central" transform="rotate(-90 27 281)">GRAB ADMIN</text>
+
+                        {/* Main connectors */}
+                        <g opacity={nodeOpacity('submit')}>
+                            <line x1="88" y1="95" x2="112" y2="95" stroke="#0EA5E9" strokeWidth="1.8" markerEnd="url(#a-sky)"/>
+                        </g>
+                        <g opacity={nodeOpacity('ai-score')}>
+                            <line x1="168" y1="122" x2="168" y2="248" stroke="#0EA5E9" strokeWidth="1.8" markerEnd="url(#a-sky)"/>
+                            <rect x="112" y="176" width="80" height="18" rx="9" fill="var(--surface)" stroke="rgba(14,165,233,0.35)" strokeWidth="1"/>
+                            <text x="152" y="185" fill="#0284C7" fontSize="10" fontWeight="600" textAnchor="middle" dominantBaseline="central">Under Review</text>
+                        </g>
+                        <g opacity={nodeOpacity('admin-review')}>
+                            <line x1="248" y1="274" x2="278" y2="274" stroke="#00B14F" strokeWidth="1.8" markerEnd="url(#a-green)"/>
+                        </g>
+                        <g opacity={nodeOpacity('admin-decision')}>
+                            <line x1="398" y1="274" x2="434" y2="274" stroke="#00B14F" strokeWidth="1.8" markerEnd="url(#a-green)"/>
+                        </g>
+                        <g opacity={nodeOpacity('draft-offer')}>
+                            <line x1="500" y1="274" x2="558" y2="274" stroke="#00B14F" strokeWidth="1.8" markerEnd="url(#a-green)"/>
+                            <text x="530" y="263" fill="#00875A" fontSize="10" fontWeight="700" textAnchor="middle">[Provide Offer]</text>
+                        </g>
+                        <g opacity={nodeOpacity('review-offer')}>
+                            <line x1="628" y1="248" x2="628" y2="122" stroke="#8B5CF6" strokeWidth="1.8" markerEnd="url(#a-violet)"/>
+                            <rect x="592" y="176" width="72" height="18" rx="9" fill="var(--surface)" stroke="rgba(139,92,246,0.38)" strokeWidth="1"/>
+                            <text x="628" y="185" fill="#7C3AED" fontSize="10" fontWeight="600" textAnchor="middle" dominantBaseline="central">Offer Sent</text>
+                        </g>
+                        <g opacity={nodeOpacity('org-decision')}>
+                            <line x1="698" y1="95" x2="728" y2="95" stroke="#8B5CF6" strokeWidth="1.8" markerEnd="url(#a-violet)"/>
+                        </g>
+                        <g opacity={nodeOpacity('accepted')}>
+                            <line x1="794" y1="95" x2="848" y2="95" stroke="#00B14F" strokeWidth="2" markerEnd="url(#a-green)"/>
+                            <text x="820" y="84" fill="#00875A" fontSize="10" fontWeight="700" textAnchor="middle">[Accept]</text>
+                        </g>
+
+                        {/* Optional branches */}
+                        <g style={{ opacity: showBranches && walkStep < 0 ? 1 : 0, transition: 'opacity 300ms', pointerEvents: showBranches && walkStep < 0 ? 'auto' : 'none' }}>
+                            <line x1="467" y1="242" x2="467" y2="122" stroke="#F59E0B" strokeWidth="1.6" strokeDasharray="5 3" markerEnd="url(#a-amber)"/>
+                            <text x="500" y="186" fill="#D97706" fontSize="10" fontWeight="600" textAnchor="middle">[Discussion]</text>
+                            <path d="M430 122L430 214Q430 222 422 222L222 222Q214 222 214 230L214 248" fill="none" stroke="#F59E0B" strokeWidth="1.6" strokeDasharray="5 3" markerEnd="url(#a-amber)"/>
+                            <path d="M467 306L467 324Q467 332 475 332L514 332" fill="none" stroke="#EF4444" strokeWidth="1.6" markerEnd="url(#a-red)"/>
+                            <text x="490" y="320" fill="#DC2626" fontSize="10" fontWeight="600" textAnchor="middle">[Decline]</text>
+                            <path d="M762 128L762 356Q762 364 754 364L188 364Q180 364 180 356L180 300" fill="none" stroke="#F59E0B" strokeWidth="1.6" strokeDasharray="5 3" markerEnd="url(#a-amber)"/>
+                            <text x="560" y="356" fill="#D97706" fontSize="10" fontWeight="600" textAnchor="middle">[Request Changes]</text>
+                            <path d="M762 62L762 42Q762 34 770 34L848 34" fill="none" stroke="#EF4444" strokeWidth="1.6" markerEnd="url(#a-red)"/>
+                            <text x="806" y="27" fill="#DC2626" fontSize="10" fontWeight="600" textAnchor="middle">[Decline]</text>
+                        </g>
+
+                        {/* Start node */}
+                        <g style={{ cursor: 'pointer', opacity: nodeOpacity('start') }} onClick={() => onNodeClick('start')}>
+                            <circle className={activeNode === 'start' ? 'pulse-ring' : ''} cx="74" cy="95" r="16" fill="rgba(14,165,233,0.16)"/>
+                            <circle cx="74" cy="95" r="7.5" fill="#0EA5E9"/>
+                            <text x="74" y="120" fill="var(--text-muted)" fontSize="10" fontWeight="600" textAnchor="middle">Start</text>
+                        </g>
+
+                        {/* Submit Application */}
+                        <g style={{ cursor: 'pointer', opacity: nodeOpacity('submit') }} onClick={() => onNodeClick('submit')}>
+                            <rect x="116" y="68" width="120" height="52" rx="12" fill="url(#gSky)"
+                                stroke={activeNode === 'submit' ? '#FFF' : 'none'} strokeWidth={activeNode === 'submit' ? 2.5 : 0}/>
+                            <text x="176" y="88" fill="#FFF" fontSize="11" fontWeight="700" textAnchor="middle">Submit</text>
+                            <text x="176" y="102" fill="#FFF" fontSize="11" fontWeight="700" textAnchor="middle">Application</text>
+                        </g>
+
+                        {/* Respond (optional) */}
+                        <g style={{ cursor: 'pointer', opacity: showBranches && walkStep < 0 ? 1 : 0, transition: 'opacity 300ms' }} onClick={() => onNodeClick('respond')}>
+                            <rect x="400" y="68" width="120" height="52" rx="12" fill="var(--surface)" stroke="#F59E0B" strokeWidth="2"/>
+                            <text x="460" y="88" fill="var(--text)" fontSize="11" fontWeight="700" textAnchor="middle">Respond</text>
+                            <text x="460" y="102" fill="var(--text-muted)" fontSize="10" textAnchor="middle">Answer & attach</text>
+                        </g>
+
+                        {/* AI Score */}
+                        <g style={{ cursor: 'pointer', opacity: nodeOpacity('ai-score') }} onClick={() => onNodeClick('ai-score')}>
+                            <rect x="116" y="248" width="132" height="52" rx="12" fill="url(#gGrab)"
+                                stroke={activeNode === 'ai-score' ? '#FFF' : 'none'} strokeWidth={activeNode === 'ai-score' ? 2.5 : 0}/>
+                            <text x="182" y="268" fill="#FFF" fontSize="11" fontWeight="700" textAnchor="middle">AI Score</text>
+                            <text x="182" y="282" fill="rgba(255,255,255,0.88)" fontSize="10" textAnchor="middle">Auto score + brief</text>
+                        </g>
+
+                        {/* Admin Review */}
+                        <g style={{ cursor: 'pointer', opacity: nodeOpacity('admin-review') }} onClick={() => onNodeClick('admin-review')}>
+                            <rect x="280" y="248" width="118" height="52" rx="12" fill="url(#gGrab)"
+                                stroke={activeNode === 'admin-review' ? '#FFF' : 'none'} strokeWidth={activeNode === 'admin-review' ? 2.5 : 0}/>
+                            <text x="339" y="268" fill="#FFF" fontSize="11" fontWeight="700" textAnchor="middle">Admin Review</text>
+                            <text x="339" y="282" fill="rgba(255,255,255,0.88)" fontSize="10" textAnchor="middle">See AI summary</text>
+                        </g>
+
+                        {/* Admin Decision */}
+                        <g style={{ cursor: 'pointer', opacity: nodeOpacity('admin-decision') }} onClick={() => onNodeClick('admin-decision')}>
+                            <polygon points="467,242 500,274 467,306 434,274" fill="var(--surface)" stroke="#F59E0B" strokeWidth="2"/>
+                            <text x="467" y="270" fill="#D97706" fontSize="8.5" fontWeight="700" textAnchor="middle" dominantBaseline="central">Admin</text>
+                            <text x="467" y="281" fill="#D97706" fontSize="8.5" fontWeight="700" textAnchor="middle" dominantBaseline="central">Decision</text>
+                        </g>
+
+                        {/* Declined (admin) */}
+                        <g style={{ opacity: showBranches && walkStep < 0 ? 1 : 0, transition: 'opacity 300ms' }}>
+                            <circle cx="528" cy="332" r="9" fill="var(--surface)" stroke="#EF4444" strokeWidth="1.8"/>
+                            <circle cx="528" cy="332" r="5" fill="#EF4444"/>
+                            <text x="544" y="332" fill="#DC2626" fontSize="10" fontWeight="700" dominantBaseline="central">Declined</text>
+                        </g>
+
+                        {/* Draft & Send Offer */}
+                        <g style={{ cursor: 'pointer', opacity: nodeOpacity('draft-offer') }} onClick={() => onNodeClick('draft-offer')}>
+                            <rect x="560" y="248" width="132" height="52" rx="12" fill="url(#gViolet)"
+                                stroke={activeNode === 'draft-offer' ? '#FFF' : 'none'} strokeWidth={activeNode === 'draft-offer' ? 2.5 : 0}/>
+                            <text x="626" y="266" fill="#FFF" fontSize="11" fontWeight="700" textAnchor="middle">Draft & Send</text>
+                            <text x="626" y="280" fill="#FFF" fontSize="11" fontWeight="700" textAnchor="middle">Offer</text>
+                            <text x="626" y="293" fill="rgba(255,255,255,0.8)" fontSize="9" textAnchor="middle">AI Draft Proposal</text>
+                        </g>
+
+                        {/* Review Offer */}
+                        <g style={{ cursor: 'pointer', opacity: nodeOpacity('review-offer') }} onClick={() => onNodeClick('review-offer')}>
+                            <rect x="560" y="68" width="132" height="52" rx="12" fill="url(#gSky)"
+                                stroke={activeNode === 'review-offer' ? '#FFF' : 'none'} strokeWidth={activeNode === 'review-offer' ? 2.5 : 0}/>
+                            <text x="626" y="88" fill="#FFF" fontSize="11" fontWeight="700" textAnchor="middle">Review Offer</text>
+                            <text x="626" y="102" fill="rgba(255,255,255,0.88)" fontSize="10" textAnchor="middle">Check terms & promos</text>
+                        </g>
+
+                        {/* Organizer Decision */}
+                        <g style={{ cursor: 'pointer', opacity: nodeOpacity('org-decision') }} onClick={() => onNodeClick('org-decision')}>
+                            <polygon points="762,62 796,95 762,128 728,95" fill="var(--surface)" stroke="#F59E0B" strokeWidth="2"/>
+                            <text x="762" y="91" fill="#D97706" fontSize="8.5" fontWeight="700" textAnchor="middle" dominantBaseline="central">Offer</text>
+                            <text x="762" y="102" fill="#D97706" fontSize="8.5" fontWeight="700" textAnchor="middle" dominantBaseline="central">OK?</text>
+                        </g>
+
+                        {/* Declined (organizer) */}
+                        <g style={{ opacity: showBranches && walkStep < 0 ? 1 : 0, transition: 'opacity 300ms' }}>
+                            <circle cx="862" cy="34" r="9" fill="var(--surface)" stroke="#EF4444" strokeWidth="1.8"/>
+                            <circle cx="862" cy="34" r="5" fill="#EF4444"/>
+                            <text x="878" y="34" fill="#DC2626" fontSize="10" fontWeight="700" dominantBaseline="central">Declined</text>
+                        </g>
+
+                        {/* Accepted */}
+                        <g style={{ cursor: 'pointer', opacity: nodeOpacity('accepted') }} onClick={() => onNodeClick('accepted')}>
+                            <circle className={activeNode === 'accepted' || (walkStep >= 0 && walkStep === STEPS.length - 1) ? 'pulse-ring' : ''} cx="874" cy="95" r="16" fill="rgba(0,177,79,0.14)"/>
+                            <circle cx="874" cy="95" r="11" fill="var(--surface)" stroke="#00B14F" strokeWidth="2.2"/>
+                            <circle cx="874" cy="95" r="7" fill="#00B14F"/>
+                            <text x="874" y="124" fill="#00875A" fontSize="10" fontWeight="700" textAnchor="middle">Partnership</text>
+                            <text x="874" y="136" fill="#00875A" fontSize="10" fontWeight="700" textAnchor="middle">Accepted</text>
+                        </g>
+                    </svg>
+                </div>
+            );
+        }
+
+        function StepTimeline({ walkStep, onStepClick }) {
+            return (
+                <div style={{
+                    display: 'flex', alignItems: 'center', gap: 0, padding: '12px 0', overflowX: 'auto',
+                }}>
+                    {STEPS.map((step, i) => {
+                        const done = walkStep >= 0 && i <= walkStep;
+                        const current = walkStep === i;
+                        return (
+                            <React.Fragment key={step.id}>
+                                <button onClick={() => onStepClick(i)} style={{
+                                    width: 32, height: 32, minWidth: 32, borderRadius: '50%',
+                                    border: `2px solid ${done ? step.color : 'var(--border)'}`,
+                                    background: done ? step.color : 'var(--surface)',
+                                    color: done ? '#FFF' : 'var(--text-dim)',
+                                    fontWeight: 700, fontSize: 12, cursor: 'pointer',
+                                    transition: 'all 300ms',
+                                    boxShadow: current ? `0 0 0 4px ${step.color}33` : 'none',
+                                }}>
+                                    {i + 1}
+                                </button>
+                                {i < STEPS.length - 1 && (
+                                    <div style={{
+                                        height: 2, flex: 1, minWidth: 20,
+                                        background: walkStep >= 0 && i < walkStep ? STEPS[i].color : 'var(--border)',
+                                        transition: 'background 300ms',
+                                    }} />
+                                )}
+                            </React.Fragment>
+                        );
+                    })}
+                </div>
+            );
+        }
+
+        function App() {
+            const [light, setLight] = useState(false);
+            const [showBranches, setShowBranches] = useState(true);
+            const [activeNode, setActiveNode] = useState(null);
+            const [walkStep, setWalkStep] = useState(-1);
+            const [walkMode, setWalkMode] = useState(false);
+
+            const toggleTheme = useCallback(() => {
+                setLight(l => !l);
+            }, []);
+
+            const handleNodeClick = useCallback((id) => {
+                setActiveNode(prev => prev === id ? null : id);
+            }, []);
+
+            const handleWalkToggle = () => {
+                if (walkMode) {
+                    setWalkMode(false);
+                    setWalkStep(-1);
+                    setActiveNode(null);
+                } else {
+                    setWalkMode(true);
+                    setWalkStep(0);
+                    setActiveNode(STEPS[0].id);
+                    setShowBranches(false);
+                }
+            };
+
+            const handleStepClick = (i) => {
+                setWalkStep(i);
+                setActiveNode(STEPS[i].id);
+            };
+
+            const handlePrev = () => {
+                if (walkStep > 0) {
+                    setWalkStep(walkStep - 1);
+                    setActiveNode(STEPS[walkStep - 1].id);
+                }
+            };
+
+            const handleNext = () => {
+                if (walkStep < STEPS.length - 1) {
+                    setWalkStep(walkStep + 1);
+                    setActiveNode(STEPS[walkStep + 1].id);
+                }
+            };
+
+            useEffect(() => {
+                const handler = (e) => {
+                    if (!walkMode) return;
+                    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); handleNext(); }
+                    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); handlePrev(); }
+                    if (e.key === 'Escape') { handleWalkToggle(); }
+                };
+                window.addEventListener('keydown', handler);
+                return () => window.removeEventListener('keydown', handler);
+            });
+
+            return (
+                <div className={light ? 'light' : ''} style={{
+                    background: 'var(--bg)', minHeight: '100vh', padding: '16px 20px',
+                    transition: 'background 300ms',
+                }}>
+                    {/* Header */}
+                    <div style={{
+                        display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between',
+                        gap: 12, paddingBottom: 12, borderBottom: '1px solid var(--border)', marginBottom: 8,
+                    }}>
+                        <Legend />
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <ToggleGroup
+                                options={[
+                                    { value: 'all', label: 'Full Activity' },
+                                    { value: 'happy', label: 'Success Flow' },
+                                ]}
+                                value={showBranches ? 'all' : 'happy'}
+                                onChange={(v) => { setShowBranches(v === 'all'); if (v === 'happy') { setWalkMode(false); setWalkStep(-1); } }}
+                            />
+                            <button onClick={handleWalkToggle} style={{
+                                padding: '4px 14px', borderRadius: 8, border: '1px solid var(--border)',
+                                background: walkMode ? '#8B5CF6' : 'var(--surface)',
+                                color: walkMode ? '#FFF' : 'var(--text-muted)',
+                                fontWeight: 600, fontSize: 13, cursor: 'pointer', transition: 'all 200ms',
+                            }}>
+                                {walkMode ? 'Exit Walkthrough' : 'Walkthrough'}
+                            </button>
+                            <ThemeToggle light={light} onToggle={toggleTheme} />
+                        </div>
+                    </div>
+
+                    {/* Walk timeline */}
+                    {walkMode && (
+                        <div className="fade-in">
+                            <StepTimeline walkStep={walkStep} onStepClick={handleStepClick} />
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                                <button onClick={handlePrev} disabled={walkStep <= 0} style={{
+                                    padding: '5px 16px', borderRadius: 8, border: '1px solid var(--border)',
+                                    background: 'var(--surface)', color: walkStep <= 0 ? 'var(--text-dim)' : 'var(--text)',
+                                    fontWeight: 600, fontSize: 13, cursor: walkStep <= 0 ? 'default' : 'pointer',
+                                    opacity: walkStep <= 0 ? 0.4 : 1,
+                                }}>
+                                    &larr; Prev
+                                </button>
+                                <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                                    Step {walkStep + 1} of {STEPS.length} &mdash; use arrow keys or click nodes
+                                </span>
+                                <button onClick={handleNext} disabled={walkStep >= STEPS.length - 1} style={{
+                                    padding: '5px 16px', borderRadius: 8, border: '1px solid var(--border)',
+                                    background: 'var(--surface)', color: walkStep >= STEPS.length - 1 ? 'var(--text-dim)' : 'var(--text)',
+                                    fontWeight: 600, fontSize: 13, cursor: walkStep >= STEPS.length - 1 ? 'default' : 'pointer',
+                                    opacity: walkStep >= STEPS.length - 1 ? 0.4 : 1,
+                                }}>
+                                    Next &rarr;
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Diagram */}
+                    <FlowDiagram
+                        showBranches={showBranches}
+                        activeNode={activeNode}
+                        onNodeClick={handleNodeClick}
+                        walkStep={walkStep}
+                    />
+
+                    {/* Detail panel */}
+                    <DetailPanel node={activeNode} onClose={() => setActiveNode(null)} />
+
+                    {/* Hint */}
+                    {!activeNode && !walkMode && (
+                        <p style={{ fontSize: 12, color: 'var(--text-dim)', marginTop: 12, textAlign: 'center' }}>
+                            Click any node for details, or try the Walkthrough mode
+                        </p>
+                    )}
+                </div>
+            );
+        }
+
+        ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    </script>
+</body>
+</html>

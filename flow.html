@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+    <style>
+        :root {
+            --foreground: #F1F5F9;
+            --muted-foreground: #94A3B8;
+            --card: #1E293B;
+            --card-border: #334155;
+            --background: #0F172A;
+        }
+
+        .light {
+            --foreground: #1E293B;
+            --muted-foreground: #64748B;
+            --card: #FFFFFF;
+            --card-border: #E2E8F0;
+            --background: #F8FAFC;
+        }
+
+        .light .swimlane-bg-sky { fill: rgba(14, 165, 233, 0.08); stroke: rgba(14, 165, 233, 0.22); }
+        .light .swimlane-bg-green { fill: rgba(0, 177, 79, 0.08); stroke: rgba(0, 177, 79, 0.22); }
+
+        .uml-node {
+            transition: filter 160ms ease, transform 160ms ease;
+            cursor: default;
+        }
+
+        .uml-node:hover {
+            filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.14));
+        }
+
+        .branch-el {
+            transition: opacity 220ms ease;
+        }
+
+        .branch-hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+    </style>
+</head>
+
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-0 m-0">
+    <div class="py-1.5 space-y-2.5 min-w-0">
+
+        <!-- Compact Legend & Toggle -->
+        <div
+            class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs">
+            <div class="flex flex-wrap items-center gap-3 text-[var(--muted-foreground)]">
+                <span class="font-semibold text-[var(--foreground)]">UML Activity Diagram</span>
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#0EA5E9;"></span>
+                    Start
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 inline-block rotate-45" style="background:#F59E0B;"></span>
+                    Decision
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="w-3 h-3 rounded-full inline-flex items-center justify-center border"
+                        style="border-color:#00B14F;">
+                        <span class="w-1.5 h-1.5 rounded-full" style="background:#00B14F;"></span>
+                    </span>
+                    End
+                </span>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <div class="inline-flex rounded-lg p-0.5 bg-[var(--card)] border border-[var(--card-border)] text-xs">
+                    <button id="btn-all" type="button" onclick="toggleBranches(true)"
+                        class="px-2.5 py-0.5 rounded-md font-medium cursor-pointer border-none transition-colors">
+                        Full Activity
+                    </button>
+                    <button id="btn-clean" type="button" onclick="toggleBranches(false)"
+                        class="px-2.5 py-0.5 rounded-md font-medium cursor-pointer border-none transition-colors">
+                        Success Flow
+                    </button>
+                </div>
+                <button id="btn-theme" type="button" onclick="toggleTheme()"
+                    class="w-7 h-7 rounded-lg bg-[var(--card)] border border-[var(--card-border)] cursor-pointer flex items-center justify-center text-sm transition-colors"
+                    title="Toggle light/dark theme">
+                    <span id="theme-icon">&#9788;</span>
+                </button>
+            </div>
+        </div>
+
+
+        <!-- Clean Zero-Crossing SVG UML Activity Diagram -->
+        <div class="w-full overflow-x-auto">
+            <svg viewBox="0 0 1090 386" class="w-full min-w-[760px] h-auto block" role="img"
+                aria-label="Grab Partnership Portal UML Activity Diagram">
+                <defs>
+                    <marker id="arr-sky" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0EA5E9" />
+                    </marker>
+                    <marker id="arr-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#00B14F" />
+                    </marker>
+                    <marker id="arr-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#8B5CF6" />
+                    </marker>
+                    <marker id="arr-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#F59E0B" />
+                    </marker>
+                    <marker id="arr-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#EF4444" />
+                    </marker>
+                    <linearGradient id="g-sky" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#0EA5E9" /><stop offset="100%" stop-color="#0284C7" />
+                    </linearGradient>
+                    <linearGradient id="g-grab" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#00B14F" /><stop offset="100%" stop-color="#00875A" />
+                    </linearGradient>
+                    <linearGradient id="g-violet" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#8B5CF6" /><stop offset="100%" stop-color="#7C3AED" />
+                    </linearGradient>
+                </defs>
+
+                <!-- ==================== SWIMLANE 1: ORGANIZER ==================== -->
+                <rect class="swimlane-bg-sky" x="8" y="8" width="1074" height="174" rx="14" fill="rgba(14,165,233,0.06)"
+                    stroke="rgba(14,165,233,0.28)" stroke-width="1.2" />
+                <path d="M 22 8 L 46 8 L 46 182 L 22 182 Q 8 182 8 168 L 8 22 Q 8 8 22 8 Z" fill="url(#g-sky)" />
+                <text x="27" y="95" fill="#FFF" font-size="11" font-weight="700" letter-spacing="1.5"
+                    text-anchor="middle" dominant-baseline="central" transform="rotate(-90 27 95)">ORGANIZER</text>
+
+                <!-- ==================== SWIMLANE 2: GRAB ADMIN ==================== -->
+                <rect class="swimlane-bg-green" x="8" y="194" width="1074" height="174" rx="14" fill="rgba(0,177,79,0.06)"
+                    stroke="rgba(0,177,79,0.28)" stroke-width="1.2" />
+                <path d="M 22 194 L 46 194 L 46 368 L 22 368 Q 8 368 8 354 L 8 208 Q 8 194 22 194 Z" fill="url(#g-grab)" />
+                <text x="27" y="281" fill="#FFF" font-size="11" font-weight="700" letter-spacing="1.5"
+                    text-anchor="middle" dominant-baseline="central" transform="rotate(-90 27 281)">GRAB ADMIN</text>
+
+                <!-- ==================== CONNECTORS ==================== -->
+
+                <!-- 1. Start -> Submit Application -->
+                <line x1="88" y1="95" x2="112" y2="95" stroke="#0EA5E9" stroke-width="1.8" marker-end="url(#arr-sky)" />
+
+                <!-- 2. Submit Application -> AI Score (cross-lane) -->
+                <line x1="168" y1="122" x2="168" y2="248" stroke="#0EA5E9" stroke-width="1.8" marker-end="url(#arr-sky)" />
+                <rect x="108" y="176" width="88" height="18" rx="9" fill="var(--card)" stroke="rgba(14,165,233,0.35)" stroke-width="1" />
+                <text x="152" y="185" fill="#0284C7" font-size="9" font-weight="600" text-anchor="middle" dominant-baseline="central">Under Review</text>
+
+                <!-- 3. AI Score -> Admin Review -->
+                <line x1="248" y1="274" x2="278" y2="274" stroke="#00B14F" stroke-width="1.8" marker-end="url(#arr-green)" />
+
+                <!-- 4. Admin Review -> Admin Decision -->
+                <line x1="398" y1="274" x2="434" y2="274" stroke="#00B14F" stroke-width="1.8" marker-end="url(#arr-green)" />
+
+                <!-- 5. Admin Decision -> Draft & Send Offer [Provide Offer] -->
+                <line x1="500" y1="274" x2="588" y2="274" stroke="#00B14F" stroke-width="1.8" marker-end="url(#arr-green)" />
+                <text x="544" y="263" fill="#00875A" font-size="9" font-weight="700" text-anchor="middle">[Provide Offer]</text>
+
+                <!-- 6. Draft & Send Offer -> Review Offer (cross-lane) -->
+                <line x1="658" y1="248" x2="658" y2="122" stroke="#8B5CF6" stroke-width="1.8" marker-end="url(#arr-violet)" />
+                <rect x="622" y="176" width="72" height="18" rx="9" fill="var(--card)" stroke="rgba(139,92,246,0.38)" stroke-width="1" />
+                <text x="658" y="185" fill="#7C3AED" font-size="9" font-weight="600" text-anchor="middle" dominant-baseline="central">Offer Sent</text>
+
+                <!-- 7. Review Offer -> Organizer Decision -->
+                <line x1="728" y1="95" x2="758" y2="95" stroke="#8B5CF6" stroke-width="1.8" marker-end="url(#arr-violet)" />
+
+                <!-- 8. Organizer Decision -> Accepted End [Accept] -->
+                <line x1="824" y1="95" x2="878" y2="95" stroke="#00B14F" stroke-width="2" marker-end="url(#arr-green)" />
+                <text x="850" y="84" fill="#00875A" font-size="9" font-weight="700" text-anchor="middle">[Accept]</text>
+
+                <!-- ==================== OPTIONAL BRANCHES & LOOPS ==================== -->
+                <g class="branch-el">
+                    <!-- Admin Decision -> Respond [Discussion] -->
+                    <line x1="467" y1="242" x2="467" y2="122" stroke="#F59E0B" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#arr-amber)" />
+                    <text x="492" y="160" fill="#D97706" font-size="9" font-weight="600" text-anchor="start">[Discussion]</text>
+
+                    <!-- Respond -> Admin Review (L-bend loop back, admin re-reviews) -->
+                    <path d="M 430 122 L 430 214 Q 430 222 422 222 L 347 222 Q 339 222 339 230 L 339 248" fill="none"
+                        stroke="#F59E0B" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#arr-amber)" />
+                    <text x="380" y="216" fill="#D97706" font-size="9" font-weight="600" text-anchor="middle">[Re-review]</text>
+
+                    <!-- Admin Decision -> Declined End [Decline] -->
+                    <path d="M 467 306 L 467 324 Q 467 332 475 332 L 514 332" fill="none" stroke="#EF4444"
+                        stroke-width="1.6" marker-end="url(#arr-red)" />
+                    <text x="490" y="320" fill="#DC2626" font-size="10" font-weight="600" text-anchor="middle">[Decline]</text>
+
+                    <!-- Organizer Decision -> Admin Review [Request Changes] -->
+                    <path d="M 792 128 L 792 356 Q 792 364 784 364 L 347 364 Q 339 364 339 356 L 339 300" fill="none"
+                        stroke="#F59E0B" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#arr-amber)" />
+                    <text x="580" y="356" fill="#D97706" font-size="9" font-weight="600" text-anchor="middle">[Request Changes]</text>
+
+                    <!-- Organizer Decision -> Declined End [Decline] -->
+                    <path d="M 792 62 L 792 42 Q 792 34 800 34 L 878 34" fill="none" stroke="#EF4444" stroke-width="1.6" marker-end="url(#arr-red)" />
+                    <text x="836" y="27" fill="#DC2626" font-size="9" font-weight="600" text-anchor="middle">[Decline]</text>
+                </g>
+
+                <!-- ==================== UML NODES ==================== -->
+
+                <!-- Initial Node (Start) -->
+                <circle cx="74" cy="95" r="12" fill="rgba(14,165,233,0.16)" />
+                <circle cx="74" cy="95" r="7.5" fill="#0EA5E9" />
+                <text x="74" y="120" fill="var(--muted-foreground)" font-size="10" font-weight="600" text-anchor="middle">Start</text>
+
+                <!-- Activity 1: Submit Application (Organizer) -->
+                <g class="uml-node">
+                    <rect x="116" y="68" width="120" height="52" rx="12" fill="url(#g-sky)" />
+                    <text x="176" y="88" fill="#FFF" font-size="11" font-weight="700" text-anchor="middle">Submit</text>
+                    <text x="176" y="102" fill="#FFF" font-size="11" font-weight="700" text-anchor="middle">Application</text>
+                </g>
+
+                <!-- Activity 2: Respond to Discussion (Organizer - Loop) -->
+                <g class="uml-node branch-el">
+                    <rect x="400" y="68" width="120" height="52" rx="12" fill="var(--card)" stroke="#F59E0B" stroke-width="2" />
+                    <text x="460" y="88" fill="var(--foreground)" font-size="11" font-weight="700" text-anchor="middle">Respond</text>
+                    <text x="460" y="102" fill="var(--muted-foreground)" font-size="9" text-anchor="middle">Answer &amp; attach docs</text>
+                </g>
+
+                <!-- Activity 3: AI Score (Admin) -->
+                <g class="uml-node">
+                    <rect x="116" y="248" width="132" height="52" rx="12" fill="url(#g-grab)" />
+                    <text x="182" y="268" fill="#FFF" font-size="11" font-weight="700" text-anchor="middle">AI Score</text>
+                    <text x="182" y="282" fill="rgba(255,255,255,0.88)" font-size="9" text-anchor="middle">Auto score + brief</text>
+                </g>
+
+                <!-- Activity 3b: Admin Review (Admin - NEW) -->
+                <g class="uml-node">
+                    <rect x="280" y="248" width="118" height="52" rx="12" fill="url(#g-grab)" />
+                    <text x="339" y="268" fill="#FFF" font-size="11" font-weight="700" text-anchor="middle">Admin Review</text>
+                    <text x="339" y="282" fill="rgba(255,255,255,0.88)" font-size="9" text-anchor="middle">See AI summary</text>
+                </g>
+
+                <!-- Decision 1: Admin Decision -->
+                <g class="uml-node">
+                    <polygon points="467,242 500,274 467,306 434,274" fill="var(--card)" stroke="#F59E0B" stroke-width="2" />
+                    <text x="467" y="270" fill="#D97706" font-size="8.5" font-weight="700" text-anchor="middle" dominant-baseline="central">Admin</text>
+                    <text x="467" y="281" fill="#D97706" font-size="8.5" font-weight="700" text-anchor="middle" dominant-baseline="central">Decision</text>
+                </g>
+
+                <!-- Declined Final Node (Admin) -->
+                <g class="branch-el">
+                    <circle cx="528" cy="332" r="9" fill="var(--card)" stroke="#EF4444" stroke-width="1.8" />
+                    <circle cx="528" cy="332" r="5" fill="#EF4444" />
+                    <text x="544" y="332" fill="#DC2626" font-size="10" font-weight="700" dominant-baseline="central">Declined</text>
+                </g>
+
+                <!-- Activity 4: Draft & Send Offer (Admin) -->
+                <g class="uml-node">
+                    <rect x="590" y="248" width="132" height="52" rx="12" fill="url(#g-violet)" />
+                    <text x="656" y="265" fill="#FFF" font-size="11" font-weight="700" text-anchor="middle">Draft &amp; Send Offer</text>
+                    <text x="656" y="280" fill="rgba(255,255,255,0.8)" font-size="9" text-anchor="middle">AI Draft / Write Own</text>
+                </g>
+
+                <!-- Activity 5: Review Offer (Organizer) -->
+                <g class="uml-node">
+                    <rect x="590" y="68" width="132" height="52" rx="12" fill="url(#g-sky)" />
+                    <text x="656" y="88" fill="#FFF" font-size="11" font-weight="700" text-anchor="middle">Review Offer</text>
+                    <text x="656" y="102" fill="rgba(255,255,255,0.88)" font-size="9" text-anchor="middle">Check terms &amp; promos</text>
+                </g>
+
+                <!-- Decision 2: Offer OK? (Organizer) -->
+                <g class="uml-node">
+                    <polygon points="792,62 826,95 792,128 758,95" fill="var(--card)" stroke="#F59E0B" stroke-width="2" />
+                    <text x="792" y="91" fill="#D97706" font-size="8.5" font-weight="700" text-anchor="middle" dominant-baseline="central">Offer</text>
+                    <text x="792" y="102" fill="#D97706" font-size="8.5" font-weight="700" text-anchor="middle" dominant-baseline="central">OK?</text>
+                </g>
+
+                <!-- Declined Final Node (Organizer) -->
+                <g class="branch-el">
+                    <circle cx="892" cy="34" r="9" fill="var(--card)" stroke="#EF4444" stroke-width="1.8" />
+                    <circle cx="892" cy="34" r="5" fill="#EF4444" />
+                    <text x="908" y="34" fill="#DC2626" font-size="10" font-weight="700" dominant-baseline="central">Declined</text>
+                </g>
+
+                <!-- Accepted Final Node (Organizer) -->
+                <g class="uml-node">
+                    <circle cx="904" cy="95" r="16" fill="rgba(0,177,79,0.14)" />
+                    <circle cx="904" cy="95" r="11" fill="var(--card)" stroke="#00B14F" stroke-width="2.2" />
+                    <circle cx="904" cy="95" r="7" fill="#00B14F" />
+                    <text x="904" y="124" fill="#00875A" font-size="10" font-weight="700" text-anchor="middle">Partnership</text>
+                    <text x="904" y="136" fill="#00875A" font-size="10" font-weight="700" text-anchor="middle">Accepted</text>
+                </g>
+            </svg>
+        </div>
+
+    </div>
+
+    <script>
+        function toggleTheme() {
+            const body = document.body;
+            const icon = document.getElementById('theme-icon');
+            body.classList.toggle('light');
+            const isLight = body.classList.contains('light');
+            icon.innerHTML = isLight ? '&#9790;' : '&#9788;';
+            // re-apply branch toggle styling
+            const btnAll = document.getElementById('btn-all');
+            const btnClean = document.getElementById('btn-clean');
+            const inactive = btnAll.style.background === 'transparent' ? btnAll : btnClean;
+            inactive.style.color = 'var(--muted-foreground)';
+        }
+
+        function toggleBranches(showAll) {
+            const btnAll = document.getElementById('btn-all');
+            const btnClean = document.getElementById('btn-clean');
+            const els = document.querySelectorAll('.branch-el');
+
+            if (showAll) {
+                btnAll.style.background = '#00B14F';
+                btnAll.style.color = '#FFFFFF';
+                btnClean.style.background = 'transparent';
+                btnClean.style.color = 'var(--muted-foreground)';
+                els.forEach(el => el.classList.remove('branch-hidden'));
+            } else {
+                btnClean.style.background = '#00B14F';
+                btnClean.style.color = '#FFFFFF';
+                btnAll.style.background = 'transparent';
+                btnAll.style.color = 'var(--muted-foreground)';
+                els.forEach(el => el.classList.add('branch-hidden'));
+            }
+        }
+        toggleBranches(true);
+    </script>
+</body>
+
+</html>

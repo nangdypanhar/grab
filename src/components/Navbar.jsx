@@ -33,6 +33,16 @@ export default function Navbar({ currentView, onNavigate, role, onRoleChange, on
             </button>
           )}
 
+          <button
+            className={`hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors bg-transparent border-none cursor-pointer ${
+              currentView === 'flow' ? 'text-[#8B5CF6] bg-purple-50' : 'text-gray-500 hover:text-[#8B5CF6] hover:bg-purple-50'
+            }`}
+            onClick={() => onNavigate('flow')}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="5" cy="6" r="3"/><path d="M5 9v6"/><circle cx="5" cy="18" r="3"/><path d="M12 6h5a2 2 0 012 2v5"/><circle cx="19" cy="18" r="3"/><path d="M19 15v-3"/></svg>
+            Flow
+          </button>
+
           {/* Notification Bell */}
           <NotificationBell
             notifications={bellNotifications || []}
