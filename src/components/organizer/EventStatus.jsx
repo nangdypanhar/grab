@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import CollapsibleText from './CollapsibleText';
-import DocumentList, { PreviewModal, EyeIcon } from './DocumentList';
-import { DiscussionThread, DiscussionNote } from './DiscussionThread';
-import { getThread } from '../data/discussion';
+import DocumentList, { PreviewModal, EyeIcon } from '../shared/DocumentList';
+import { DiscussionThread, DiscussionNote } from '../shared/DiscussionThread';
+import { getThread } from '../../data/discussion';
 
 // Demo helper for the Discussion reply: answers Grab's default questions and attaches
 // the sample updated proposal (public/samples/…pdf), so a demo needs only "Send".
@@ -65,8 +64,6 @@ export default function EventStatus({ event, onBack, onRespond, onOfferResponse,
   const effectiveLifecycle = offerResponded ? 'closed' : e.lifecycle;
   const hasReviewed = e.lifecycle !== 'review';
   const discussionCount = awaitingMyReply ? 1 : 0;
-  const grade = e.aiScore != null ? getScoreGrade(e.aiScore) : null;
-
   const steps = [
     { label: 'Submitted', done: true },
     { label: 'Review', done: hasReviewed, active: effectiveLifecycle === 'review' },
@@ -108,25 +105,11 @@ export default function EventStatus({ event, onBack, onRespond, onOfferResponse,
             </span>
           </div>
 
-          {/* Stat cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <LightStatCard label="Event Date" value={formatDate(e.date)} icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="1.5" strokeLinecap="round"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>} />
-            <LightStatCard label="Attendees" value={e.attendees?.toLocaleString() || '—'} icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="1.5" strokeLinecap="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" /><circle cx="9" cy="7" r="4" /></svg>} />
-            <LightStatCard label="Location" value={e.location || '—'} icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="1.5" strokeLinecap="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" /><circle cx="12" cy="10" r="3" /></svg>} />
-            {hasReviewed && grade ? (
-              <div className={`rounded-xl px-3.5 py-3 border ${grade.border} ${grade.bg}`}>
-                <p className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-1">AI Score</p>
-                <div className="flex items-center gap-2">
-                  <span className={`text-lg font-extrabold ${grade.color}`}>{e.aiScore}</span>
-                  <span className={`text-xs font-semibold ${grade.color}`}>{grade.label}</span>
-                </div>
-                <div className="mt-1.5 w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                  <div className={`h-full rounded-full animate-bar ${grade.bar}`} style={{ width: `${e.aiScore}%` }} />
-                </div>
-              </div>
-            ) : (
-              <LightStatCard label="Sponsorship" value={e.sponsorshipType || '—'} icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="1.5" strokeLinecap="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" /></svg>} />
-            )}
+          {/* Contact info cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <LightStatCard label="Contact Name" value={e.contactName || e.organizer || '—'} icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="1.5" strokeLinecap="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>} />
+            <LightStatCard label="Phone" value={e.contactPhone || '—'} icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="1.5" strokeLinecap="round"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z" /></svg>} />
+            <LightStatCard label="Email" value={e.contactEmail || '—'} icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="1.5" strokeLinecap="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" /><polyline points="22,6 12,13 2,6" /></svg>} />
           </div>
         </div>
 
@@ -160,7 +143,7 @@ export default function EventStatus({ event, onBack, onRespond, onOfferResponse,
           <TabBtn
             active={activeTab === 'details'}
             onClick={() => setActiveTab('details')}
-            label="Event Details"
+            label="Details"
             icon={<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>}
           />
           <TabBtn
@@ -417,73 +400,47 @@ export default function EventStatus({ event, onBack, onRespond, onOfferResponse,
         )}
       </div>
 
-      {/* ── Tab: Event Details ── */}
+      {/* ── Tab: Submission Details ── */}
       {activeTab === 'details' && (
         <div className="space-y-5 animate-tab" key="details">
-          {/* Info grid */}
+          {/* Contact info */}
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden animate-fade-in stagger-1">
             <div className="px-6 py-4 border-b border-gray-50 flex items-center gap-2">
               <div className="w-6 h-6 rounded-lg bg-gray-100 flex items-center justify-center">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M9 9h6M9 13h4" /></svg>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
               </div>
-              <h2 className="text-sm font-bold text-gray-800">Event Information</h2>
+              <h2 className="text-sm font-bold text-gray-800">Contact Information</h2>
             </div>
             <div className="px-6 py-5">
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-5">
-                <InfoTile icon="org" label="Organization" value={e.organizer} />
-                <InfoTile icon="date" label="Event date" value={formatDate(e.date)} />
-                <InfoTile icon="people" label="Expected attendees" value={e.attendees?.toLocaleString()} />
-                <InfoTile icon="pin" label="Location" value={e.location} />
-                <InfoTile icon="target" label="Target audience" value={e.targetAudience} />
-                <InfoTile icon="tag" label="Sponsorship type" value={e.sponsorshipType} pill />
-                <InfoTile icon="money" label="Event budget" value={e.eventBudget} />
-                <InfoTile icon="clock" label="Submitted" value={e.receivedAgo} />
-              </div>
-              {e.description && (
-                <div className="mt-4 pt-4 border-t border-gray-50">
-                  <CollapsibleText
-                    key={e.id}
-                    label="Event description"
-                    text={e.description}
-                    labelClass="text-xs font-bold text-gray-700 uppercase tracking-wide"
-                    textClass="text-sm text-gray-600 leading-relaxed"
-                  />
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-4">
+                <div>
+                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Name</p>
+                  <p className="text-sm text-gray-800 font-medium">{e.contactName || e.organizer || '—'}</p>
                 </div>
-              )}
-              <div className="mt-4 pt-4 border-t border-gray-50">
-                <p className="text-xs font-bold text-gray-700 uppercase tracking-wide mb-2">Supporting documents</p>
-                <DocumentList documents={e.documents} source={e} />
+                <div>
+                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Phone</p>
+                  <p className="text-sm text-gray-800 font-medium">{e.contactPhone || '—'}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Email</p>
+                  <p className="text-sm text-gray-800 font-medium">{e.contactEmail || '—'}</p>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Mutual benefits */}
-          {(e.whatYouOffer || e.whatGrabGets) && (
-            <div className="grid sm:grid-cols-2 gap-4 animate-fade-in stagger-2">
-              {e.whatYouOffer && (
-                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 hover:shadow-md transition-shadow">
-                  <div className="flex items-center gap-2.5 mb-3">
-                    <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center shadow-sm shadow-emerald-200">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>
-                    </div>
-                    <p className="text-xs font-bold text-gray-700 uppercase tracking-wide">What you offer Grab</p>
-                  </div>
-                  <p className="text-sm text-gray-600 leading-relaxed">{e.whatYouOffer}</p>
-                </div>
-              )}
-              {e.whatGrabGets && (
-                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 hover:shadow-md transition-shadow">
-                  <div className="flex items-center gap-2.5 mb-3">
-                    <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-purple-400 to-purple-600 flex items-center justify-center shadow-sm shadow-purple-200">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z" /></svg>
-                    </div>
-                    <p className="text-xs font-bold text-gray-700 uppercase tracking-wide">What you expect from Grab</p>
-                  </div>
-                  <p className="text-sm text-gray-600 leading-relaxed">{e.whatGrabGets}</p>
-                </div>
-              )}
+          {/* Proposal document */}
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden animate-fade-in stagger-2">
+            <div className="px-6 py-4 border-b border-gray-50 flex items-center gap-2">
+              <div className="w-6 h-6 rounded-lg bg-gray-100 flex items-center justify-center">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              </div>
+              <h2 className="text-sm font-bold text-gray-800">Proposal Document</h2>
             </div>
-          )}
+            <div className="px-6 py-5">
+              <DocumentList documents={e.documents} source={e} />
+            </div>
+          </div>
 
           {/* What to expect — review only */}
           {effectiveLifecycle === 'review' && (
@@ -495,7 +452,7 @@ export default function EventStatus({ event, onBack, onRespond, onOfferResponse,
                 <h2 className="text-sm font-bold text-gray-800">What happens next</h2>
               </div>
               <div className="px-6 py-5 space-y-4">
-                <TimelineItem color="green" title="Grab reviews your proposal" desc="The team evaluates event details and audience fit" active />
+                <TimelineItem color="green" title="Grab reviews your proposal" desc="The team evaluates your document and contact details" active />
                 <TimelineItem color="gray" title="Discussion may start" desc="Grab might ask questions — check the Discussion tab" />
                 <TimelineItem color="gray" title="Offer or decision" desc="You'll receive an offer or outcome notification" />
               </div>

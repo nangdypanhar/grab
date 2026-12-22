@@ -2,7 +2,7 @@
 // The viewer's own messages sit on the right; the other party's on the left.
 
 import { useState } from 'react';
-import { getThread } from '../data/discussion';
+import { getThread } from '../../data/discussion';
 import { PreviewModal, EyeIcon } from './DocumentList';
 
 function timeAgo(iso) {

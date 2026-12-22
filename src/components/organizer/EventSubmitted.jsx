@@ -1,7 +1,5 @@
-import { Ticket, TicketHeader, TicketStatus, TicketSection, TicketField, TicketTear } from './Ticket';
-import DocumentList from './DocumentList';
-import { formatTicketDate } from '../data/ticketFormat';
-
+import { Ticket, TicketHeader, TicketStatus, TicketSection, TicketField, TicketTear } from '../shared/Ticket';
+import DocumentList from '../shared/DocumentList';
 export default function EventSubmitted({ formData, onNavigate }) {
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8">
@@ -21,41 +19,37 @@ export default function EventSubmitted({ formData, onNavigate }) {
         <TicketHeader
           variant="plain"
           status={<TicketStatus tone="submitted">Submitted</TicketStatus>}
-          title={formData.eventTitle}
-          subtitle={formData.orgName}
+          title="Partnership Application"
+          subtitle={formData.contactName || formData.orgName}
         />
 
-        <TicketSection title="Application summary">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-4">
-            <TicketField label="Date" value={formatTicketDate(formData.eventDate)} />
-            <TicketField label="Attendees" value={formData.expectedAttendees ? Number(formData.expectedAttendees).toLocaleString() : ''} />
-            <TicketField label="Event budget" value={formData.eventBudget} />
-            <TicketField label="Sponsorship" value={formData.sponsorshipType} />
-            <TicketField label="Location" value={formData.eventLocation} className="col-span-2 sm:col-span-4" />
-            {formData.eventDetails && (
-              <div className="col-span-2 sm:col-span-4 min-w-0">
-                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Event description</p>
-                <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">{formData.eventDetails}</p>
-              </div>
-            )}
-            {formData.documents?.length > 0 && (
-              <div className="col-span-2 sm:col-span-4 min-w-0">
-                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1.5">Supporting documents</p>
-                <DocumentList documents={formData.documents} source={formData} />
-              </div>
-            )}
+        <TicketSection title="Contact Information">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-4">
+            <TicketField label="Full Name" value={formData.contactName} />
+            <TicketField label="Phone" value={formData.contactPhone} />
+            <TicketField label="Email" value={formData.contactEmail} />
           </div>
+        </TicketSection>
+
+        <TicketTear />
+
+        <TicketSection title="Proposal Document">
+          {formData.documents?.length > 0 ? (
+            <DocumentList documents={formData.documents} source={formData} />
+          ) : (
+            <p className="text-sm text-gray-400">No document uploaded</p>
+          )}
         </TicketSection>
 
         <TicketTear />
 
         <TicketSection title="Application progress">
           <div className="flex items-center gap-0">
-            <Step num="1" label="Event Detail" done />
+            <Step num="1" label="Submitted" done />
             <StepLine done />
-            <Step num="2" label="Sponsorship Review" active />
+            <Step num="2" label="Under Review" active />
             <StepLine />
-            <Step num="3" label="Final Decision" />
+            <Step num="3" label="Decision" />
           </div>
           <div className="mt-4 flex items-center gap-2.5 rounded-xl bg-[#00B14F]/[0.06] px-3.5 py-2.5">
             <span className="w-2 h-2 rounded-full bg-[#00B14F] animate-pulse shrink-0" />

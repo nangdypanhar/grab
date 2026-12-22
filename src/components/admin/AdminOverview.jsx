@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import StatTile from './StatTile';
+import StatTile from '../shared/StatTile';
 
 // Stages progress left to right, so they use one Grab-green ramp, light → dark (validated as an
 // ordinal ramp: one hue, monotone lightness, light end ≥ 2:1 on white). Every segment is labelled.

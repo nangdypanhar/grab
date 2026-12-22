@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import CollapsibleText from './CollapsibleText';
-import AdminOverview from './AdminOverview';
+import AdminOverview from '../admin/AdminOverview';
 import StatTile from './StatTile';
 
 const LIFECYCLE_STEPS = [
@@ -42,10 +42,7 @@ function budgetValue(b) {
 
 const SORT_OPTIONS = [
   { key: 'aiScore', label: 'AI score', value: s => s.aiScore ?? null, defaultDir: 'desc', asc: 'Lowest first', desc: 'Highest first' },
-  { key: 'attendees', label: 'Attendees', value: s => s.attendees ?? null, defaultDir: 'desc', asc: 'Fewest first', desc: 'Most first' },
-  { key: 'date', label: 'Event date', value: s => (s.date ? new Date(s.date).getTime() : null), defaultDir: 'asc', asc: 'Soonest first', desc: 'Latest first' },
   { key: 'submitted', label: 'Submitted', value: s => (s.submittedDate ? new Date(s.submittedDate).getTime() : null), defaultDir: 'desc', asc: 'Oldest first', desc: 'Newest first' },
-  { key: 'budget', label: 'Budget', value: s => budgetValue(s.eventBudget), defaultDir: 'desc', asc: 'Smallest first', desc: 'Largest first' },
   { key: 'title', label: 'Event name', value: s => s.title?.toLowerCase() ?? null, defaultDir: 'asc', asc: 'A to Z', desc: 'Z to A' },
 ];
 
@@ -203,7 +200,7 @@ export default function Dashboard({ submissions, onNavigate, isAdmin, onSelectEv
     let list = submissions.filter(s => s.lifecycle === activeStep);
     if (search) {
       const q = search.toLowerCase();
-      list = list.filter(s => [s.title, s.organizer, s.refId, s.location].some(v => v?.toLowerCase().includes(q)));
+      list = list.filter(s => [s.title, s.organizer, s.contactName, s.refId].some(v => v?.toLowerCase().includes(q)));
     }
     return sortBy(list, sort);
   }, [submissions, activeStep, search, sort]);
@@ -299,7 +296,7 @@ export default function Dashboard({ submissions, onNavigate, isAdmin, onSelectEv
           </svg>
           <input
             type="text"
-            placeholder="Search by event, organizer, reference or location..."
+            placeholder="Search by event, contact, or reference..."
             value={search}
             onChange={e => { setSearch(e.target.value); setAdminPage(1); }}
             className="w-full pl-9 pr-3 py-2 bg-white border border-gray-200 rounded-grab-md text-sm focus:outline-none focus:ring-2 focus:ring-[#00B14F]/20 focus:border-[#00B14F]"
@@ -322,17 +319,14 @@ export default function Dashboard({ submissions, onNavigate, isAdmin, onSelectEv
                   </SortHeader>
                   <SortHeader sortKey="title" sort={sort} onChange={changeSort} className="px-4">Event</SortHeader>
                   <th className="text-left font-semibold text-gray-500 px-4 py-3">Status</th>
-                  {!adminCompact && <th className="hidden md:table-cell text-left font-semibold text-gray-500 px-4 py-3">Type</th>}
-                  {!adminCompact && <SortHeader sortKey="budget" sort={sort} onChange={changeSort} className="hidden lg:table-cell px-4">Budget</SortHeader>}
-                  <SortHeader sortKey="date" sort={sort} onChange={changeSort} className="hidden sm:table-cell px-4">Event date</SortHeader>
-                  {!adminCompact && <SortHeader sortKey="submitted" sort={sort} onChange={changeSort} className="hidden xl:table-cell px-4">Submitted</SortHeader>}
+                  <SortHeader sortKey="submitted" sort={sort} onChange={changeSort} className="hidden sm:table-cell px-4">Submitted</SortHeader>
                   <th className="px-2 sm:px-4 py-3 w-10"></th>
                 </tr>
               </thead>
               <tbody>
                 {adminPaged.length === 0 && (
                   <tr>
-                    <td colSpan={8} className="px-5 py-12 text-center">
+                    <td colSpan={5} className="px-5 py-12 text-center">
                       <p className="text-sm text-gray-400">{search ? 'No applications match your search' : 'No applications in this stage'}</p>
                     </td>
                   </tr>
@@ -356,19 +350,7 @@ export default function Dashboard({ submissions, onNavigate, isAdmin, onSelectEv
                       {/* Event */}
                       <td className="px-4 py-3 min-w-[200px]">
                         <p className="font-semibold text-gray-900 leading-tight">{s.title}</p>
-                        <p className="text-xs text-gray-400 mt-0.5">{s.organizer} · <span className="font-mono">{s.refId}</span></p>
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-[11px] text-gray-500">
-                          <span className="inline-flex items-center gap-1 font-semibold text-[#00875A] bg-[#00B14F]/10 px-1.5 py-0.5 rounded-md">
-                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" /><circle cx="9" cy="7" r="4" /></svg>
-                            {s.attendees?.toLocaleString()}
-                          </span>
-                          {s.location && (
-                            <span className="inline-flex items-center gap-1 truncate max-w-[180px]">
-                              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="shrink-0"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z" /><circle cx="12" cy="10" r="3" /></svg>
-                              <span className="truncate">{s.location}</span>
-                            </span>
-                          )}
-                        </div>
+                        <p className="text-xs text-gray-400 mt-0.5">{s.contactName || s.organizer} · <span className="font-mono">{s.refId}</span></p>
                       </td>
 
                       {/* Status */}
@@ -384,35 +366,11 @@ export default function Dashboard({ submissions, onNavigate, isAdmin, onSelectEv
                         })()}
                       </td>
 
-                      {/* Type */}
-                      {!adminCompact && (
-                        <td className="hidden md:table-cell px-4 py-3">
-                          {s.sponsorshipType ? (
-                            <span className={`inline-block whitespace-nowrap text-[11px] font-semibold px-2 py-1 rounded-lg ${
-                              s.sponsorshipType.includes('Cash') ? 'bg-purple-50 text-purple-700' : 'bg-blue-50 text-blue-700'
-                            }`}>{s.sponsorshipType}</span>
-                          ) : <span className="text-xs text-gray-300">—</span>}
-                        </td>
-                      )}
-
-                      {/* Budget */}
-                      {!adminCompact && (
-                        <td className="hidden lg:table-cell px-4 py-3 text-xs font-medium text-gray-700 whitespace-nowrap">{s.eventBudget || '—'}</td>
-                      )}
-
-                      {/* Event date */}
-                      <td className="hidden sm:table-cell px-4 py-3 whitespace-nowrap">
-                        <p className="text-xs font-semibold text-gray-700">{formatDateLong(s.date)}</p>
-                        <p className="text-[10px] text-gray-400 mt-0.5">{daysUntil(s.date)}</p>
-                      </td>
-
                       {/* Submitted */}
-                      {!adminCompact && (
-                        <td className="hidden xl:table-cell px-4 py-3 whitespace-nowrap">
-                          <p className="text-xs text-gray-600">{formatDateLong(s.submittedDate?.slice(0, 10))}</p>
-                          <p className="text-[10px] text-gray-400 mt-0.5">{s.receivedAgo}</p>
-                        </td>
-                      )}
+                      <td className="hidden sm:table-cell px-4 py-3 whitespace-nowrap">
+                        <p className="text-xs text-gray-600">{formatDateLong(s.submittedDate?.slice(0, 10))}</p>
+                        <p className="text-[10px] text-gray-400 mt-0.5">{s.receivedAgo}</p>
+                      </td>
 
                       <td className="px-2 sm:px-4 py-3">
                         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#d1d5db" strokeWidth="1.5" strokeLinecap="round">
@@ -723,7 +681,7 @@ function OrganizerDashboard({ submissions, onNavigate, onSelectEvent, demoMode }
       list = list.filter(s =>
         s.title?.toLowerCase().includes(q) ||
         s.refId?.toLowerCase().includes(q) ||
-        s.location?.toLowerCase().includes(q)
+        (s.contactName || s.organizer || '').toLowerCase().includes(q)
       );
     }
     return sortBy(list, orgSort, ORG_SORT_OPTIONS);
@@ -904,8 +862,7 @@ function OrganizerDashboard({ submissions, onNavigate, onSelectEvent, demoMode }
                   </SortHeader>
                   <SortHeader sortKey="title" sort={orgSort} onChange={changeOrgSort} options={ORG_SORT_OPTIONS} className="px-4">Event</SortHeader>
                   <th className="hidden sm:table-cell text-left font-semibold text-gray-500 px-4 py-3">Status</th>
-                  {!orgCompact && <th className="hidden md:table-cell text-left font-semibold text-gray-500 px-4 py-3">Type</th>}
-                  {!orgCompact && <SortHeader sortKey="submitted" sort={orgSort} onChange={changeOrgSort} options={ORG_SORT_OPTIONS} className="hidden md:table-cell px-4">Submitted</SortHeader>}
+                  <SortHeader sortKey="submitted" sort={orgSort} onChange={changeOrgSort} options={ORG_SORT_OPTIONS} className="hidden sm:table-cell px-4">Submitted</SortHeader>
                   <th className="px-2 sm:px-4 py-3 w-10"></th>
                 </tr>
               </thead>
@@ -931,23 +888,11 @@ function OrganizerDashboard({ submissions, onNavigate, onSelectEvent, demoMode }
                       </td>
                       <td className="px-3 sm:px-4 py-3 min-w-[150px] sm:min-w-[200px]">
                         <p className="font-semibold text-gray-900 leading-tight">{s.title}</p>
-                        <p className="text-xs text-gray-400 mt-0.5">{s.organizer}{s.refId && <> · <span className="font-mono">{s.refId}</span></>}</p>
+                        <p className="text-xs text-gray-400 mt-0.5">{s.contactName || s.organizer}{s.refId && <> · <span className="font-mono">{s.refId}</span></>}</p>
                         <span className={`sm:hidden mt-1.5 inline-flex items-center gap-1.5 whitespace-nowrap text-[11px] font-semibold px-2 py-0.5 rounded-lg ${statusStyle(s)}`}>
                           <span className="w-1.5 h-1.5 rounded-full bg-current" />
                           {statusLabel(s)}
                         </span>
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-[11px] text-gray-500">
-                          <span className="inline-flex items-center gap-1 font-semibold text-[#00875A] bg-[#00B14F]/10 px-1.5 py-0.5 rounded-md">
-                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" /><circle cx="9" cy="7" r="4" /></svg>
-                            {s.attendees?.toLocaleString()}
-                          </span>
-                          {s.location && (
-                            <span className="inline-flex items-center gap-1 min-w-0 max-w-[180px]">
-                              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="shrink-0"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z" /><circle cx="12" cy="10" r="3" /></svg>
-                              <span className="truncate">{s.location}</span>
-                            </span>
-                          )}
-                        </div>
                       </td>
                       <td className="hidden sm:table-cell px-4 py-3">
                         <span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-[11px] font-semibold px-2 py-1 rounded-lg ${statusStyle(s)}`}>
@@ -955,26 +900,10 @@ function OrganizerDashboard({ submissions, onNavigate, onSelectEvent, demoMode }
                           {statusLabel(s)}
                         </span>
                       </td>
-                      {!orgCompact && (
-                      <td className="hidden md:table-cell px-4 py-3">
-                          {s.sponsorshipType ? (
-                            <span className={`inline-block whitespace-nowrap text-[11px] font-semibold px-2 py-1 rounded-lg ${
-                              s.sponsorshipType.includes('Cash') ? 'bg-purple-50 text-purple-700' :
-                              s.sponsorshipType === 'Title Sponsorship' ? 'bg-indigo-50 text-indigo-700' :
-                              s.sponsorshipType === 'Strategic Partnership' ? 'bg-teal-50 text-teal-700' :
-                              'bg-blue-50 text-blue-700'
-                            }`}>{s.sponsorshipType}</span>
-                          ) : (
-                            <span className="text-xs text-gray-300">—</span>
-                          )}
-                        </td>
-                      )}
-                      {!orgCompact && (
-                        <td className="hidden md:table-cell px-4 py-3 whitespace-nowrap">
-                          <p className="text-xs text-gray-600">{formatDateLong(s.submittedDate?.slice(0, 10))}</p>
-                          {s.receivedAgo && <p className="text-[10px] text-gray-400 mt-0.5">{s.receivedAgo}</p>}
-                        </td>
-                      )}
+                      <td className="hidden sm:table-cell px-4 py-3 whitespace-nowrap">
+                        <p className="text-xs text-gray-600">{formatDateLong(s.submittedDate?.slice(0, 10))}</p>
+                        {s.receivedAgo && <p className="text-[10px] text-gray-400 mt-0.5">{s.receivedAgo}</p>}
+                      </td>
                       <td className="px-2 sm:px-4 py-3">
                         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#d1d5db" strokeWidth="1.5" strokeLinecap="round">
                           <path d="M6 4l4 4-4 4" />
@@ -1087,27 +1016,31 @@ function EventSummaryPanel({ event, status, ctaLabel, onOpen, viewer = 'organize
         </div>
       </div>
 
-      {/* Key facts */}
-      <div className="grid grid-cols-3 divide-x divide-gray-100 border-b border-gray-100">
-        <KeyFact label="Date" value={formatDateLong(event.date)} />
-        <KeyFact label="Attendees" value={event.attendees?.toLocaleString()} />
-        <KeyFact label="Budget" value={compactBudget(event.eventBudget)} title={event.eventBudget} />
-      </div>
+      {viewer === 'admin' ? (
+        <>
+          {/* Key facts — admin sees AI-analyzed data */}
+          <div className="grid grid-cols-3 divide-x divide-gray-100 border-b border-gray-100">
+            <KeyFact label="AI Score" value={event.aiScore != null ? `${event.aiScore}/100` : '—'} />
+            <KeyFact label="Potential" value={event.potential || '—'} />
+            <KeyFact label="Received" value={event.receivedAgo || '—'} />
+          </div>
 
-      {/* Details */}
-      <div className="px-5 py-4 space-y-3 border-b border-gray-100">
-        <PanelRow icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z" /><circle cx="12" cy="10" r="3" /></svg>} label="Location" value={event.location} />
-        <PanelRow icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" /></svg>} label="Audience" value={event.targetAudience} />
-        <PanelRow icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z" /><circle cx="7" cy="7" r="1.5" /></svg>} label="Sponsorship" value={event.sponsorshipType} />
-      </div>
-
-      {/* Event description, what the organizer offers and expects — each collapses to 3 lines */}
-      {(event.description || event.whatYouOffer || event.whatGrabGets) && (
-        <div className="px-5 py-1 border-b border-gray-100 divide-y divide-dashed divide-gray-200 [&>*]:py-3">
-          {event.description && <CollapsibleText key={`d-${event.id}`} label="Event description" text={event.description} />}
-          {event.whatYouOffer && <CollapsibleText key={`o-${event.id}`} label={`What ${who} offer`} text={event.whatYouOffer} />}
-          {event.whatGrabGets && <CollapsibleText key={`e-${event.id}`} label={`What ${who} expect`} text={event.whatGrabGets} />}
-        </div>
+          {/* Contact info */}
+          <div className="px-5 py-4 space-y-3 border-b border-gray-100">
+            <PanelRow icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>} label="Contact" value={event.contactName || event.organizer} />
+            <PanelRow icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z" /></svg>} label="Phone" value={event.contactPhone} />
+            <PanelRow icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" /><polyline points="22,6 12,13 2,6" /></svg>} label="Email" value={event.contactEmail} />
+          </div>
+        </>
+      ) : (
+        <>
+          {/* Key facts — organizer sees their own contact info */}
+          <div className="grid grid-cols-3 divide-x divide-gray-100 border-b border-gray-100">
+            <KeyFact label="Contact" value={event.contactName || event.organizer || '—'} />
+            <KeyFact label="Phone" value={event.contactPhone || '—'} />
+            <KeyFact label="Received" value={event.receivedAgo || '—'} />
+          </div>
+        </>
       )}
 
       {/* CTA */}

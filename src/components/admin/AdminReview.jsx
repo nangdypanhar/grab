@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import CollapsibleText from './CollapsibleText';
-import DocumentList from './DocumentList';
-import { DiscussionThread, DiscussionNote } from './DiscussionThread';
-import { getThread } from '../data/discussion';
-import { detectSpecialCases, levelForScore, requestedCash } from '../data/partnershipSchemes';
-import { SCORING_CRITERIA, SCORING_NOTE } from '../data/scoring';
+import CollapsibleText from '../shared/CollapsibleText';
+import DocumentList from '../shared/DocumentList';
+import { DiscussionThread, DiscussionNote } from '../shared/DiscussionThread';
+import { getThread } from '../../data/discussion';
+import { detectSpecialCases, levelForScore, requestedCash } from '../../data/partnershipSchemes';
+import { SCORING_CRITERIA, SCORING_NOTE } from '../../data/scoring';
 
 const POTENTIAL_COLOR = { High: '#10b981', Medium: '#f59e0b', Low: '#ef4444' };
 
@@ -182,11 +182,6 @@ ${event.description ? `
     <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#d97706;margin-bottom:6px">Concerns</div>
     ${brief.concerns.map(c => `<div class="list-item amber"><div class="dot"></div><span>${stripMd(c)}</span></div>`).join('')}
   </div>` : ''}
-
-  <div class="recommendation">
-    <div class="rec-title">AI Recommendation</div>
-    <p>${stripMd(brief.recommendation)}</p>
-  </div>
 </div>
 
 ${promos.length > 0 ? `
@@ -962,12 +957,7 @@ function generateBrief(event, criteria) {
   if (pct('brandVisibility') >= 0.67) strengths.push('High brand visibility with multiple opportunities for logo placement and digital mentions.');
   else concerns.push('Limited brand visibility. There may not be enough exposure opportunities for Grab\'s brand.');
 
-  let recommendation;
-  if (score >= 75) recommendation = `With a score of **${score}/100**, this is a **strong candidate**. I recommend moving forward with an offer. The benefits outweigh the risks and this aligns well with Grab\'s partnership goals.`;
-  else if (score >= 55) recommendation = `Scoring **${score}/100**, this is a **moderate candidate**. It has some promising aspects but also areas of concern. Consider requesting more details before making a final decision.`;
-  else recommendation = `At **${score}/100**, this is a **weak candidate**. The proposal doesn\'t strongly align with Grab\'s current partnership criteria. I\'d suggest declining unless the organizer can address the key concerns.`;
-
-  return { companyBrief, offerBrief, strengths, concerns, recommendation };
+  return { companyBrief, offerBrief, strengths, concerns };
 }
 
 function MdText({ text }) {
@@ -1041,18 +1031,6 @@ function AiBrief({ event, criteria, grade, open, onToggle }) {
           </ChatBubble>
         )}
 
-        {/* Recommendation */}
-        <div className="border-t border-gray-100 pt-4">
-          <div className="flex items-start gap-3">
-            <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#00B14F] to-[#00875A] flex items-center justify-center shrink-0 mt-0.5">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="white" stroke="none"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.27 5.82 22 7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>
-            </div>
-            <div>
-              <p className="text-xs font-bold text-gray-900 uppercase tracking-wide mb-1">AI Recommendation</p>
-              <p className="text-sm text-gray-700 leading-relaxed"><MdText text={brief.recommendation} /></p>
-            </div>
-          </div>
-        </div>
           </div>
         </div>
       </div>
@@ -1305,18 +1283,6 @@ function AiBriefInline({ event, criteria, grade }) {
       </div>
       )}
 
-      {/* AI Recommendation */}
-      <div className="bg-gradient-to-r from-[#00B14F]/5 to-transparent border border-[#00B14F]/15 rounded-xl p-4">
-        <div className="flex items-start gap-3">
-          <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#00B14F] to-[#00875A] flex items-center justify-center shrink-0 mt-0.5">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="white" stroke="none"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.27 5.82 22 7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>
-          </div>
-          <div>
-            <p className="text-xs font-bold text-gray-900 uppercase tracking-wide mb-1">AI Recommendation</p>
-            <p className="text-sm text-gray-700 leading-relaxed"><MdText text={brief.recommendation} /></p>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }
@@ -2124,28 +2090,6 @@ function ManualProposal({ event, onCancel, onSend }) {
           <div><span className="text-gray-400 font-medium">Attendees:</span> <span className="font-semibold text-gray-700">{event.attendees?.toLocaleString() || '—'}</span></div>
           <div><span className="text-gray-400 font-medium">AI Score:</span> <span className="font-semibold text-gray-700">{event.aiScore}/100</span></div>
           <div><span className="text-gray-400 font-medium">Type:</span> <span className="font-semibold text-gray-700">{event.sponsorshipType || '—'}</span></div>
-        </div>
-
-        {/* Partnership level selector */}
-        <div className="mb-5">
-          <label className="block text-sm font-bold text-gray-900 mb-2">Partnership Level</label>
-          <div className="grid grid-cols-3 gap-2">
-            {['Premium', 'Standard', 'Basic'].map(level => (
-              <button
-                key={level}
-                onClick={() => setPartnershipLevel(level)}
-                className={`py-2.5 rounded-lg text-sm font-semibold border-2 cursor-pointer transition-all ${
-                  partnershipLevel === level
-                    ? level === 'Premium' ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
-                      : level === 'Standard' ? 'border-blue-500 bg-blue-50 text-blue-700'
-                      : 'border-gray-400 bg-gray-50 text-gray-700'
-                    : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50'
-                }`}
-              >
-                {level}
-              </button>
-            ))}
-          </div>
         </div>
 
         {/* Proposal body */}
