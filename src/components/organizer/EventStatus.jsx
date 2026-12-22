@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import DocumentList, { PreviewModal, EyeIcon } from '../shared/DocumentList';
-import { DiscussionThread, DiscussionNote } from '../shared/DiscussionThread';
-import { getThread } from '../../data/discussion';
+import { DiscussionThread, DiscussionNote, MessageComposer } from '../shared/DiscussionThread';
+import { getThread, unreadCount, markSeen } from '../../data/discussion';
+import RichText from '../shared/RichText';
 
 // Demo helper for the Discussion reply: answers Grab's default questions and attaches
 // the sample updated proposal (public/samples/…pdf), so a demo needs only "Send".
@@ -35,7 +36,7 @@ const SAMPLE_REPLY_FILE = {
   url: `${import.meta.env.BASE_URL}samples/Updated_Proposal_National_Youth_Festival.pdf`,
 };
 
-export default function EventStatus({ event, onBack, onRespond, onOfferResponse, onNegotiate }) {
+export default function EventStatus({ event, onBack, onRespond, onOfferResponse, onNegotiate, onSendMessage, onUpdateEvent }) {
   const [offerResponded, setOfferResponded] = useState(null);
   const [negotiating, setNegotiating] = useState(false);
   const [negotiationText, setNegotiationText] = useState('');
@@ -47,7 +48,7 @@ export default function EventStatus({ event, onBack, onRespond, onOfferResponse,
   const e = event || { title: 'Unknown Event', organizer: '—', attendees: 0, date: '' };
   const thread = getThread(e);
   const awaitingMyReply = e.lifecycle === 'waiting' && thread[thread.length - 1]?.from !== 'organizer';
-  const grabReviewingReply = thread[thread.length - 1]?.from === 'organizer' && e.lifecycle === 'review';
+  const grabReviewingReply = thread[thread.length - 1]?.from === 'organizer' && thread[thread.length - 1]?.kind !== 'message' && e.lifecycle === 'review';
 
   function statusLabel() {
     if (offerResponded === 'accepted') return { text: 'Accepted', bg: 'bg-emerald-400', dot: 'bg-emerald-300' };
@@ -63,7 +64,10 @@ export default function EventStatus({ event, onBack, onRespond, onOfferResponse,
   const status = statusLabel();
   const effectiveLifecycle = offerResponded ? 'closed' : e.lifecycle;
   const hasReviewed = e.lifecycle !== 'review';
-  const discussionCount = awaitingMyReply ? 1 : 0;
+  const discussionCount = unreadCount(e, 'organizer');
+  useEffect(() => {
+    if (event && activeTab === 'discussion' && discussionCount > 0) onUpdateEvent?.(event.id, markSeen(event, 'organizer'));
+  }, [activeTab, discussionCount, event, onUpdateEvent]);
   const steps = [
     { label: 'Submitted', done: true },
     { label: 'Review', done: hasReviewed, active: effectiveLifecycle === 'review' },
@@ -242,6 +246,10 @@ export default function EventStatus({ event, onBack, onRespond, onOfferResponse,
 
             {grabReviewingReply && <DiscussionNote tone="blue">Grab is reviewing your response. You'll hear back soon.</DiscussionNote>}
 
+            {!awaitingMyReply && e.lifecycle !== 'closed' && onSendMessage && (
+              <MessageComposer onSend={msg => onSendMessage(e.id, 'organizer', msg)} placeholder="Message the Grab partnership team…" />
+            )}
+
             {/* Offer */}
             {e.lifecycle === 'decision' && !offerResponded && (
               <div className="flex gap-3 animate-bubble">
@@ -257,14 +265,16 @@ export default function EventStatus({ event, onBack, onRespond, onOfferResponse,
                     <div className="p-5">
                       <div className="mb-4">
                         <p className="text-base font-bold text-gray-900">
-                          {e.offer ? `${e.offer.level} Partnership Offer` : 'Partnership Offer'}
+                          Partnership Offer
                         </p>
-                        {e.offer?.letter ? (
+                        {e.offer?.letterHtml ? (
+                          <RichText html={e.offer.letterHtml} className="mt-3" />
+                        ) : e.offer?.letter ? (
                           <p className="text-sm text-gray-600 mt-2 leading-relaxed whitespace-pre-wrap">{e.offer.letter}</p>
                         ) : (
                         <p className="text-sm text-gray-600 mt-1 leading-relaxed">
                           Thank you for proposing <strong className="text-gray-800">{e.title}</strong>. After reviewing your application, we're pleased to offer
-                          {e.offer ? <> a <strong className="text-gray-800">{e.offer.level.toLowerCase()} partnership</strong></> : ' a partnership'}.
+                           a <strong className="text-gray-800">partnership</strong>.
                           Here's what Grab will contribute, what we ask in return, and how we'll get started.
                         </p>
                         )}

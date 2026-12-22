@@ -1,9 +1,10 @@
-import { useState } from 'react';
-import CollapsibleText from '../shared/CollapsibleText';
+import { useState, useEffect, useRef } from 'react';
 import DocumentList from '../shared/DocumentList';
-import { DiscussionThread, DiscussionNote } from '../shared/DiscussionThread';
-import { getThread } from '../../data/discussion';
-import { detectSpecialCases, levelForScore, requestedCash } from '../../data/partnershipSchemes';
+import RichTextEditor from '../shared/RichTextEditor';
+import { DiscussionThread, DiscussionNote, MessageComposer } from '../shared/DiscussionThread';
+import { Ticket, TicketHeader, TicketStatus, TicketSection, TicketField, TicketTear } from '../shared/Ticket';
+import { getThread, unreadCount, markSeen } from '../../data/discussion';
+import { detectSpecialCases, levelForScore, requestedCash, SPECIAL_CASE_RULES } from '../../data/partnershipSchemes';
 import { SCORING_CRITERIA, SCORING_NOTE } from '../../data/scoring';
 
 const POTENTIAL_COLOR = { High: '#10b981', Medium: '#f59e0b', Low: '#ef4444' };
@@ -219,11 +220,16 @@ ${promos.length > 0 ? `
   }
 }
 
-export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
+export default function AdminReview({ event, onBack, onUpdateLifecycle, onUpdateEvent, onSendMessage }) {
   const [action, setAction] = useState(null);
   const [expandedCriterion, setExpandedCriterion] = useState(null);
   const [openSections, setOpenSections] = useState({ scores: true, summary: true, brief: false, details: false });
   const [activeTab, setActiveTab] = useState('overview');
+  const [discussionMode, setDiscussionMode] = useState('message'); // message | questions
+  const unread = event ? unreadCount(event, 'admin') : 0;
+  useEffect(() => {
+    if (event && activeTab === 'discussion' && unread > 0) onUpdateEvent?.(event.id, markSeen(event, 'admin'));
+  }, [activeTab, unread, event, onUpdateEvent]);
   const [draftProposal, setDraftProposal] = useState(null);
 
   if (!event) return null;
@@ -281,22 +287,12 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
         </div>
       )}
       {action === 'rejected' && <div className="fade-slide-up"><RejectedScreen rejection={event.rejection} onBack={onBack} /></div>}
-      {action === 'ask-form' && (
-        <div className="fade-slide-up">
-          <AskMoreForm
-            event={event}
-            onCancel={() => setAction(null)}
-            onSend={msg => { setAction('clarification'); onUpdateLifecycle?.(event.id, 'waiting', undefined, { message: msg }); }}
-          />
-        </div>
-      )}
-      {action === 'clarification' && <div className="fade-slide-up"><ClarificationScreen onBack={onBack} /></div>}
       {action === 'draft-proposal' && (
         <div className="fade-slide-up">
           <AiDraftProposal
             event={event}
             onCancel={() => setAction(null)}
-            onSend={offer => { setAction('accepted'); onUpdateLifecycle?.(event.id, 'decision', undefined, { offer }); }}
+            onSend={offer => { setAction('accepted'); onUpdateEvent?.(event.id, { sponsorshipType: offer.sponsorshipType }); onUpdateLifecycle?.(event.id, 'decision', undefined, { offer }); }}
           />
         </div>
       )}
@@ -336,7 +332,7 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
               {[
                 { key: 'overview', label: 'Overview', icon: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> },
                 { key: 'ai', label: 'AI Analysis', icon: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg> },
-                { key: 'discussion', label: 'Discussion', badge: event.organizerResponse && event.lifecycle === 'review' ? 1 : 0, icon: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg> },
+                { key: 'discussion', label: 'Discussion', badge: unread, icon: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg> },
               ].map(tab => (
                 <button
                   key={tab.key}
@@ -363,11 +359,7 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
             {activeTab === 'overview' && (
               <div className="animate-fade-in p-5 space-y-4">
                 {/* Application metadata */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div className="bg-gray-50 rounded-xl p-3.5">
-                    <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide block mb-1">Reference</span>
-                    <p className="text-sm font-bold text-gray-900">{event.refId}</p>
-                  </div>
+                <div className="grid grid-cols-3 gap-3">
                   <div className="bg-gray-50 rounded-xl p-3.5">
                     <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide block mb-1">Stage</span>
                     <span className={`inline-block text-xs font-semibold px-2 py-0.5 rounded-lg ${
@@ -394,60 +386,14 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
                   </div>
                 </div>
 
-                {/* Full proposal table */}
-                <div className="border border-gray-200 rounded-grab-md overflow-hidden bg-white">
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-px bg-gray-100">
-                    <DetailRow label="Organization" value={event.organizer} className="col-span-2 sm:col-span-1" />
-                    <DetailRow label="Event name" value={event.title} />
-                    <DetailRow label="Event date" value={formatDate(event.date)} />
-                    <DetailRow label="Location" value={event.location || '—'} />
-                    <DetailRow label="Expected attendees" value={event.attendees?.toLocaleString()} />
-                    <DetailRow label="Target audience" value={event.targetAudience || '—'} />
-                    <DetailRow label="Sponsorship type" value={event.sponsorshipType || '—'} />
-                    <DetailRow label="Requested budget" value={event.eventBudget || '—'} />
-                    <DetailRow label="Received" value={event.receivedAgo || '—'} />
-                  </div>
-                </div>
+                <ApplicationSummary event={event} />
 
-                {/* Event description */}
-                {event.description && (
-                  <div className="border border-gray-200 rounded-grab-md p-4">
-                    <CollapsibleText
-                      key={event.id}
-                      label="Event description"
-                      text={event.description}
-                      labelClass="text-xs font-bold text-gray-900 uppercase tracking-wide"
-                      textClass="text-sm text-gray-700 leading-relaxed"
-                    />
+                <div className="border border-gray-200 rounded-grab-md p-4 bg-white">
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <p className="text-xs font-bold text-gray-900 uppercase tracking-wide m-0">Proposal documents</p>
+                    <span className="text-[11px] text-gray-400">{event.documents?.length || 0} file{event.documents?.length === 1 ? '' : 's'}</span>
                   </div>
-                )}
-
-                {/* Supporting documents */}
-                <div className="border border-gray-200 rounded-grab-md p-4">
-                  <p className="text-xs font-bold text-gray-900 uppercase tracking-wide mb-2">Supporting documents</p>
-                  <DocumentList documents={event.documents} source={event} />
-                </div>
-
-                {/* What they offer us / What they want from us */}
-                <div className="grid sm:grid-cols-2 gap-3 items-start">
-                  <div className="border border-gray-200 rounded-grab-md p-4">
-                    <CollapsibleText
-                      key={event.id}
-                      label="What they offer us"
-                      text={event.whatYouOffer || 'Not specified'}
-                      labelClass="text-xs font-bold text-gray-900 uppercase tracking-wide"
-                      textClass="text-sm text-gray-700 leading-relaxed"
-                    />
-                  </div>
-                  <div className="border border-gray-200 rounded-grab-md p-4">
-                    <CollapsibleText
-                      key={event.id}
-                      label="What they want from us"
-                      text={event.whatGrabGets || 'Not specified'}
-                      labelClass="text-xs font-bold text-gray-900 uppercase tracking-wide"
-                      textClass="text-sm text-gray-700 leading-relaxed"
-                    />
-                  </div>
+                  <DocumentList documents={event.documents} source={event} emptyText="The organizer did not attach a document" stacked />
                 </div>
               </div>
             )}
@@ -457,17 +403,21 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
               <div className="animate-fade-in p-5">
                 <AdminDiscussion
                   event={event}
-                  onAsk={event.lifecycle === 'review' ? () => setAction('ask-form') : null}
+                  mode={discussionMode}
+                  onModeChange={setDiscussionMode}
+                  onSend={msg => onSendMessage?.(event.id, 'grab', msg)}
+                  onSendQuestions={event.lifecycle === 'review' ? msg => { setDiscussionMode('message'); onUpdateLifecycle?.(event.id, 'waiting', undefined, { message: msg }); } : null}
                 />
               </div>
             )}
 
-            {/* Tab: AI Analysis — Scores + Brief combined */}
+            {/* Tab: AI Analysis — score breakdown first, then the recommendation */}
             {activeTab === 'ai' && (
               <div className="animate-fade-in">
-                <p className="px-4 sm:px-5 py-2.5 text-[11px] text-gray-400 border-b border-gray-100 bg-gray-50/60">
-                  Weights: {CRITERIA.map(c => `${c.label} ${c.max}%`).join(' · ')}. {SCORING_NOTE}
-                </p>
+                <div className="px-4 sm:px-5 py-2.5 border-b border-gray-100 bg-gray-50/60">
+                  <p className="text-xs font-bold text-gray-900 uppercase tracking-wide m-0">Score breakdown · {event.aiScore}/100</p>
+                  <p className="text-[11px] text-gray-400 m-0 mt-0.5">Weights: {CRITERIA.map(c => `${c.label} ${c.max}%`).join(' · ')}. {SCORING_NOTE}</p>
+                </div>
                 {/* Score breakdown */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-gray-100">
                   {CRITERIA.map(c => {
@@ -479,7 +429,7 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
                       <button
                         key={c.key}
                         onClick={() => setExpandedCriterion(isExpanded ? null : c.key)}
-                        className={`text-left p-4 sm:p-5 transition-colors cursor-pointer border-none ${
+                        className={`flex flex-col justify-start text-left p-4 sm:p-5 transition-colors cursor-pointer border-none ${
                           isExpanded ? 'bg-gray-50' : 'bg-white hover:bg-gray-50/50'
                         }`}
                       >
@@ -507,9 +457,8 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
                     );
                   })}
                 </div>
-                {/* AI Brief */}
                 <div className="border-t border-gray-100">
-                  <AiBriefInline event={event} criteria={criteria} grade={grade} />
+                  <OfferAnalysis event={event} key={`analysis-${event.id}`} />
                 </div>
               </div>
             )}
@@ -562,57 +511,17 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
             </div>
           )}
           {event.lifecycle !== 'decision' && event.lifecycle !== 'closed' && (
-            <div className="bg-white border border-gray-200 rounded-grab-lg p-4 sm:p-5">
-              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                <div>
-                  <p className="text-sm font-bold text-gray-900">Team Decision</p>
-                  <p className="text-xs text-gray-400 mt-0.5">Choose how to proceed with this application</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => setAction('reject-form')}
-                    className="px-3 sm:px-5 py-2.5 rounded-grab-md text-sm font-semibold border border-red-200 text-red-600 hover:bg-red-50 transition-colors cursor-pointer bg-white"
-                  >
-                    Reject
-                  </button>
-                  <button
-                    onClick={() => setAction('ask-form')}
-                    className="px-3 sm:px-5 py-2.5 rounded-grab-md text-sm font-semibold border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer bg-white"
-                  >
-                    Discussion
-                  </button>
-                </div>
-              </div>
-              <div className="mt-4 pt-4 border-t border-gray-100">
-                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">Provide Offer</p>
-                <div className="grid sm:grid-cols-2 gap-3">
-                  <button
-                    onClick={() => setAction('draft-proposal')}
-                    className="flex items-center gap-3 p-4 rounded-xl border border-gray-200 hover:border-[#00B14F]/50 hover:bg-[#00B14F]/[0.03] transition-all cursor-pointer bg-white text-left group"
-                  >
-                    <div className="w-10 h-10 rounded-grab-md bg-gradient-to-br from-[#00B14F] to-[#00875A] flex items-center justify-center shrink-0">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
-                    </div>
-                    <div>
-                      <p className="text-sm font-bold text-gray-900 group-hover:text-[#00875A] transition-colors">AI Draft Proposal</p>
-                      <p className="text-xs text-gray-400">Auto-generate with promo schemes & recommendations</p>
-                    </div>
-                  </button>
-                  <button
-                    onClick={() => setAction('write-proposal')}
-                    className="flex items-center gap-3 p-4 rounded-xl border border-gray-200 hover:border-blue-300 hover:bg-blue-50/30 transition-all cursor-pointer bg-white text-left group"
-                  >
-                    <div className="w-10 h-10 rounded-grab-md bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center shrink-0">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                    </div>
-                    <div>
-                      <p className="text-sm font-bold text-gray-900 group-hover:text-blue-600 transition-colors">Write Own Proposal</p>
-                      <p className="text-xs text-gray-400">Draft your own offer terms manually</p>
-                    </div>
-                  </button>
-                </div>
-              </div>
-            </div>
+            <DecisionBar
+              rec={buildRecommendation(event)}
+              onDraft={() => setAction('draft-proposal')}
+              onWrite={() => setAction('write-proposal')}
+              onAsk={() => {
+                setActiveTab('discussion');
+                setDiscussionMode(event.lifecycle === 'review' ? 'questions' : 'message');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onReject={() => setAction('reject-form')}
+            />
           )}
         </>
       )}
@@ -620,33 +529,104 @@ export default function AdminReview({ event, onBack, onUpdateLifecycle }) {
   );
 }
 
-function AdminDiscussion({ event, onAsk }) {
+// Next-step bar pinned to the bottom of the review. The AI's recommended action is the primary button.
+function DecisionBar({ rec, onDraft, onWrite, onAsk, onReject }) {
+  const decline = rec.decision === 'pass';
+  const hint = decline ? rec.headline : rec.decision === 'go' ? 'Ready to send: the request fits the standard schemes.' : rec.headline;
+  const btn = 'px-3.5 py-2.5 rounded-grab-md text-sm font-semibold cursor-pointer transition-colors whitespace-nowrap';
+  return (
+    <div className="sticky bottom-3 z-20">
+      <div className="bg-white/95 backdrop-blur border border-gray-200 rounded-grab-lg shadow-lg shadow-black/5 px-4 py-3 flex flex-col md:flex-row md:items-center gap-3">
+        <div className="min-w-0 flex-1 flex items-start gap-2">
+          <SparkleIcon className="text-violet-500 mt-1 shrink-0" />
+          <AiWhy reasons={rec.why.decision} placement="top" className="min-w-0">
+            <span className="min-w-0 block">
+              <span className="block text-[10px] font-bold text-violet-600 uppercase tracking-wide">AI suggests · tap for why</span>
+              <span className="block text-sm font-semibold text-gray-900 truncate" title={hint}>{hint}</span>
+            </span>
+          </AiWhy>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={onReject} className={`${btn} bg-white text-red-600 hover:bg-red-50 border ${decline ? 'border-red-500 ring-2 ring-red-100' : 'border-red-200'}`}>
+            {decline ? 'Decline application' : 'Decline'}
+          </button>
+          <button type="button" onClick={onAsk} className={`${btn} border border-gray-200 text-gray-700 hover:bg-gray-50 bg-white`}>Ask a question</button>
+          <button type="button" onClick={onWrite} className={`${btn} border border-gray-200 text-gray-700 hover:bg-gray-50 bg-white`}>Write own offer</button>
+          <button type="button" onClick={onDraft} className={`${btn} inline-flex items-center gap-1.5 ${decline ? 'bg-white text-[#00875A] border border-[#00B14F]/40 hover:bg-[#E5F7ED]' : 'bg-[#00B14F] text-white hover:bg-[#009E47] border-none'}`}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+            {rec.decision === 'negotiate' ? 'AI Draft counter-offer' : 'AI Draft offer'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AdminDiscussion({ event, mode, onModeChange, onSend, onSendQuestions }) {
   const thread = getThread(event);
   const last = thread[thread.length - 1];
-  const askBtn = label => (
-    <button onClick={onAsk} className="px-4 py-2 rounded-grab-md text-xs font-semibold border border-gray-200 text-gray-700 hover:bg-gray-50 bg-white cursor-pointer transition-colors">
-      {label}
-    </button>
-  );
+  const canAskList = !!onSendQuestions;
+  const current = canAskList ? mode : 'message';
+  const MODES = [
+    { key: 'message', label: 'Message', sub: 'Chat freely, no stage change',
+      icon: <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" /> },
+    { key: 'questions', label: 'Question list', sub: canAskList ? 'Formal questions · waits for their reply' : 'Only while the application is under review',
+      icon: <><path d="M9 6h11M9 12h11M9 18h11" /><circle cx="4" cy="6" r="1" /><circle cx="4" cy="12" r="1" /><circle cx="4" cy="18" r="1" /></> },
+  ];
+
   return (
     <div className="space-y-5">
       <DiscussionThread
         event={event}
         viewer="admin"
-        emptyText={`Questions you send to ${event.organizer} and their replies will appear here.`}
-        emptyAction={onAsk && askBtn('Ask the organizer')}
+        emptyText={`Messages and questions between you and ${event.organizer} will appear here.`}
       />
       {event.lifecycle === 'waiting' && last?.from === 'grab' && (
         <DiscussionNote tone="amber">Waiting for {event.organizer} to reply</DiscussionNote>
       )}
-      {event.lifecycle === 'review' && last?.from === 'organizer' && (
+      {event.lifecycle === 'review' && last?.from === 'organizer' && last.kind !== 'message' && (
         <DiscussionNote tone="green">
           {last.kind === 'negotiation'
-            ? `${event.organizer} asked for changes to the offer. Send a revised offer or ask a follow-up below.`
+            ? `${event.organizer} asked for changes to the offer. Send a revised offer or reply below.`
             : `${event.organizer} replied. Review their answers, then decide below.`}
         </DiscussionNote>
       )}
-      {onAsk && thread.length > 0 && <div className="flex justify-center">{askBtn('Ask a follow-up question')}</div>}
+      {event.lifecycle !== 'closed' && (
+        <div className="space-y-2.5">
+          <div className="grid grid-cols-2 gap-2" role="tablist" aria-label="How to contact the organizer">
+            {MODES.map(m => {
+              const active = current === m.key;
+              const disabled = m.key === 'questions' && !canAskList;
+              return (
+                <button
+                  key={m.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  disabled={disabled}
+                  onClick={() => onModeChange(m.key)}
+                  className={`flex items-start gap-2.5 text-left px-3.5 py-2.5 rounded-xl border transition-colors ${
+                    disabled ? 'border-gray-100 bg-gray-50 opacity-60 cursor-not-allowed'
+                      : active ? 'border-[#00B14F] bg-[#E5F7ED]/60 cursor-pointer' : 'border-gray-200 bg-white hover:bg-gray-50 cursor-pointer'
+                  }`}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={`mt-0.5 shrink-0 ${active ? 'text-[#00873D]' : 'text-gray-400'}`}>{m.icon}</svg>
+                  <span className="min-w-0">
+                    <span className={`block text-sm font-semibold ${active ? 'text-[#00873D]' : 'text-gray-800'}`}>{m.label}</span>
+                    <span className="block text-[11px] text-gray-500">{m.sub}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {current === 'message' ? (
+            <MessageComposer onSend={onSend} placeholder={`Message ${event.contactName || event.organizer}…`} />
+          ) : (
+            <AskMoreForm event={event} embedded onCancel={() => onModeChange('message')} onSend={onSendQuestions} />
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -658,12 +638,607 @@ function formatDate(d) {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-function DetailRow({ label, value, className = '' }) {
+function formatDateTime(iso) {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (isNaN(d)) return null;
+  return d.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+
+const SPONSORSHIP_TYPES = ['In-kind Only', 'In-kind + Cash', 'Cash Only'];
+
+// AI pick for the sponsorship type: driven by the score's cash limit and what the organizer asks for.
+function suggestSponsorship(event) {
+  const { cashCap } = levelForScore(event.aiScore);
+  const cash = requestedCash(event);
+  const wantsCash = cash > 0 || /cash/i.test(event.sponsorshipType || '');
+  return cashCap && wantsCash ? 'In-kind + Cash' : 'In-kind Only';
+}
+
+const CRITERION_PLAIN = {
+  audienceFit: { good: 'the audience overlaps strongly with active Grab users', bad: 'the audience is not a core Grab segment' },
+  mobilityDemand: { good: 'attendees will generate real ride and delivery demand', bad: 'the event will not create much ride or delivery demand' },
+  measurableValue: { good: 'results can be tracked through codes and sign-ups', bad: 'it will be hard to prove what Grab got back' },
+  brandVisibility: { good: 'the branding package is strong', bad: 'the brand exposure on offer is thin' },
+};
+
+// The whole AI read in one place: should we do it, on what terms, how to negotiate, what to watch out for.
+function buildRecommendation(event, override = {}) {
+  const score = event.aiScore || 0;
+  const { cashCap } = levelForScore(score);
+  const aiType = suggestSponsorship(event);
+  const type = override.type || aiType;
+  const gives = analyzeGives(event);
+  const asks = analyzeAsks(event);
+  const n = event.attendees || 0;
+  const askedCash = asks.cash;
+  const cashOffer = type === 'In-kind Only' ? 0 : override.cash != null ? override.cash : askedCash ? Math.min(askedCash, cashCap || askedCash) : cashCap;
+
+  const allSchemes = generatePromoSchemes(event).filter(s => s.id !== 'cash');
+  const aiSchemeIds = allSchemes.filter(s => s.enabled).map(s => s.id);
+  const selectedIds = override.schemeIds || aiSchemeIds;
+  const schemes = allSchemes.filter(s => selectedIds.includes(s.id));
+  const inKindCost = schemes.reduce((sum, s) => sum + (parseInt(s.estimatedValue.replace(/[$,]/g, ''), 10) || 0), 0);
+  const cost = (type === 'Cash Only' ? 0 : inKindCost) + cashOffer;
+  const reach = gives.exposure || n;
+  const perPerson = reach ? cost / reach : 0;
+
+  const c = event.criteria || {};
+  const ranked = CRITERIA.map(k => ({ key: k.key, pct: (c[k.key] || 0) / k.max })).sort((a, b) => b.pct - a.pct);
+  const strengths = ranked.filter(x => x.pct >= 0.7).slice(0, 2);
+  const weaknesses = ranked.filter(x => x.pct < 0.6);
+  const special = asks.items.filter(i => i.tag === 'Special case');
+  const cashOver = askedCash > cashCap;
+
+  const days = event.date ? Math.round((new Date(event.date + 'T00:00:00') - new Date().setHours(0, 0, 0, 0)) / 86400000) : null;
+  const pastDate = days != null && days < 0 && (event.lifecycle === 'review' || event.lifecycle === 'waiting');
+  const allExcluded = asks.items.length > 0 && special.length === asks.items.length;
+
+  let decision;
+  if (score < 40 || pastDate) decision = 'pass';
+  else if (score >= 75 && gives.measurable && !cashOver && !special.length) decision = 'go';
+  else decision = 'negotiate';
+
+  const fit = score >= 75 ? 'a strong fit' : score >= 55 ? 'a reasonable fit' : score >= 40 ? 'a weak fit' : 'a poor fit';
+  let headline = {
+    go: 'Partner on the terms they asked for',
+    negotiate: cashOver && cashCap ? `Partner, but counter the cash at $${cashCap.toLocaleString()}`
+      : askedCash && !cashCap ? 'Partner with in-kind support only, no cash'
+      : special.length ? 'Partner, but keep the special requests out of this offer'
+      : !gives.measurable ? 'Partner only if they distribute trackable promo codes'
+      : 'Partner with a lean package',
+    pass: pastDate ? 'Check the date first: this event has already happened' : 'Decline, or offer a small voucher-only package',
+  }[decision];
+  if (decision === 'negotiate' && allExcluded) headline = 'Redirect: nothing they asked for fits a promo scheme';
+
+  const s = [];
+  s.push(`${event.title} is ${fit} for Grab (score ${score}/100)${strengths.length ? `: ${joinList(strengths.map(x => CRITERION_PLAIN[x.key].good))}` : ''}.`);
+  if (weaknesses.length) s.push(`The main concern is that ${joinList(weaknesses.slice(0, 2).map(x => CRITERION_PLAIN[x.key].bad))}.`);
+  if (gives.items.length || asks.items.length) {
+    s.push(`They offer ${gives.items.length} deliverable${gives.items.length === 1 ? '' : 's'}${reach ? ` reaching roughly ${compact(reach)} people` : ''}, and ask for ${askedCash ? `$${askedCash.toLocaleString()} cash` : 'no cash'}${asks.items.length - (askedCash ? 1 : 0) > 0 ? ` plus ${asks.items.length - (askedCash ? 1 : 0)} in-kind item${asks.items.length - (askedCash ? 1 : 0) === 1 ? '' : 's'}` : ''}.`);
+  }
+  if (cashOver) s.push(cashCap
+    ? `That cash ask is ${Math.round(askedCash / cashCap * 10) / 10}× the $${cashCap.toLocaleString()} Grab usually gives an event like this, so accepting it as-is would need budget-owner sign-off and sets an expensive precedent.`
+    : 'At this score Grab would not normally give cash, so the cash request cannot be met as asked.');
+  if (decision === 'go') s.push('Everything they ask for fits the standard scheme, so the offer can go out as requested.');
+  if (decision === 'negotiate' && allExcluded) {
+    s.push(`Everything they asked for (${joinList(special.map(i => lowerFirst(i.text)))}) is an operational cost that promo schemes don't cover. Rather than say no, offer promo codes and in-app support as an alternative, and pass the original requests to the team that owns them.`);
+  } else if (decision === 'negotiate') {
+    const terms = [];
+    if (cashOffer && askedCash > cashOffer) terms.push(`counter the cash at $${cashOffer.toLocaleString()}, tied to deliverables`);
+    else if (cashOffer) terms.push(`give the $${cashOffer.toLocaleString()} cash against clear deliverables`);
+    else if (askedCash) terms.push('replace the cash with vouchers and in-app support');
+    else terms.push('give the in-kind support they asked for');
+    if (special.length) terms.push(`leave ${joinList(special.map(i => lowerFirst(i.text)))} for a separate conversation`);
+    if (!gives.measurable) terms.push('ask them to hand out Grab promo codes so the results show up in our data');
+    if (askedCash > cashOffer) terms.push('make up the gap with promo codes that only cost Grab when they are used');
+    s.push(`The event is worth supporting, but on Grab's terms: ${joinList(terms)}.`);
+  }
+  if (decision === 'pass' && pastDate) s.push(`The event date (${formatLongDate(event.date)}) has already passed, so there is nothing to sponsor unless the organizer has moved the date. Ask them to confirm before spending time on an offer.`);
+  else if (decision === 'pass') s.push('The return is unlikely to justify the effort. If the relationship matters, a small voucher-only package keeps the door open at low cost.');
+  if (cost && reach) s.push(`Our proposed package costs about $${cost.toLocaleString()}, or roughly $${perPerson < 1 ? perPerson.toFixed(2) : perPerson.toFixed(1)} per person reached.`);
+
+  // Counter-offer per ask
+  const rides = schemes.find(x => x.id === 'grabride');
+  const food = schemes.find(x => x.id === 'grabfood');
+  const leftOut = id => !selectedIds.includes(id) && allSchemes.some(x => x.id === id);
+  const counters = asks.items.map(it => {
+    const isFood = /food/i.test(it.text) && !/vendor|partner/i.test(it.text);
+    const isRide = /ride|bike/i.test(it.text) || (/voucher|promo|code/i.test(it.text) && !/food|mart/i.test(it.text));
+    if (isFood && leftOut('grabfood')) return { ask: it.text, action: 'Exclude', offer: 'Left out of the selected package', why: 'Turn GrabFood back on in the deal to include it.' };
+    if (isRide && leftOut('grabride')) return { ask: it.text, action: 'Exclude', offer: 'Left out of the selected package', why: 'Turn GrabRide back on in the deal to include it.' };
+    if (it.tag === 'Cash') {
+      if (type === 'In-kind Only' || !cashCap) return { ask: it.text, action: 'Replace', offer: 'Vouchers and in-app visibility instead of cash', why: 'Cash is not justified at this score; promo codes cost Grab only when used.' };
+      if (askedCash > cashCap) return { ask: it.text, action: 'Counter', offer: `$${cashCap.toLocaleString()}, paid after the event against agreed deliverables`, why: `Grab's usual cash limit for an event like this. Top up with promo codes instead of more cash.` };
+      return { ask: it.text, action: 'Accept', offer: `$${askedCash.toLocaleString()}, paid against deliverables`, why: `Within Grab's usual $${cashCap.toLocaleString()} cash limit for an event like this.` };
+    }
+    if (it.tag === 'Special case') return { ask: it.text, action: 'Exclude', offer: 'Not part of this offer', why: it.tip || it.note };
+    if (/food|mart|credit/i.test(it.text)) {
+      if (food && /food/i.test(it.text)) return { ask: it.text, action: 'Accept', offer: `GrabFood ${lowerFirst(food.description)} (${food.details.split(' · ')[0]})`, why: 'Limit to new users or first orders.' };
+      return { ask: it.text, action: 'Accept', offer: `A capped batch of ${/mart/i.test(it.text) ? 'GrabMart' : 'GrabFood'} vouchers${n ? ` (about ${Math.max(20, Math.round(n * 0.4)).toLocaleString()} codes)` : ''}`, why: 'Low cost; limit to first orders so it brings in new users.' };
+    }
+    if (rides && /ride|bike|voucher|promo|code/i.test(it.text)) return { ask: it.text, action: 'Accept', offer: `GrabRide ${lowerFirst(rides.description)} (${rides.details.split(' · ').pop()})`, why: 'Grab only pays when a code is redeemed.' };
+    return { ask: it.text, action: 'Accept', offer: 'As requested', why: 'Low cost and within the standard schemes.' };
+  });
+
+  // Conditions to secure in return
+  const secure = [];
+  if (!gives.measurable) secure.push('Promo codes handed to every attendee (without this, we cannot measure the return)');
+  gives.items.forEach(g => { if (g.tip) secure.push(g.tip); });
+  secure.push('A short post-event report: photos, attendance, social reach and code redemptions');
+  if (!gives.items.some(g => g.tag === 'Activation') && n >= 300) secure.push('A booth or sign-up desk so the team can onboard new users on site');
+
+  // Risks to check
+  const risks = [];
+  if (days != null && days < 0) risks.push('The event date has already passed. Confirm whether the proposal is still relevant.');
+  else if (days != null && days < 21) risks.push(`The event is only ${days} days away. Promo codes and in-app assets usually need 7+ days to set up.`);
+  if (gives.items.some(g => g.tag === 'Digital')) risks.push('Social reach is self-reported. Ask for recent post insights before counting on it.');
+  if (cashOffer && event.eventBudget) {
+    const low = parseInt((event.eventBudget.match(/\$([\d,]+)/) || [])[1]?.replace(/,/g, '') || '0', 10);
+    if (low && cashOffer / low < 0.5) risks.push(`Their budget is ${event.eventBudget}. Our cash covers only part of it, so ask who else is sponsoring and whether the event still runs without the full amount.`);
+  }
+  if (special.length) {
+    const reasons = [...new Set(special.map(i => i.note))];
+    risks.push(`${joinList(special.map(i => i.text))} ${special.length === 1 ? 'needs' : 'need'} approval outside promo schemes. ${reasons.join(' ')}`);
+  }
+  if (!risks.length) risks.push('No major risks found. Double-check the dates and venue against the proposal document.');
+
+  // Plain reasons behind each AI suggestion, shown when the admin taps on it.
+  const money = v => `$${v.toLocaleString()}`;
+  const why = { decision: [], type: [], cash: [] };
+  why.decision.push(`AI score ${score}/100, which makes it ${fit} for Grab.`);
+  if (strengths.length) why.decision.push(`Strong: ${joinList(strengths.map(x => CRITERION_PLAIN[x.key].good))}.`);
+  if (weaknesses.length) why.decision.push(`Weak: ${joinList(weaknesses.slice(0, 2).map(x => CRITERION_PLAIN[x.key].bad))}.`);
+  if (decision === 'pass') {
+    if (pastDate) why.decision.push(`The event date (${formatLongDate(event.date)}) has already passed.`);
+    if (score < 40) why.decision.push('Scores under 40 rarely return enough to justify a package.');
+  } else if (decision === 'go') {
+    why.decision.push('Results can be tracked, the cash ask is within the usual limit and there are no special requests, so the offer can go out as asked.');
+  } else {
+    if (score < 75) why.decision.push('Below 75, the AI only recommends a full yes when the terms are adjusted.');
+    if (cashOver) why.decision.push(cashCap ? `They ask ${money(askedCash)} cash, above the usual ${money(cashCap)} limit at this score.` : `They ask ${money(askedCash)} cash, but Grab doesn't normally give cash at this score.`);
+    if (special.length) why.decision.push(`${joinList(special.map(i => i.text))} ${special.length === 1 ? 'is' : 'are'} outside the promo schemes.`);
+    if (!gives.measurable) why.decision.push("They don't offer anything trackable (codes or sign-ups), so the return can't be measured.");
+  }
+
+  why.type.push(askedCash ? `They ask for ${money(askedCash)} cash.` : /cash/i.test(event.sponsorshipType || '') ? `They selected "${event.sponsorshipType}" on the form.` : "They didn't ask for cash.");
+  why.type.push(cashCap ? `At a score of ${score}, Grab usually gives up to ${money(cashCap)} cash.` : `At a score of ${score} (under 55), Grab doesn't normally give cash.`);
+  why.type.push(aiType === 'In-kind + Cash'
+    ? 'So the AI pairs a capped cash amount with promo codes, which only cost Grab when used.'
+    : 'So the AI suggests promo codes and in-app support only. They cost Grab only when used.');
+
+  why.cash.push(askedCash ? `They asked for ${money(askedCash)}.` : 'They did not name an amount, so the AI uses the usual limit.');
+  if (cashCap) why.cash.push(`Grab's usual cash limit for a score of ${score} is ${money(cashCap)}.`);
+  if (askedCash && cashCap && askedCash > cashCap) why.cash.push(`The AI counters at ${money(cashCap)} and makes up the gap with promo codes.`);
+  else if (askedCash && cashCap) why.cash.push('Their ask is within the limit, so the AI accepts it as is.');
+  why.cash.push('Paid after the event against agreed deliverables, so Grab only pays for what is delivered.');
+
+  return { allSchemes, aiSchemeIds, selectedIds, decision, headline, summary: s.join(' '), cashCap, type, aiType, cashOffer, askedCash, cost, reach, perPerson, schemes, counters, secure: [...new Set(secure)].slice(0, 6), risks, why };
+}
+
+// The deal from AI Analysis as offer line items: cash (if any) plus the selected promo schemes.
+function dealPackage(r) {
+  const cash = r.type !== 'In-kind Only' && r.cashOffer > 0
+    ? [{ id: 'cash', service: 'Cash Sponsorship', description: `$${r.cashOffer.toLocaleString()} cash contribution`, details: 'Paid after the event against agreed deliverables', estimatedValue: `$${r.cashOffer.toLocaleString()}`, color: '#0EA5E9', enabled: true }]
+    : [];
+  return [...cash, ...(r.type === 'Cash Only' ? [] : r.schemes.map(sc => ({ ...sc, enabled: true })))];
+}
+
+const DECISION_STYLE = {
+  go: { label: 'Recommend: partner', box: 'border-emerald-200 bg-gradient-to-br from-emerald-50 to-white', pill: 'bg-emerald-600 text-white' },
+  negotiate: { label: 'Recommend: negotiate', box: 'border-amber-200 bg-gradient-to-br from-amber-50 to-white', pill: 'bg-amber-500 text-white' },
+  pass: { label: 'Recommend: decline', box: 'border-rose-200 bg-gradient-to-br from-rose-50 to-white', pill: 'bg-rose-600 text-white' },
+};
+
+const ACTION_STYLE = {
+  Accept: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  Counter: 'bg-amber-50 text-amber-800 border-amber-200',
+  Replace: 'bg-sky-50 text-sky-700 border-sky-200',
+  Exclude: 'bg-rose-50 text-rose-700 border-rose-200',
+};
+
+// AI Analysis tab: the decision first, then the deal, the negotiation and the risks.
+function OfferAnalysis({ event }) {
+  const r = buildRecommendation(event);
+  const d = DECISION_STYLE[r.decision];
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setReady(true), 800);
+    return () => clearTimeout(t);
+  }, []);
+
+  if (!ready) {
+    return (
+      <div className="p-4 sm:p-5 space-y-3" aria-busy="true">
+        <p className="flex items-center gap-1.5 text-xs text-violet-600 m-0"><SparkleIcon className="animate-pulse" /> Reviewing the proposal and drafting a recommendation…</p>
+        {[0.6, 1, 0.95, 0.8].map((w, i) => <div key={i} className="h-3.5 rounded bg-gray-100 animate-pulse" style={{ width: `${w * 100}%` }} />)}
+      </div>
+    );
+  }
+
+  const fmtMoney = v => `$${Math.round(v).toLocaleString()}`;
+  const stats = [
+    { label: 'Asked for', value: r.askedCash ? fmtMoney(r.askedCash) : 'No cash', sub: r.askedCash ? 'in cash' : 'in-kind only' },
+    { label: 'We offer', value: r.cashOffer ? fmtMoney(r.cashOffer) : 'No cash', sub: `+ ${fmtMoney(r.cost - r.cashOffer)} in promo value` },
+    { label: 'Total cost to Grab', value: fmtMoney(r.cost), sub: 'estimated, if codes are fully used' },
+    { label: 'Cost per person reached', value: r.reach ? `$${r.perPerson < 1 ? r.perPerson.toFixed(2) : r.perPerson.toFixed(1)}` : '—', sub: r.reach ? `${compact(r.reach)} people on site + online` : 'reach unknown' },
+  ];
+
   return (
-    <div className={`bg-white px-4 py-3 min-w-0 ${className}`}>
-      <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide block mb-1">{label}</span>
-      <span className="text-sm font-semibold text-gray-900 block break-words">{value}</span>
+    <div className="p-4 sm:p-5 space-y-4 animate-fade-in">
+      {/* Recommendation */}
+      <div className={`rounded-xl border p-4 sm:p-5 ${d.box}`}>
+        <div className="flex flex-wrap items-center gap-2 mb-2">
+          <span className={`text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded ${d.pill}`}>{d.label}</span>
+          <AiWhy reasons={r.why.decision}><span className="inline-flex items-center gap-1 text-[10px] font-semibold text-violet-600"><SparkleIcon /> AI recommendation</span></AiWhy>
+        </div>
+        <h3 className="text-lg font-extrabold text-gray-900 m-0 mb-2">{r.headline}</h3>
+        <p className="text-sm text-gray-700 leading-relaxed m-0">{r.summary}</p>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 mt-4">
+          {stats.map(x => (
+            <div key={x.label} className="bg-white/80 border border-white rounded-lg px-3 py-2.5 shadow-sm">
+              <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide m-0">{x.label}</p>
+              <p className="text-base font-extrabold text-gray-900 m-0 mt-0.5">{x.value}</p>
+              <p className="text-[11px] text-gray-500 m-0">{x.sub}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Recommended deal (read-only; adjusted in the offer draft) */}
+      <RecommendedDeal r={r} />
+
+      {/* Negotiation plan */}
+      {r.counters.length > 0 && (
+        <div className="border border-gray-200 rounded-xl overflow-hidden">
+          <div className="px-4 py-3 border-b border-gray-100 bg-gray-50/60">
+            <p className="text-xs font-bold text-gray-900 uppercase tracking-wide m-0">Negotiation plan</p>
+            <p className="text-[11px] text-gray-500 m-0 mt-0.5">How to answer each thing they asked for</p>
+          </div>
+          <div className="divide-y divide-gray-100">
+            {r.counters.map((c, i) => (
+              <div key={i} className="grid sm:grid-cols-[minmax(0,0.9fr)_76px_minmax(0,1.4fr)] gap-x-4 gap-y-1 px-4 py-3 items-start">
+                <div className="min-w-0">
+                  <p className="text-[10px] text-gray-400 uppercase tracking-wide font-semibold m-0">They asked</p>
+                  <p className="text-sm font-semibold text-gray-900 m-0">{c.ask}</p>
+                </div>
+                <span className={`self-center justify-self-start sm:justify-self-center w-[68px] text-center text-[11px] font-bold px-2 py-0.5 rounded-md border ${ACTION_STYLE[c.action]}`}>{c.action}</span>
+                <div className="min-w-0">
+                  <p className="text-[10px] text-gray-400 uppercase tracking-wide font-semibold m-0">We respond</p>
+                  <p className="text-sm text-gray-900 m-0">{c.offer}</p>
+                  <p className="text-xs text-gray-500 m-0 mt-0.5">{c.why}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Secure / Risks */}
+      <div className="grid md:grid-cols-2 gap-3 items-start">
+        <div className="border border-gray-200 rounded-xl p-4">
+          <p className="text-xs font-bold text-gray-900 uppercase tracking-wide m-0 mb-1">Ask for in return</p>
+          <p className="text-[11px] text-gray-500 m-0 mb-2.5">Conditions to put in the offer so Grab gets full value</p>
+          <ul className="list-none p-0 m-0 space-y-2">
+            {r.secure.map((x, i) => (
+              <li key={i} className="flex gap-2 text-sm text-gray-700">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00B14F" strokeWidth="2.5" strokeLinecap="round" className="shrink-0 mt-1"><path d="M20 6L9 17l-5-5" /></svg>
+                <span>{x}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="border border-gray-200 rounded-xl p-4">
+          <p className="text-xs font-bold text-gray-900 uppercase tracking-wide m-0 mb-1">Risks to check</p>
+          <p className="text-[11px] text-gray-500 m-0 mb-2.5">Verify these with the organizer before sending an offer</p>
+          <ul className="list-none p-0 m-0 space-y-2">
+            {r.risks.map((x, i) => (
+              <li key={i} className="flex gap-2 text-sm text-gray-700">
+                <span className="w-4 h-4 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">!</span>
+                <span>{x}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
     </div>
+  );
+}
+
+// Read-only view of the AI's recommended deal. Editing happens in the offer draft.
+function RecommendedDeal({ r }) {
+  const lines = dealPackage(r);
+  const skipped = r.allSchemes.filter(sc => !r.aiSchemeIds.includes(sc.id));
+  return (
+    <div className="border border-gray-200 rounded-xl overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-gray-100 bg-gray-50/60">
+        <div>
+          <p className="text-xs font-bold text-gray-900 uppercase tracking-wide m-0">Recommended deal</p>
+          <p className="text-[11px] text-gray-500 m-0 mt-0.5">{r.cashCap ? `Usual cash limit for an event like this: $${r.cashCap.toLocaleString()}` : 'No cash at this score'} · you can adjust it when drafting the offer</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] text-gray-500">Sponsorship type</span>
+          <span className="text-sm font-bold text-gray-900">{r.aiType}</span>
+          <AiWhy reasons={r.why.type} align="right"><span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-violet-50 text-violet-600"><SparkleIcon /> AI suggested</span></AiWhy>
+        </div>
+      </div>
+      <ul className="list-none p-0 m-0 divide-y divide-gray-100">
+        {lines.map(sc => (
+          <li key={sc.id} className="flex items-start justify-between gap-4 px-4 py-2.5">
+            <div className="min-w-0 flex items-start gap-2.5">
+              <span className="w-2 h-2 rounded-full mt-1.5 shrink-0" style={{ backgroundColor: sc.color }} />
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-gray-900 m-0">
+                  {sc.reason || sc.id === 'cash'
+                    ? <AiWhy reasons={sc.id === 'cash' ? r.why.cash : sc.reason} title={`Why ${sc.service}`}>{sc.service}</AiWhy>
+                    : sc.service}
+                </p>
+                <p className="text-xs text-gray-500 m-0">{sc.description}{sc.details ? ` · ${sc.details}` : ''}</p>
+              </div>
+            </div>
+            <span className="text-sm font-bold text-gray-900 shrink-0">{sc.estimatedValue}</span>
+          </li>
+        ))}
+        <li className="flex items-center justify-between gap-4 px-4 py-2.5 bg-gray-50/60">
+          <p className="text-sm font-bold text-gray-900 m-0">Estimated total</p>
+          <span className="text-base font-extrabold text-[#00875A]">${r.cost.toLocaleString()}</span>
+        </li>
+      </ul>
+      {skipped.length > 0 && (
+        <p className="text-[11px] text-gray-500 px-4 py-2 m-0 border-t border-gray-100">
+          Not recommended: {skipped.map(sc => sc.service).join(', ')}. You can still add {skipped.length === 1 ? 'it' : 'them'} in the offer draft.
+        </p>
+      )}
+    </div>
+  );
+}
+
+// Plain, factual summary of the application: what the event is, who runs it, when/where, size, budget,
+// and what they offer and ask for. No scoring or judgement here; analysis lives further down.
+function aiEventSummary(event) {
+  const parts = [];
+  const who = event.organizer || 'The organizer';
+  if (event.description) parts.push(`${who} is applying for a Grab partnership for ${event.title}. ${event.description.replace(/\.?$/, '.')}`);
+  else parts.push(`${who} is applying for a Grab partnership for ${event.title}.`);
+  const when = [event.date && `on ${formatLongDate(event.date)}`, event.location && `at ${event.location}`].filter(Boolean).join(' ');
+  if (when || event.attendees) {
+    parts.push(`The event takes place ${when || 'on a date to be confirmed'}${event.attendees ? ` and expects around ${event.attendees.toLocaleString()} attendees` : ''}${event.targetAudience ? `, mainly ${lowerFirst(event.targetAudience)}` : ''}.`);
+  }
+  if (event.eventBudget) parts.push(`The organizer states an overall event budget of ${event.eventBudget.replace(/\s*-\s*/, ' to ')}${event.sponsorshipType ? ` and is looking for ${event.sponsorshipType.toLowerCase()} sponsorship` : ''}.`);
+  if (event.contactName) parts.push(`The main contact is ${event.contactName}${event.contactPhone ? ` (${event.contactPhone})` : ''}.`);
+  return parts.join(' ');
+}
+
+// Overview: what the organizer submitted, summarized in plain words. No scoring or judgement here;
+// that lives in the AI Analysis tab.
+function ApplicationSummary({ event }) {
+  const submitted = formatDateTime(event.submittedDate);
+  const groups = [
+    { title: 'Event details', rows: [
+      { label: 'Event', value: event.title },
+      { label: 'Date', value: event.date && formatDate(event.date) },
+      { label: 'Location', value: event.location },
+      { label: 'Expected attendees', value: event.attendees && event.attendees.toLocaleString() },
+      { label: 'Target audience', value: event.targetAudience },
+      { label: 'Stated budget', value: event.eventBudget },
+    ] },
+    { title: 'Contact', rows: [
+      { label: 'Organization', value: event.organizer },
+      { label: 'Contact person', value: event.contactName },
+      { label: 'Phone', value: event.contactPhone, href: event.contactPhone && `tel:${event.contactPhone.replace(/\s+/g, '')}` },
+      { label: 'Email', value: event.contactEmail, href: event.contactEmail && `mailto:${event.contactEmail}` },
+      { label: 'Submitted', value: [event.receivedAgo, submitted].filter(Boolean).join(' · ') },
+    ] },
+  ];
+  const hasDetail = event.description || event.date || event.location || event.attendees;
+
+  return (
+    <div className="border border-gray-200 rounded-grab-md bg-white overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-gray-100 bg-gray-50/60">
+        <div className="flex items-center gap-2">
+          <p className="text-xs font-bold text-gray-900 uppercase tracking-wide m-0">Application summary</p>
+          <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-violet-50 text-violet-600">
+            <SparkleIcon /> AI summarized
+          </span>
+        </div>
+        <span className="text-[11px] text-gray-400">From the uploaded proposal</span>
+      </div>
+
+      <div className="p-4 space-y-4">
+        {hasDetail ? (
+          <p className="text-sm text-gray-700 leading-relaxed m-0">{aiEventSummary(event)}</p>
+        ) : (
+          <p className="text-sm text-gray-500 m-0">No event details extracted yet. Open the proposal document below to review it.</p>
+        )}
+
+        <div className="grid md:grid-cols-2 gap-3">
+          {groups.map(g => (
+            <div key={g.title} className="border border-gray-100 rounded-lg overflow-hidden">
+              <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wide m-0 px-3.5 py-2 bg-gray-50/70 border-b border-gray-100">{g.title}</p>
+              <dl className="m-0 divide-y divide-gray-100">
+                {g.rows.map(r => (
+                  <div key={r.label} className="flex items-baseline gap-3 px-3.5 py-2">
+                    <dt className="w-36 shrink-0 text-xs text-gray-500">{r.label}</dt>
+                    <dd className="m-0 min-w-0 text-sm font-semibold text-gray-900 break-words">
+                      {!r.value ? <span className="font-normal text-gray-400">—</span>
+                        : r.href ? <a href={r.href} className="text-gray-900 hover:text-[#00875A] no-underline">{r.value}</a>
+                        : r.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ))}
+        </div>
+
+        {(event.whatYouOffer || event.whatGrabGets) && (
+          <div className="grid md:grid-cols-2 gap-3">
+            {[
+              { title: 'What they offer Grab', text: event.whatYouOffer },
+              { title: 'What they ask from Grab', text: event.whatGrabGets },
+            ].map(x => (
+              <div key={x.title} className="border border-gray-100 rounded-lg px-3.5 py-3">
+                <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wide m-0 mb-1.5">{x.title}</p>
+                {x.text ? (
+                  <ul className="m-0 pl-4 list-disc text-sm text-gray-700 space-y-0.5">
+                    {splitItems(x.text).map((it, i) => <li key={i}>{it}</li>)}
+                  </ul>
+                ) : <p className="text-sm text-gray-400 m-0">Not specified</p>}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// Splits "a, b, $10,000 funding and c" into items without breaking numbers like $10,000.
+function splitItems(text = '') {
+  return text.split(/,(?!\d{3})|;|\s+and\s+/i).map(s => s.trim()).filter(Boolean)
+    .map(s => s[0].toUpperCase() + s.slice(1));
+}
+
+function reachNumber(text) {
+  const m = text.match(/(\d+(?:\.\d+)?)\s*([KkMm])?\b/);
+  if (!m) return 0;
+  return Number(m[1]) * (/k/i.test(m[2] || '') ? 1000 : /m/i.test(m[2] || '') ? 1e6 : 1);
+}
+
+function compact(n) {
+  return n >= 1000 ? `${Math.round(n / 100) / 10}K`.replace('.0K', 'K') : n.toLocaleString();
+}
+
+// Rule-based stand-in for the AI read of "what Grab receives": tag each deliverable, explain its value
+// and suggest how to get the most out of it.
+function analyzeGives(event) {
+  const n = event.attendees || 0;
+  const crowd = n ? `about ${n.toLocaleString()} attendees` : 'everyone on site';
+  let online = 0;
+  const items = splitItems(event.whatYouOffer).map(text => {
+    if (/promo code|code|voucher/i.test(text)) return { text, tag: 'Measurable',
+      note: `Gives Grab a direct way to count results. Each redemption is a real ride, order or new sign-up we can report on${n ? `, potentially across all ${n.toLocaleString()} attendees` : ''}.`,
+      tip: 'Use a unique code per event so redemptions can be tracked separately.' };
+    if (/social|reach|follower|linkedin|campaign|post|app feature/i.test(text)) {
+      const r = reachNumber(text);
+      online += r;
+      return { text, tag: 'Digital',
+        note: r ? `Extends the brand to roughly ${compact(r)} people online, about ${n ? Math.round(r / n) : '?'}× the on-site crowd, before and after the event.` : 'Extends the brand online beyond the people at the venue, before and after the event.',
+        tip: 'Ask for the post schedule and past engagement numbers to confirm the reach.' };
+    }
+    if (/booth|demo|stall|ambassador|workshop|onboarding/i.test(text)) return { text, tag: 'Activation',
+      note: `Face-to-face space to demo the app, hand out codes and sign up new users from ${crowd}. Usually the highest-converting deliverable.`,
+      tip: 'Confirm booth size and position; near the entrance or food area performs best.' };
+    if (/\bmc\b|mention|speaker|talk/i.test(text)) return { text, tag: 'Stage',
+      note: 'Spoken callouts during the program keep Grab top of mind, especially when tied to a promo code or ride offer.',
+      tip: 'Provide a short script with the promo code so every mention drives action.' };
+    if (/stage|banner|logo|branding|jersey|signage|photo|material/i.test(text)) return { text, tag: 'Branding',
+      note: `Grab logo seen by ${crowd} throughout the event, and in photos and videos shared afterwards.`,
+      tip: 'Ask for logo size and placement mock-ups before approving.' };
+    return { text, tag: 'Other', note: 'The value of this item is not clear from the proposal.', tip: 'Ask the organizer to describe the exact deliverable.' };
+  });
+
+  const tags = [...new Set(items.map(i => i.tag))];
+  const measurable = tags.includes('Measurable');
+  const exposure = n + online;
+  const summary = items.length
+    ? `The organizer offers ${items.length} deliverable${items.length > 1 ? 's' : ''} across ${joinList(tags.map(t => t.toLowerCase()))}${exposure ? `, with an estimated total exposure of about ${compact(exposure)} people (${n ? `${n.toLocaleString()} on site` : ''}${n && online ? ' + ' : ''}${online ? `${compact(online)} online` : ''})` : ''}. ${
+        measurable ? 'Because it includes trackable codes, Grab can measure the real return after the event.' : 'Nothing in the package is trackable yet, so ask for promo codes or a sign-up target to measure the return.'}`
+    : 'The organizer did not list what Grab gets in return.';
+  return { items, summary, good: measurable, exposure, measurable };
+}
+
+// Same for "what the organizer asks for": flag what fits the standard schemes, what needs approval, and why.
+function analyzeAsks(event) {
+  const { cashCap } = levelForScore(event.aiScore);
+  const cash = requestedCash(event);
+  const n = event.attendees || 0;
+  const items = splitItems(event.whatGrabGets).map(text => {
+    if (/\$|fund|cash/i.test(text)) {
+      const over = cash > cashCap;
+      return { text, tag: 'Cash', ok: !over,
+        note: over
+          ? (cashCap ? `This is ${Math.round(cash / cashCap * 10) / 10}× Grab's usual $${cashCap.toLocaleString()} cash limit for an event like this. Anything above it needs budget-owner approval.` : 'At this score Grab would not normally give cash, so any amount needs budget-owner approval.')
+          : `Within Grab's usual $${cashCap.toLocaleString()} cash limit, so no extra approval is needed.`,
+        tip: over && cashCap ? `Offer $${cashCap.toLocaleString()} tied to deliverables, and top up with vouchers instead of more cash.` : null };
+    }
+    const special = SPECIAL_CASE_RULES.find(r => r.match.test(text));
+    if (special) return { text, tag: 'Special case', ok: false, note: special.why, tip: special.suggestion };
+    if (/ride|bike|voucher|promo|code/i.test(text) && !/food|mart/i.test(text)) return { text, tag: 'In-kind', ok: true,
+      note: `Covered by the GrabRide promo scheme. Grab only pays when a code is redeemed, so cost scales with real usage${n ? ` from up to ${n.toLocaleString()} attendees` : ''}.`,
+      tip: 'Cap the number of codes or the discount per ride to control spend.' };
+    if (/food|mart|credit/i.test(text)) return { text, tag: 'In-kind', ok: true,
+      note: 'Covered by the GrabFood / GrabMart promo schemes. Low cost to Grab and a good way to drive first orders.',
+      tip: 'Limit credits to new users or first orders for the best return.' };
+    return { text, tag: 'In-kind', ok: true, note: 'Low-cost support that fits the standard schemes.', tip: null };
+  });
+
+  const flagged = items.filter(i => !i.ok).length;
+  const inKind = items.length - (cash ? 1 : 0);
+  const summary = items.length
+    ? `The organizer asks for ${cash ? `$${cash.toLocaleString()} in cash plus ` : ''}${inKind} in-kind item${inKind === 1 ? '' : 's'}. ${
+        flagged
+          ? `${joinList(items.filter(i => !i.ok).map(i => lowerFirst(i.text)))} ${flagged === 1 ? 'goes' : 'go'} beyond the standard schemes and need${flagged === 1 ? 's' : ''} approval; the rest can be offered as is.`
+          : 'Everything fits within the standard schemes, so the offer can be sent without extra approval.'}`
+    : 'The organizer did not list what they need from Grab.';
+  return { items, summary, good: flagged === 0, flagged, cash, cashCap };
+}
+
+// Tap an AI suggestion to see why the AI made it.
+function AiWhy({ title = 'Why the AI suggests this', reasons, children, placement = 'bottom', align = 'left', className = '' }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    window.dispatchEvent(new CustomEvent('aiwhy-open', { detail: ref.current }));
+    const other = e => { if (e.detail !== ref.current) setOpen(false); };
+    window.addEventListener('aiwhy-open', other);
+    const close = e => { if (!ref.current?.contains(e.target)) setOpen(false); };
+    const esc = e => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', esc);
+    return () => { window.removeEventListener('aiwhy-open', other); document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  const list = (Array.isArray(reasons) ? reasons : [reasons]).filter(Boolean);
+  return (
+    <span ref={ref} className={`relative inline-flex ${className}`}>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={e => { e.preventDefault(); e.stopPropagation(); setOpen(o => !o); }}
+        className="inline-flex items-center gap-1 bg-transparent border-none p-0 cursor-pointer text-left group"
+      >
+        {children}
+        <span className={`inline-flex items-center justify-center w-3.5 h-3.5 rounded-full text-[9px] font-bold leading-none shrink-0 transition-colors ${open ? 'bg-violet-600 text-white' : 'bg-violet-100 text-violet-600 group-hover:bg-violet-200'}`}>?</span>
+      </button>
+      {open && (
+        <span
+          role="dialog"
+          onClick={e => e.stopPropagation()}
+          className={`absolute z-50 w-72 max-w-[80vw] bg-white border border-violet-200 rounded-xl shadow-xl shadow-violet-900/10 p-3.5 text-left animate-fade-in cursor-default
+            ${placement === 'top' ? 'bottom-full mb-2' : 'top-full mt-2'} ${align === 'right' ? 'right-0' : 'left-0'}`}
+        >
+          <span className="flex items-center gap-1.5 text-[10px] font-bold text-violet-600 uppercase tracking-wide mb-2"><SparkleIcon /> {title}</span>
+          <span className="flex flex-col gap-1.5">
+            {list.map((r, i) => (
+              <span key={i} className="flex gap-2 text-xs text-gray-700 leading-relaxed normal-case tracking-normal font-normal">
+                <span className="w-1 h-1 rounded-full bg-violet-400 mt-1.5 shrink-0" />
+                <span>{r}</span>
+              </span>
+            ))}
+          </span>
+        </span>
+      )}
+    </span>
+  );
+}
+
+function SparkleIcon({ className = '' }) {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" className={className}>
+      <path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z" />
+    </svg>
   );
 }
 
@@ -803,7 +1378,7 @@ function RejectForm({ event, onCancel, onConfirm }) {
   );
 }
 
-function AskMoreForm({ event, onCancel, onSend }) {
+function AskMoreForm({ event, onCancel, onSend, embedded = false }) {
   const [questions, setQuestions] = useState([
     'What specific benefits will Grab receive from this partnership?',
     'What promotional opportunities can your event provide?',
@@ -818,8 +1393,8 @@ function AskMoreForm({ event, onCancel, onSend }) {
   const canSend = questions.some(q => q.trim() !== '');
 
   return (
-    <div className="bg-white border border-gray-200 rounded-grab-lg p-5 sm:p-8">
-      <div className="flex items-center gap-3 mb-5">
+    <div className={embedded ? 'bg-white border border-gray-200 rounded-2xl p-4 sm:p-5' : 'bg-white border border-gray-200 rounded-grab-lg p-5 sm:p-8'}>
+      <div className={`flex items-center gap-3 mb-5 ${embedded ? 'hidden' : ''}`}>
         <div className="w-10 h-10 rounded-grab-md bg-blue-50 flex items-center justify-center">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" /></svg>
         </div>
@@ -899,33 +1474,6 @@ function AskMoreForm({ event, onCancel, onSend }) {
           }`}
         >
           Send to Organizer
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function ClarificationScreen({ onBack }) {
-  return (
-    <div className="bg-white border border-gray-200 rounded-grab-lg p-5 sm:p-8">
-      <div className="text-center mb-6">
-        <div className="w-14 h-14 rounded-grab-lg bg-blue-50 flex items-center justify-center mx-auto mb-3">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" /></svg>
-        </div>
-        <h2 className="text-lg font-extrabold text-gray-900">Questions Sent</h2>
-        <p className="text-sm text-gray-400 mt-1">The organizer has been notified</p>
-      </div>
-
-      <div className="bg-blue-50 border border-blue-100 rounded-grab-md px-4 py-3 mb-5 flex items-center gap-3">
-        <div className="w-2 h-2 rounded-full bg-blue-500 animate-pulse shrink-0" />
-        <p className="text-sm text-blue-800">
-          <span className="font-semibold">Waiting for organizer response.</span> They'll see your questions and reply with more details.
-        </p>
-      </div>
-
-      <div className="flex justify-end">
-        <button onClick={onBack} className="px-5 py-2.5 rounded-grab-md text-sm font-semibold bg-[#00875A] text-white hover:bg-[#00472F] transition-colors cursor-pointer border-none">
-          Back to Queue
         </button>
       </div>
     </div>
@@ -1239,54 +1787,6 @@ function AiSummaryInline({ event }) {
   );
 }
 
-function AiBriefInline({ event, criteria, grade }) {
-  const brief = generateBrief(event, criteria);
-  return (
-    <div className="p-4 sm:p-6 space-y-4">
-      {/* Top row: Company & Event + What They're Proposing */}
-      <div className="grid sm:grid-cols-2 gap-4">
-        <ChatBubble label="Company & Event">
-          <p className="text-sm text-gray-700 leading-relaxed"><MdText text={brief.companyBrief} /></p>
-        </ChatBubble>
-        <ChatBubble label="What They're Proposing">
-          <p className="text-sm text-gray-700 leading-relaxed"><MdText text={brief.offerBrief} /></p>
-        </ChatBubble>
-      </div>
-
-      {/* Middle row: Strengths + Concerns — flexible columns */}
-      {(brief.strengths.length > 0 || brief.concerns.length > 0) && (
-      <div className={`grid gap-4 ${brief.strengths.length > 0 && brief.concerns.length > 0 ? 'sm:grid-cols-2' : 'grid-cols-1'}`}>
-        {brief.strengths.length > 0 && (
-          <ChatBubble label="Strengths" accent="green">
-            <ul className="space-y-1.5">
-              {brief.strengths.map((s, i) => (
-                <li key={i} className="flex items-start gap-2 text-sm text-emerald-800">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2.5" strokeLinecap="round" className="shrink-0 mt-0.5"><circle cx="12" cy="12" r="10" /><path d="M9 12l2 2 4-4" /></svg>
-                  <span><MdText text={s} /></span>
-                </li>
-              ))}
-            </ul>
-          </ChatBubble>
-        )}
-        {brief.concerns.length > 0 && (
-          <ChatBubble label="Concerns" accent="amber">
-            <ul className="space-y-1.5">
-              {brief.concerns.map((c, i) => (
-                <li key={i} className="flex items-start gap-2 text-sm text-amber-800">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2.5" strokeLinecap="round" className="shrink-0 mt-0.5"><circle cx="12" cy="12" r="10" /><path d="M12 8v4M12 16h.01" /></svg>
-                  <span><MdText text={c} /></span>
-                </li>
-              ))}
-            </ul>
-          </ChatBubble>
-        )}
-      </div>
-      )}
-
-    </div>
-  );
-}
-
 function generatePromoSchemes(event) {
   const attendees = event.attendees || 500;
   const isLargeEvent = attendees >= 1000;
@@ -1383,8 +1883,6 @@ function generatePartnershipSummary(event) {
   const score = event.aiScore || 50;
   const attendees = event.attendees || 0;
 
-  const partnershipLevel = levelForScore(score).level;
-
   const grabProvides = [];
   const organizerProvides = [];
 
@@ -1408,7 +1906,7 @@ function generatePartnershipSummary(event) {
   if (attendees >= 500) organizerProvides.push('MC mention and acknowledgment during event');
   if (attendees >= 1000) organizerProvides.push('Exclusive transportation partner designation');
 
-  const duration = partnershipLevel === 'Premium'
+  const duration = score >= 75
     ? 'Campaign runs from 2 weeks before to 2 weeks after the event'
     : 'Campaign runs from 1 week before to 1 week after the event';
   const nextSteps = [
@@ -1418,7 +1916,7 @@ function generatePartnershipSummary(event) {
     'Receive promo codes and in-app assets 7 days before the event',
   ];
 
-  return { partnershipLevel, grabProvides, organizerProvides, duration, nextSteps, specialCases: detectSpecialCases(event) };
+  return { grabProvides, organizerProvides, duration, nextSteps, specialCases: detectSpecialCases(event) };
 }
 
 function joinList(items) {
@@ -1437,74 +1935,69 @@ function formatLongDate(d) {
 }
 
 // One sentence per strong factor; `also` lets the second sentence read naturally after the first.
-const STRENGTH_SENTENCE = {
-  audienceFit: (v, m, ctx, also) =>
-    `The audience is ${also ? 'also ' : ''}an excellent fit for Grab (${v}/${m})${ctx.aud ? `: ${lowerFirst(ctx.aud)} are among our most active ride and food users` : ', closely matching our core user base'}.`,
-  mobilityDemand: (v, m, ctx, also) =>
-    `The event is ${also ? 'also ' : ''}likely to drive strong ride and delivery demand (${v}/${m}), with ${ctx.n.toLocaleString()} attendees travelling to and from the venue.`,
-  measurableValue: (v, m, ctx, also) =>
-    `Results are ${also ? 'also ' : ''}easy to measure (${v}/${m}) through promo-code redemptions and sign-ups.`,
-  brandVisibility: (v, m, ctx, also) =>
-    `The organizer ${also ? 'also ' : ''}offers solid brand visibility (${v}/${m})${ctx.offer ? `, including ${lowerFirst(ctx.offer)}` : ''}.`,
-};
+function esc(s = '') {
+  return String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+}
 
-const WEAKNESS_PHRASE = {
-  audienceFit: (v, m, ctx) => `audience fit (${v}/${m}), as ${ctx.aud ? lowerFirst(ctx.aud) : 'this audience'} are not a core Grab segment`,
-  mobilityDemand: (v, m, ctx) => `mobility demand (${v}/${m}), as ${ctx.n.toLocaleString()} attendees are unlikely to generate many rides or deliveries`,
-  measurableValue: (v, m) => `measurable value (${v}/${m}), as results would be hard to track`,
-  brandVisibility: (v, m) => `brand visibility (${v}/${m}), as the placement on offer is limited`,
-};
-
-// Professional, editable rationale in three parts: overview, why this level, what Grab gains.
-function buildNarrative(event, level, schemes = [], specialCases = []) {
+// Organizer-facing offer letter (HTML for the rich-text editor), in plain, warm language.
+function buildOfferLetter(event, summary, schemes = []) {
   const n = event.attendees || 0;
+  const enabled = schemes.filter(s => s.enabled);
+  const value = enabled.reduce((sum, s) => sum + (parseInt(s.estimatedValue.replace(/[$,]/g, '')) || 0), 0);
   const c = event.criteria || {};
-  const ctx = { n, aud: event.targetAudience, offer: event.whatYouOffer };
+  const name = esc(event.contactName || event.organizer || 'there');
+  const when = [event.date && `on ${formatLongDate(event.date)}`, event.location && `at ${esc(event.location)}`].filter(Boolean).join(' ');
 
-  // Overview
-  const support = /cash/i.test(event.sponsorshipType || '')
-    ? 'in-kind and cash sponsorship'
-    : event.sponsorshipType ? `${lowerFirst(event.sponsorshipType.replace(/\s*only$/i, ''))} sponsorship` : 'sponsorship';
-  let overview = `${event.organizer} has requested ${support} for ${event.title}`;
-  if (event.date) overview += `, taking place on ${formatLongDate(event.date)}`;
-  if (event.location) overview += ` at ${event.location}`;
-  overview += `. The event expects around ${n.toLocaleString()} attendees`;
-  if (event.targetAudience) overview += `, primarily ${lowerFirst(event.targetAudience)}`;
-  if (event.eventBudget) overview += `, with a stated budget of ${event.eventBudget.replace(/\s*-\s*/, '–')}`;
-  overview += '.';
+  const why = [];
+  if ((c.audienceFit || 0) / 30 >= 0.7 && event.targetAudience) why.push(`Your audience of ${esc(lowerFirst(event.targetAudience))} matches the people who use Grab every day for rides, food and deliveries, which makes this a natural fit for us.`);
+  if (n) why.push(`With around <strong>${n.toLocaleString()} attendees</strong> travelling to and from the venue, there is a real opportunity to make getting there easier and more affordable for your guests.`);
+  if (event.whatYouOffer) why.push(`We also appreciate the visibility you have offered, including ${esc(lowerFirst(event.whatYouOffer))}.`);
+  if (!why.length) why.push('Your event brings together a community we are keen to reach, and we believe a partnership can create real value for your attendees.');
 
-  // Rationale
-  const scored = CRITERIA
-    .map(k => ({ key: k.key, max: k.max, val: c[k.key] || 0, pct: (c[k.key] || 0) / k.max }))
-    .sort((a, b) => b.pct - a.pct);
-  const strengths = scored.filter(x => x.pct >= 0.75).slice(0, 2);
-  const top = strengths.length ? strengths : scored.slice(0, 1);
-  const weaknesses = scored.filter(x => x.pct < 0.6);
+  const pkg = enabled.length
+    ? `<ul>${enabled.map(s => `<li><strong>${esc(s.service)}</strong>: ${esc(s.description)}${s.details ? ` <em>(${esc(s.details)})</em>` : ''}</li>`).join('')}</ul>
+<p>Together, this package has an estimated value of <strong>$${value.toLocaleString()}</strong>. Promo codes and in-app assets are shared with you ahead of the event so you can include them in your own communications.</p>`
+    : `<ul>${summary.grabProvides.map(g => `<li>${esc(g)}</li>`).join('')}</ul>`;
 
-  let rationale = `With an AI score of ${event.aiScore}/100, we recommend a ${level} partnership. `;
-  rationale += top.map((x, i) => STRENGTH_SENTENCE[x.key](x.val, x.max, ctx, i > 0)).join(' ');
-  if (weaknesses.length) {
-    rationale += ` The main limitation${weaknesses.length > 1 ? 's are' : ' is'} ${joinList(weaknesses.map(x => WEAKNESS_PHRASE[x.key](x.val, x.max, ctx)))}.`;
-    rationale += level === 'Premium'
-      ? ' To manage this, spend is tied to redeemable promotions rather than flat fees.'
-      : ' To manage this, the package is kept lean to control cost.';
-  }
+  const asks = summary.organizerProvides.length
+    ? `<h3>What we ask in return</h3>
+<p>To make the partnership work well for both sides, we would ask you to help us with the following:</p>
+<ul>${summary.organizerProvides.map(o => `<li>${esc(o)}</li>`).join('')}</ul>
+<p>Our team will share brand guidelines and logo files once the offer is accepted, and we are happy to review artwork before it goes to print.</p>`
+    : '';
 
-  // Outcome
-  const enabled = schemes.filter(sc => sc.enabled);
-  const value = enabled.reduce((sum, sc) => sum + (parseInt(sc.estimatedValue.replace(/[$,]/g, '')) || 0), 0);
-  let outcome = '';
-  if (enabled.length) {
-    outcome = `The proposed package combines ${joinList(enabled.map(sc => sc.service))} promotions, with an estimated value of $${value.toLocaleString()}. ` +
-      'It is designed to convert attendees into active Grab users' +
-      (enabled.some(sc => sc.id === 'grabads') ? ' and to extend our reach to users near the venue through geo-targeted in-app placements.' : '.');
-  }
-  if (specialCases.length) {
-    const asks = specialCases.slice(0, 2).map(sc => lowerFirst(sc.title.replace(/ requested$/i, '')));
-    outcome += `${outcome ? ' ' : ''}Requests that fall outside our standard schemes, such as ${joinList(asks)}, are flagged below for separate review.`;
-  }
+  const special = summary.specialCases.length
+    ? `<h3>About your other requests</h3>
+<p>Some items in your proposal, such as ${esc(joinList(summary.specialCases.slice(0, 2).map(sc => lowerFirst(sc.title.replace(/ requested$/i, '')))))}, fall outside our standard partnership schemes. These are not included in this offer, but we have passed them to the relevant team and will come back to you separately.</p>`
+    : '';
 
-  return { overview, rationale, outcome };
+  return `<p>Dear ${name},</p>
+<p>Thank you for inviting Grab to be part of <strong>${esc(event.title)}</strong>${when ? `, taking place ${when}` : ''}. Our partnerships team has reviewed your proposal and supporting documents, and we are pleased to offer you a <strong>partnership</strong> for the event.</p>
+<h3>Why we want to support your event</h3>
+<p>${why.join(' ')}</p>
+<h3>What Grab will provide</h3>
+${pkg}
+${asks}
+${special}
+<h3>Timeline and next steps</h3>
+<p>${esc(summary.duration)}. Once you accept this offer in the portal, here is what happens next:</p>
+<ol>${summary.nextSteps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
+<blockquote>If you would like to adjust anything in this offer, reply in the Discussion tab and we will work through it with you.</blockquote>
+<p>We are excited about the chance to work together and help make ${esc(event.title)} a great experience for everyone who attends.</p>
+<p>Warm regards,<br><strong>Grab Partnerships Team</strong><br>Grab Cambodia</p>`;
+}
+
+function buildManualLetter(event) {
+  const name = esc(event.contactName || event.organizer || 'there');
+  return `<p>Dear ${name},</p>
+<p>Thank you for submitting your partnership proposal for <strong>${esc(event.title)}</strong>. After careful review, we are pleased to offer you a <strong>partnership</strong> for the event.</p>
+<h3>What Grab will provide</h3>
+<ul><li></li></ul>
+<h3>What we ask in return</h3>
+<ul><li></li></ul>
+<h3>Next steps</h3>
+<p></p>
+<p>Warm regards,<br><strong>Grab Partnerships Team</strong></p>`;
 }
 
 function AiReason({ label, children }) {
@@ -1565,62 +2058,69 @@ function AiDraftProposal({ event, onCancel, onSend }) {
   const [phase, setPhase] = useState('generating'); // generating → review → sending
   const [aiDraft] = useState(() => {
     const generated = generatePartnershipSummary(event);
-    const schemes = generatePromoSchemes(event);
-    return {
-      summary: { ...generated, narrative: buildNarrative(event, generated.partnershipLevel, schemes, generated.specialCases) },
-      schemes,
-    };
+    const rec = buildRecommendation(event);
+    return { summary: generated, schemes: dealPackage(rec), recommendation: rec.summary, type: rec.aiType, schemeIds: rec.aiSchemeIds, why: rec.why };
   });
   const [summary, setSummary] = useState(aiDraft.summary);
-  const [promoSchemes, setPromoSchemes] = useState(aiDraft.schemes);
+  // The package starts from the AI's recommended deal; the admin adjusts it here, not in AI Analysis.
+  const [pkg, setPkg] = useState({ type: aiDraft.type, schemeIds: aiDraft.schemeIds, cash: null }); // cash null = AI amount
+  const deal = buildRecommendation(event, pkg);
+  const dealType = pkg.type;
+  const schemeIds = pkg.schemeIds;
+  const promoSchemes = dealPackage(deal);
+  const pkgKey = list => list.map(x => x.id + x.estimatedValue).join();
+
+  const [aiLetter] = useState(() => buildOfferLetter(event, aiDraft.summary, aiDraft.schemes));
+  const [letter, setLetter] = useState(aiLetter);
+  const [letterKey, setLetterKey] = useState(0);
+  // Last letter the AI wrote. While the admin hasn't touched the letter, package changes rewrite it automatically.
+  const [generatedLetter, setGeneratedLetter] = useState(aiLetter);
+  const [letterPackage, setLetterPackage] = useState(() => pkgKey(aiDraft.schemes));
+  const letterStale = pkgKey(promoSchemes) !== letterPackage;
   const [notes, setNotes] = useState('');
-  const [promoOpen, setPromoOpen] = useState(true);
-  const [specialOpen, setSpecialOpen] = useState(true);
   const [editing, setEditing] = useState(false);
 
-  const isEdited =
-    JSON.stringify(summary) !== JSON.stringify(aiDraft.summary) ||
-    JSON.stringify(promoSchemes.map(({ enabled, ...rest }) => rest)) !== JSON.stringify(aiDraft.schemes.map(({ enabled, ...rest }) => rest));
+  const writeLetter = (list, sum = summary) => {
+    const html = buildOfferLetter(event, sum, list);
+    setLetter(html);
+    setGeneratedLetter(html);
+    setLetterKey(k => k + 1);
+    setLetterPackage(pkgKey(list));
+  };
+  const changePackage = patch => {
+    const next = { ...pkg, ...patch };
+    setPkg(next);
+    if (letter === generatedLetter) writeLetter(dealPackage(buildRecommendation(event, next)));
+  };
+  const setDealType = type => changePackage({ type });
+  const toggleScheme = id => changePackage({
+    schemeIds: schemeIds.includes(id) ? schemeIds.filter(x => x !== id) : deal.allSchemes.map(x => x.id).filter(x => x === id || schemeIds.includes(x)),
+  });
+  const setCash = value => changePackage({ cash: Math.max(0, parseInt(String(value).replace(/[^\d]/g, ''), 10) || 0) });
+  const updateLetter = () => {
+    if (!window.confirm('Rewrite the letter for the new package? Your edits to the letter will be replaced.')) return;
+    writeLetter(promoSchemes);
+  };
+
+  const packageEdited = pkg.cash != null || dealType !== aiDraft.type || [...schemeIds].sort().join() !== [...aiDraft.schemeIds].sort().join();
+  const isEdited = letter !== aiLetter || packageEdited || JSON.stringify(summary) !== JSON.stringify(aiDraft.summary);
 
   const updateSummary = (field, value) => setSummary(prev => ({ ...prev, [field]: value }));
-  const updateScheme = (id, field, value) =>
-    setPromoSchemes(prev => prev.map(s => s.id === id ? { ...s, [field]: value } : s));
   const resetToAi = () => {
     setSummary(aiDraft.summary);
-    setPromoSchemes(prev => aiDraft.schemes.map(s => ({ ...s, enabled: prev.find(p => p.id === s.id)?.enabled ?? s.enabled })));
+    setPkg({ type: aiDraft.type, schemeIds: aiDraft.schemeIds, cash: null });
+    setLetter(aiLetter);
+    setGeneratedLetter(aiLetter);
+    setLetterKey(k => k + 1);
+    setLetterPackage(pkgKey(aiDraft.schemes));
   };
 
-  // Simulate AI generation
-  useState(() => {
+  useEffect(() => {
     const timer = setTimeout(() => setPhase('review'), 1800);
     return () => clearTimeout(timer);
-  });
+  }, []);
 
-  // Fallback if useState trick doesn't fire
-  if (phase === 'generating') {
-    setTimeout(() => setPhase('review'), 1800);
-  }
-
-  const toggleScheme = (id) => {
-    setPromoSchemes(prev => prev.map(s => s.id === id ? { ...s, enabled: !s.enabled } : s));
-  };
-
-  const enabledSchemes = promoSchemes.filter(s => s.enabled);
-  const totalValue = enabledSchemes.reduce((sum, s) => {
-    const val = parseInt(s.estimatedValue.replace(/[$,]/g, '')) || 0;
-    return sum + val;
-  }, 0);
-
-  const serviceIcon = (icon) => {
-    switch (icon) {
-      case 'ride': return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M5 17H3v-6l2-5h9l4 5h3v6h-2"/><path d="M10 17h4"/></svg>;
-      case 'food': return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8zM6 1v3M10 1v3M14 1v3"/></svg>;
-      case 'express': return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 3v5h-3"/><circle cx="18" cy="19" r="2"/><circle cx="7" cy="19" r="2"/></svg>;
-      case 'cash': return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>;
-      case 'ads': return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>;
-      default: return null;
-    }
-  };
+  const totalValue = promoSchemes.reduce((sum, s) => sum + (parseInt(s.estimatedValue.replace(/[$,]/g, ''), 10) || 0), 0);
 
   if (phase === 'generating') {
     return (
@@ -1629,419 +2129,233 @@ function AiDraftProposal({ event, onCancel, onSend }) {
           <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#00B14F] to-[#00875A] flex items-center justify-center mx-auto mb-5 animate-pulse">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
           </div>
-          <h2 className="text-lg font-extrabold text-gray-900 mb-2">AI is drafting your proposal...</h2>
-          <p className="text-sm text-gray-400">Analyzing event data, audience fit, and generating promo scheme recommendations</p>
+          <h2 className="text-lg font-extrabold text-gray-900 mb-2">AI is drafting your offer…</h2>
+          <p className="text-sm text-gray-400">Writing the letter from the recommended deal and the organizer's proposal</p>
           <div className="mt-6 flex items-center justify-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-[#00B14F] animate-bounce" style={{ animationDelay: '0ms' }} />
-            <div className="w-2 h-2 rounded-full bg-[#00B14F] animate-bounce" style={{ animationDelay: '150ms' }} />
-            <div className="w-2 h-2 rounded-full bg-[#00B14F] animate-bounce" style={{ animationDelay: '300ms' }} />
+            {[0, 150, 300].map(d => <div key={d} className="w-2 h-2 rounded-full bg-[#00B14F] animate-bounce" style={{ animationDelay: `${d}ms` }} />)}
           </div>
         </div>
       </div>
     );
   }
 
+  const send = () => onSend({
+    sponsorshipType: dealType,
+    letterHtml: letter,
+    grabProvides: promoSchemes.map(s => `${s.service}: ${s.description}`),
+    organizerProvides: summary.organizerProvides.filter(x => x.trim()),
+    schemes: promoSchemes.map(({ id, service, description, details, estimatedValue, color }) => ({ id, service, description, details, estimatedValue, color })),
+    totalValue,
+    notes: notes.trim(),
+    duration: summary.duration,
+    nextSteps: summary.nextSteps.filter(x => x.trim()),
+  });
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {/* Header */}
-      <div className="bg-white border border-gray-200 rounded-grab-lg p-5 sm:p-6">
-        <div className="flex items-start justify-between gap-4 mb-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-grab-md bg-gradient-to-br from-[#00B14F] to-[#00875A] flex items-center justify-center shrink-0">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base font-extrabold text-gray-900">AI Draft Proposal</h2>
-                {isEdited && <span className="text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-amber-50 text-amber-700">Edited</span>}
-              </div>
-              <p className="text-xs text-gray-400">Review and customize before sending to <span className="font-semibold text-gray-600">{event.organizer}</span></p>
-            </div>
+      <div className="bg-white border border-gray-200 rounded-grab-lg px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-grab-md bg-gradient-to-br from-[#00B14F] to-[#00875A] flex items-center justify-center shrink-0">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            {editing ? (
-              <select
-                value={summary.partnershipLevel}
-                onChange={e => updateSummary('partnershipLevel', e.target.value)}
-                className="text-xs font-bold px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white text-gray-700 focus:outline-none focus:border-[#00B14F] cursor-pointer"
-              >
-                {['Premium', 'Standard', 'Basic'].map(l => <option key={l} value={l}>{l} Partnership</option>)}
-              </select>
-            ) : (
-              <span className={`inline-block text-xs font-bold px-2.5 py-1 rounded-lg ${
-                summary.partnershipLevel === 'Premium' ? 'bg-emerald-50 text-emerald-700' :
-                summary.partnershipLevel === 'Standard' ? 'bg-blue-50 text-blue-700' :
-                'bg-gray-100 text-gray-600'
-              }`}>
-                {summary.partnershipLevel} Partnership
-              </span>
-            )}
-            {editing && isEdited && (
-              <button
-                onClick={resetToAi}
-                className="text-xs font-semibold px-3 py-1.5 rounded-lg text-gray-500 hover:text-gray-800 bg-transparent border border-gray-200 hover:bg-gray-50 cursor-pointer transition-colors"
-              >
-                Reset to AI draft
-              </button>
-            )}
-            <button
-              onClick={() => {
-                if (editing) {
-                  setSummary(prev => ({
-                    ...prev,
-                    grabProvides: prev.grabProvides.filter(x => x.trim()),
-                    organizerProvides: prev.organizerProvides.filter(x => x.trim()),
-                    nextSteps: prev.nextSteps.filter(x => x.trim()),
-                  }));
-                }
-                setEditing(v => !v);
-              }}
-              className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer transition-colors border ${
-                editing
-                  ? 'bg-[#00B14F] border-[#00B14F] text-white hover:bg-[#009E47]'
-                  : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50'
-              }`}
-            >
-              {editing ? (
-                <><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M20 6L9 17l-5-5"/></svg>Done</>
-              ) : (
-                <><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Edit</>
-              )}
-            </button>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h2 className="text-base font-extrabold text-gray-900 m-0">AI Draft Offer</h2>
+              {isEdited && <span className="text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-amber-50 text-amber-700">Edited</span>}
+            </div>
+            <p className="text-xs text-gray-400 m-0">Review the letter, check the terms on the right, then send to <span className="font-semibold text-gray-600">{event.contactName || event.organizer}</span></p>
           </div>
         </div>
-
-        {/* Partnership summary — AI rationale in three sections */}
-        <div className="rounded-xl border border-gray-100 bg-gray-50/60 divide-y divide-gray-100 mb-4">
-          {[
-            { key: 'overview', label: 'Overview' },
-            { key: 'rationale', label: `Why we recommend ${summary.partnershipLevel}` },
-            { key: 'outcome', label: 'What Grab gains' },
-          ].filter(sec => editing || summary.narrative[sec.key]).map(sec => (
-            <div key={sec.key} className="px-4 sm:px-5 py-4">
-              <p className="text-[10px] font-bold text-[#00875A] uppercase tracking-widest mb-1.5">{sec.label}</p>
-              {editing ? (
-                <textarea
-                  value={summary.narrative[sec.key]}
-                  onChange={e => updateSummary('narrative', { ...summary.narrative, [sec.key]: e.target.value })}
-                  rows={3}
-                  className="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm text-gray-700 leading-relaxed bg-white focus:outline-none focus:border-[#00B14F] focus:ring-1 focus:ring-[#00B14F]/20 resize-y"
-                />
-              ) : (
-                <p className="text-sm text-gray-700 leading-relaxed">{summary.narrative[sec.key]}</p>
-              )}
-            </div>
-          ))}
-        </div>
-
-        {/* Two-column: What Grab provides / What organizer provides */}
-        <div className="grid sm:grid-cols-2 gap-3">
-          <div className="border border-emerald-200 bg-emerald-50/30 rounded-grab-md p-4">
-            <p className="text-[10px] font-bold text-emerald-700 uppercase tracking-widest mb-2.5">What Grab provides</p>
-            {editing ? (
-              <EditableList items={summary.grabProvides} onChange={v => updateSummary('grabProvides', v)} placeholder="What will Grab provide?" />
-            ) : (
-              <ul className="space-y-1.5">
-                {summary.grabProvides.map((item, i) => (
-                  <li key={i} className="flex items-start gap-2 text-sm text-gray-700">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2.5" strokeLinecap="round" className="shrink-0 mt-0.5"><path d="M20 6L9 17l-5-5"/></svg>
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-          <div className="border border-gray-200 rounded-grab-md p-4">
-            <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2.5">Expected from organizer</p>
-            {editing ? (
-              <EditableList items={summary.organizerProvides} onChange={v => updateSummary('organizerProvides', v)} placeholder="What should the organizer provide?" />
-            ) : (
-              <ul className="space-y-1.5">
-                {summary.organizerProvides.map((item, i) => (
-                  <li key={i} className="flex items-start gap-2 text-sm text-gray-700">
-                    <span className="text-gray-400 text-xs mt-0.5 shrink-0">&#x2022;</span>
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Partnership terms: duration + next steps */}
-      <div className="bg-white border border-gray-200 rounded-grab-lg p-5 sm:p-6">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center shrink-0">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-          </div>
-          <div>
-            <h3 className="text-sm font-bold text-gray-900">Partnership Terms</h3>
-            <p className="text-xs text-gray-400">Duration and what happens after the organizer accepts</p>
-          </div>
-        </div>
-        <div className="grid sm:grid-cols-2 gap-3">
-          <div className="border border-gray-200 rounded-grab-md p-4">
-            <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">Duration</p>
-            {editing ? (
-              <input
-                type="text"
-                value={summary.duration}
-                onChange={e => updateSummary('duration', e.target.value)}
-                className="w-full px-2.5 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-700 bg-white focus:outline-none focus:border-[#00B14F]"
-              />
-            ) : (
-              <p className="text-sm text-gray-700">{summary.duration}</p>
-            )}
-          </div>
-          <div className="border border-gray-200 rounded-grab-md p-4">
-            <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">Next steps</p>
-            {editing ? (
-              <EditableList items={summary.nextSteps} onChange={v => updateSummary('nextSteps', v)} placeholder="Add a next step" />
-            ) : (
-              <ol className="text-sm text-gray-700 list-decimal pl-4 space-y-1">
-                {summary.nextSteps.map((step, i) => <li key={i}>{step}</li>)}
-              </ol>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Promo Scheme Recommendations */}
-      <div className="bg-white border border-gray-200 rounded-grab-lg p-5 sm:p-6">
-        <button
-          type="button"
-          onClick={() => setPromoOpen(o => !o)}
-          aria-expanded={promoOpen}
-          className={`w-full flex items-center justify-between gap-3 bg-transparent border-none p-0 cursor-pointer text-left ${promoOpen ? 'mb-4' : ''}`}
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-purple-50 flex items-center justify-center shrink-0">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" strokeWidth="2" strokeLinecap="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-gray-900">Promo Scheme Recommendations</h3>
-              <p className="text-xs text-gray-400">
-                {promoOpen
-                  ? 'Toggle schemes on/off to customize the offer'
-                  : `${promoSchemes.filter(s => s.enabled).length} of ${promoSchemes.length} schemes selected`}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3 shrink-0">
-            <div className="text-right">
-              <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Est. Total Value</p>
-              <p className="text-lg font-extrabold text-[#00875A]">${totalValue.toLocaleString()}</p>
-            </div>
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#9ca3af" strokeWidth="1.5" strokeLinecap="round" className={`transition-transform ${promoOpen ? 'rotate-180' : ''}`}>
-              <path d="M4 6l4 4 4-4" />
-            </svg>
-          </div>
-        </button>
-
-        {promoOpen && (
-        <div className="space-y-3">
-          {promoSchemes.map(scheme => (
-            <div
-              key={scheme.id}
-              className={`border rounded-xl p-4 transition-all ${
-                scheme.enabled
-                  ? 'border-gray-200 bg-white'
-                  : 'border-gray-100 bg-gray-50 opacity-60'
-              }`}
-            >
-              <div className="flex items-start gap-3">
-                <button
-                  onClick={() => toggleScheme(scheme.id)}
-                  className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 mt-0.5 cursor-pointer transition-colors ${
-                    scheme.enabled
-                      ? 'border-[#00B14F] bg-[#00B14F]'
-                      : 'border-gray-300 bg-white'
-                  }`}
-                >
-                  {scheme.enabled && (
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round"><path d="M20 6L9 17l-5-5"/></svg>
-                  )}
-                </button>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-3 mb-1">
-                    <div className="flex items-center gap-2">
-                      <span style={{ color: scheme.color }}>{serviceIcon(scheme.icon)}</span>
-                      <span className="text-sm font-bold text-gray-900">{scheme.service}</span>
-                    </div>
-                    {editing ? (
-                      <div className="flex items-center shrink-0 border border-gray-200 rounded-lg overflow-hidden focus-within:border-[#00B14F]">
-                        <span className="pl-2 text-sm text-gray-400">$</span>
-                        <input
-                          type="number"
-                          min="0"
-                          value={parseInt(scheme.estimatedValue.replace(/[$,]/g, '')) || 0}
-                          onChange={e => updateScheme(scheme.id, 'estimatedValue', `$${Number(e.target.value || 0).toLocaleString()}`)}
-                          className="w-20 px-1.5 py-1 text-sm font-bold text-gray-900 text-right border-none outline-none bg-transparent"
-                        />
-                      </div>
-                    ) : (
-                      <span className="text-sm font-bold text-gray-900 shrink-0">{scheme.estimatedValue}</span>
-                    )}
-                  </div>
-                  {editing ? (
-                    <div className="space-y-1.5 mt-2">
-                      <input
-                        type="text"
-                        value={scheme.description}
-                        onChange={e => updateScheme(scheme.id, 'description', e.target.value)}
-                        className="w-full px-2.5 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-700 bg-white focus:outline-none focus:border-[#00B14F]"
-                      />
-                      <input
-                        type="text"
-                        value={scheme.details}
-                        onChange={e => updateScheme(scheme.id, 'details', e.target.value)}
-                        className="w-full px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs text-gray-500 bg-white focus:outline-none focus:border-[#00B14F]"
-                      />
-                    </div>
-                  ) : (
-                    <>
-                      <p className="text-sm text-gray-700 mb-0.5">{scheme.description}</p>
-                      <p className="text-xs text-gray-400">{scheme.details}</p>
-                    </>
-                  )}
-                  {scheme.reason && <AiReason label="Why this scheme?">{scheme.reason}</AiReason>}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+        {isEdited && (
+          <button type="button" onClick={resetToAi} className="text-xs font-semibold px-3 py-1.5 rounded-lg text-gray-500 hover:text-gray-800 bg-white border border-gray-200 hover:bg-gray-50 cursor-pointer">
+            Reset to AI draft
+          </button>
         )}
       </div>
 
-      {/* Outside standard schemes — special cases */}
-      {summary.specialCases.length > 0 && (
-        <div className="bg-white border border-amber-200 rounded-grab-lg p-5 sm:p-6">
-          <button
-            type="button"
-            onClick={() => setSpecialOpen(o => !o)}
-            aria-expanded={specialOpen}
-            className={`w-full flex items-center justify-between gap-3 bg-transparent border-none p-0 cursor-pointer text-left ${specialOpen ? 'mb-4' : ''}`}
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-amber-50 flex items-center justify-center shrink-0">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#d97706" strokeWidth="2" strokeLinecap="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><path d="M12 9v4M12 17h.01"/></svg>
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-sm font-bold text-gray-900">Outside Standard Schemes</h3>
-                <p className="text-xs text-gray-400">
-                  {specialOpen
-                    ? "Special requests from the organizer that promo schemes don't cover. Decide how to handle each one."
-                    : summary.specialCases.map(c => c.title).join(' · ')}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3 shrink-0">
-              <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-700">
-                {summary.specialCases.length} item{summary.specialCases.length !== 1 ? 's' : ''}
-              </span>
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#9ca3af" strokeWidth="1.5" strokeLinecap="round" className={`transition-transform ${specialOpen ? 'rotate-180' : ''}`}>
-                <path d="M4 6l4 4 4-4" />
-              </svg>
-            </div>
-          </button>
-          {specialOpen && (
-          <div className="space-y-3">
-            {summary.specialCases.map((c, i) => (
-              <div key={i} className="border border-amber-100 bg-amber-50/40 rounded-xl p-4">
-                <p className="text-sm font-bold text-gray-900 mb-1">{c.title}</p>
-                <p className="text-xs text-gray-600 leading-relaxed mb-2.5">{c.why}</p>
-                <p className="text-[10px] font-bold text-amber-700 uppercase tracking-wide mb-1">AI suggestion</p>
-                {editing ? (
-                  <textarea
-                    value={c.suggestion}
-                    onChange={e => updateSummary('specialCases', summary.specialCases.map((x, j) => j === i ? { ...x, suggestion: e.target.value } : x))}
-                    rows={2}
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-700 bg-white focus:outline-none focus:border-[#00B14F] resize-y"
-                  />
-                ) : (
-                  <p className="text-sm text-gray-700">{c.suggestion}</p>
-                )}
-              </div>
-            ))}
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_340px] gap-4 items-start">
+        {/* Left: the letter the organizer will read */}
+        <div className="bg-white border border-gray-200 rounded-grab-lg p-4 sm:p-5 min-w-0">
+          <div className="flex items-center gap-2 mb-2">
+            <p className="text-sm font-bold text-gray-900 m-0">Offer letter</p>
+            <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-violet-50 text-violet-600"><SparkleIcon /> AI drafted</span>
           </div>
-          )}
+          <RichTextEditor value={letter} onChange={setLetter} resetKey={letterKey} placeholder="Write the offer letter…" minHeight={520} />
+          <AiReason label="Internal: AI recommendation (not sent)">{aiDraft.recommendation}</AiReason>
         </div>
-      )}
 
-      {summary.specialCases.length === 0 && (
-        <div className="bg-white border border-[#00B14F]/25 rounded-grab-lg px-5 sm:px-6 py-4 flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-[#00B14F]/10 flex items-center justify-center shrink-0">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#00B14F" strokeWidth="2.5" strokeLinecap="round"><path d="M20 6L9 17l-5-5"/></svg>
-          </div>
-          <div>
-            <p className="text-sm font-bold text-gray-900">All requests fit within standard schemes</p>
-            <p className="text-xs text-gray-400">Nothing the organizer asked for needs special approval.</p>
-          </div>
-        </div>
-      )}
-
-      {/* Additional Notes */}
-      <div className="bg-white border border-gray-200 rounded-grab-lg p-5 sm:p-6">
-        <label className="block text-sm font-bold text-gray-900 mb-2">Additional Notes <span className="text-gray-400 font-normal">(optional)</span></label>
-        <textarea
-          value={notes}
-          onChange={e => setNotes(e.target.value)}
-          placeholder="Add any custom terms, conditions, or notes for the organizer..."
-          rows={3}
-          className="w-full px-3 py-2.5 rounded-lg border border-gray-200 text-sm text-gray-900 placeholder:text-gray-400 bg-white focus:outline-none focus:border-[#00B14F] focus:ring-1 focus:ring-[#00B14F]/20 transition resize-none"
-        />
-      </div>
-
-      {/* Summary + Actions */}
-      <div className="bg-white border border-gray-200 rounded-grab-lg p-5 sm:p-6">
-        <div className="bg-gradient-to-r from-[#00B14F]/5 to-transparent border border-[#00B14F]/15 rounded-xl p-4 mb-4">
-          <div className="flex items-center justify-between gap-4 flex-wrap">
-            <div>
-              <p className="text-xs font-bold text-gray-900 uppercase tracking-wide mb-0.5">Offer Summary</p>
-              <p className="text-sm text-gray-600">
-                {summary.partnershipLevel} partnership · {enabledSchemes.length} promo scheme{enabledSchemes.length !== 1 ? 's' : ''} · Est. value <strong className="text-[#00875A]">${totalValue.toLocaleString()}</strong>
-              </p>
+        {/* Right: structured terms + send, always in view */}
+        <aside className="space-y-3 lg:sticky lg:top-20">
+          <SidePanel title="Package" hint="Starts from the AI's recommended deal">
+            <div className="flex items-center justify-between mb-1">
+              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wide m-0">Sponsorship type</p>
+              <AiWhy reasons={aiDraft.why.type} align="right"><span className="text-[10px] font-semibold text-violet-600">✦ AI: {aiDraft.type}</span></AiWhy>
             </div>
-            <div className="flex items-center gap-1.5">
-              {enabledSchemes.map(s => (
-                <span
-                  key={s.id}
-                  className="inline-block w-2 h-2 rounded-full"
-                  style={{ backgroundColor: s.color }}
-                  title={s.service}
-                />
+            <div className="grid grid-cols-[1fr_1.4fr_1fr] gap-1 rounded-lg border border-gray-200 bg-gray-50 p-0.5 mb-3">
+              {SPONSORSHIP_TYPES.map(t => (
+                <button key={t} type="button" onClick={() => setDealType(t)}
+                  className={`px-1 py-1.5 text-[11px] font-semibold rounded-md border-none cursor-pointer whitespace-nowrap ${dealType === t ? 'bg-white text-[#00873D] shadow-sm' : 'bg-transparent text-gray-500 hover:text-gray-800'}`}>
+                  {{ 'In-kind Only': 'In-kind', 'In-kind + Cash': 'In-kind + Cash', 'Cash Only': 'Cash only' }[t]}
+                  {t === aiDraft.type && <span className="text-violet-500 ml-0.5" title="AI suggestion">✦</span>}
+                </button>
               ))}
             </div>
+
+            <ul className="list-none p-0 m-0 space-y-2">
+              {dealType !== 'In-kind Only' && (
+                <li className="flex items-start gap-2.5">
+                  <span className="w-4 h-4 mt-2 rounded bg-[#00B14F] flex items-center justify-center shrink-0" title="Set by the sponsorship type">
+                    <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round"><path d="M20 6L9 17l-5-5" /></svg>
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-1.5">
+                        <label htmlFor="cash-amount" className="text-sm font-semibold text-gray-900">Cash</label>
+                        <AiWhy reasons={aiDraft.why.cash} title="Why this cash amount"><span className="text-[10px] font-semibold text-violet-600">✦ AI</span></AiWhy>
+                      </span>
+                      <div className="flex items-center w-28 border border-gray-200 rounded-lg bg-white focus-within:border-[#00B14F] focus-within:ring-1 focus-within:ring-[#00B14F]/20">
+                        <span className="pl-2 text-sm text-gray-400">$</span>
+                        <input
+                          id="cash-amount"
+                          inputMode="numeric"
+                          value={deal.cashOffer ? deal.cashOffer.toLocaleString() : ''}
+                          placeholder="0"
+                          onChange={e => setCash(e.target.value)}
+                          className="w-full min-w-0 px-1.5 py-1 text-sm font-bold text-gray-900 text-right bg-transparent border-none outline-none"
+                        />
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-gray-500 m-0 mt-0.5 leading-snug">
+                      Paid against deliverables{deal.askedCash ? ` · they asked $${deal.askedCash.toLocaleString()}` : ''}
+                      {pkg.cash != null && <button type="button" onClick={() => changePackage({ cash: null })} className="ml-1 text-[11px] font-semibold text-[#00875A] bg-transparent border-none cursor-pointer p-0">Use AI amount</button>}
+                    </p>
+                    {deal.cashOffer > deal.cashCap && (
+                      <p className="text-[11px] font-semibold text-amber-700 m-0 mt-0.5">
+                        {deal.cashCap ? `Above Grab's usual $${deal.cashCap.toLocaleString()} limit. Needs budget-owner approval.` : 'Cash at this score needs budget-owner approval.'}
+                      </p>
+                    )}
+                  </div>
+                </li>
+              )}
+              {deal.allSchemes.map(sc => {
+                const off = dealType === 'Cash Only';
+                const on = !off && schemeIds.includes(sc.id);
+                return (
+                  <li key={sc.id} className={`flex items-start gap-2.5 ${on ? '' : 'opacity-55'}`}>
+                    <button type="button" role="checkbox" aria-checked={on} aria-label={`Include ${sc.service}`} disabled={off} onClick={() => toggleScheme(sc.id)}
+                      className={`w-4 h-4 mt-0.5 rounded border-2 flex items-center justify-center shrink-0 p-0 ${off ? 'cursor-not-allowed' : 'cursor-pointer'} ${on ? 'border-[#00B14F] bg-[#00B14F]' : 'border-gray-300 bg-white'}`}>
+                      {on && <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round"><path d="M20 6L9 17l-5-5" /></svg>}
+                    </button>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-gray-900 m-0">
+                        {sc.service}
+                        <AiWhy reasons={sc.reason} title={aiDraft.schemeIds.includes(sc.id) ? `Why the AI picked ${sc.service}` : `Why ${sc.service} is optional`} className="ml-1 align-middle">
+                          <span className={`text-[10px] font-semibold ${aiDraft.schemeIds.includes(sc.id) ? 'text-violet-600' : 'text-gray-400'}`}>{aiDraft.schemeIds.includes(sc.id) ? '✦ AI pick' : 'Optional'}</span>
+                        </AiWhy>
+                      </p>
+                      <p className="text-[11px] text-gray-500 m-0 leading-snug">{sc.description}</p>
+                    </div>
+                    <span className={`text-sm font-bold shrink-0 ${on ? 'text-gray-900' : 'text-gray-400 line-through'}`}>{sc.estimatedValue}</span>
+                  </li>
+                );
+              })}
+              <li className="flex items-center justify-between pt-2 border-t border-gray-100">
+                <span className="text-xs font-bold text-gray-900">Estimated total</span>
+                <span className="text-base font-extrabold text-[#00875A]">${totalValue.toLocaleString()}</span>
+              </li>
+            </ul>
+
+            {letterStale && (
+              <div className="mt-3 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2">
+                <p className="text-[11px] text-amber-800 m-0">You edited the letter, so it was not rewritten for the new package.</p>
+                <button type="button" onClick={updateLetter} className="mt-1 text-[11px] font-bold text-amber-900 underline bg-transparent border-none cursor-pointer p-0">Rewrite the letter (replaces your edits)</button>
+              </div>
+            )}
+          </SidePanel>
+
+          {summary.specialCases.length > 0 && (
+            <div className="bg-amber-50/60 border border-amber-200 rounded-grab-lg p-4">
+              <p className="text-xs font-bold text-amber-800 uppercase tracking-wide m-0 mb-2">Needs approval · not in this offer</p>
+              <ul className="list-none p-0 m-0 space-y-2">
+                {summary.specialCases.map((c, i) => (
+                  <li key={i}>
+                    <p className="text-sm font-semibold text-gray-900 m-0">{c.title}</p>
+                    <p className="text-[11px] text-gray-600 m-0 leading-snug">{c.suggestion}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <SidePanel title="Terms" action={<button type="button" onClick={() => setEditing(v => !v)} className="text-[11px] font-semibold text-[#00875A] hover:text-[#00472F] bg-transparent border-none cursor-pointer p-0">{editing ? 'Done' : 'Edit'}</button>}>
+            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wide m-0 mb-1">Duration</p>
+            {editing ? (
+              <input type="text" value={summary.duration} onChange={e => updateSummary('duration', e.target.value)} className="w-full px-2.5 py-1.5 mb-3 rounded-lg border border-gray-200 text-sm text-gray-700 bg-white focus:outline-none focus:border-[#00B14F]" />
+            ) : (
+              <p className="text-sm text-gray-700 m-0 mb-3">{summary.duration}</p>
+            )}
+            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wide m-0 mb-1">Organizer provides</p>
+            {editing ? (
+              <EditableList items={summary.organizerProvides} onChange={v => updateSummary('organizerProvides', v)} placeholder="What should the organizer provide?" />
+            ) : (
+              <ul className="m-0 pl-4 list-disc text-sm text-gray-700 space-y-0.5">
+                {summary.organizerProvides.map((x, i) => <li key={i}>{x}</li>)}
+              </ul>
+            )}
+          </SidePanel>
+
+          <SidePanel title="Note to organizer" hint="Optional, shown under the offer">
+            <textarea
+              value={notes}
+              onChange={e => setNotes(e.target.value)}
+              placeholder="e.g. Happy to jump on a call this week to finalise."
+              rows={2}
+              className="w-full px-2.5 py-2 rounded-lg border border-gray-200 text-sm text-gray-900 placeholder:text-gray-400 bg-white focus:outline-none focus:border-[#00B14F] resize-y"
+            />
+          </SidePanel>
+
+        </aside>
+      </div>
+
+      {/* Send bar pinned to the bottom, same pattern as the review's decision bar */}
+      <div className="sticky bottom-3 z-20">
+        <div className="bg-white/95 backdrop-blur border border-gray-200 rounded-grab-lg shadow-lg shadow-black/5 px-4 py-3 flex flex-col md:flex-row md:items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] font-bold text-[#00875A] uppercase tracking-wide m-0">Ready to send</p>
+            <p className="text-sm font-semibold text-gray-900 m-0 truncate">
+              {dealType} · {promoSchemes.length} item{promoSchemes.length === 1 ? '' : 's'} · to {event.contactName || event.organizer}
+              {letterStale && (
+                <button type="button" onClick={updateLetter} className="ml-2 text-xs font-semibold text-amber-700 underline bg-transparent border-none cursor-pointer p-0">
+                  Letter doesn't match the package · update
+                </button>
+              )}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={onCancel} className="px-4 py-2.5 rounded-grab-md text-sm font-semibold border border-gray-200 text-gray-700 hover:bg-gray-50 bg-white cursor-pointer">Cancel</button>
+            <button type="button" onClick={send} className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-grab-md text-sm font-bold bg-[#00B14F] text-white hover:bg-[#009E47] border-none cursor-pointer whitespace-nowrap">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              Send offer · ${totalValue.toLocaleString()}
+            </button>
           </div>
         </div>
-
-        <div className="flex items-center gap-3 justify-end">
-          <button
-            onClick={onCancel}
-            className="px-5 py-2.5 rounded-grab-md text-sm font-semibold text-gray-400 hover:text-gray-600 transition-colors cursor-pointer bg-transparent border-none"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={() => onSend({
-              level: summary.partnershipLevel,
-              intro: [summary.narrative.overview, summary.narrative.rationale, summary.narrative.outcome].filter(Boolean).join('\n\n'),
-              grabProvides: summary.grabProvides.filter(x => x.trim()),
-              organizerProvides: summary.organizerProvides.filter(x => x.trim()),
-              schemes: enabledSchemes.map(({ service, description, details, estimatedValue }) => ({ service, description, details, estimatedValue })),
-              totalValue,
-              notes: notes.trim(),
-              duration: summary.duration,
-              nextSteps: summary.nextSteps.filter(x => x.trim()),
-            })}
-            className="px-5 py-2.5 rounded-grab-md text-sm font-semibold bg-[#00B14F] text-white hover:bg-[#009E47] transition-colors cursor-pointer border-none flex items-center gap-2"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-            Send Offer
-          </button>
-        </div>
       </div>
+    </div>
+  );
+}
+
+function SidePanel({ title, hint, action, children }) {
+  return (
+    <div className="bg-white border border-gray-200 rounded-grab-lg p-4">
+      <div className="flex items-center justify-between gap-2 mb-2.5">
+        <div>
+          <p className="text-xs font-bold text-gray-900 uppercase tracking-wide m-0">{title}</p>
+          {hint && <p className="text-[11px] text-gray-400 m-0">{hint}</p>}
+        </div>
+        {action}
+      </div>
+      {children}
     </div>
   );
 }
@@ -2053,10 +2367,7 @@ function toLines(text) {
 
 function ManualProposal({ event, onCancel, onSend }) {
   const summary = generatePartnershipSummary(event);
-  const [partnershipLevel, setPartnershipLevel] = useState(summary.partnershipLevel);
-  const [proposalText, setProposalText] = useState(
-    `Dear ${event.organizer},\n\nThank you for submitting your partnership proposal for "${event.title}". After careful review, we are pleased to offer a ${summary.partnershipLevel.toLowerCase()} partnership.\n\n`
-  );
+  const [proposalText, setProposalText] = useState(() => buildManualLetter(event));
   const [grabProvides, setGrabProvides] = useState('');
   const [organizerProvides, setOrganizerProvides] = useState('');
   const [estimatedValue, setEstimatedValue] = useState('');
@@ -2072,7 +2383,7 @@ function ManualProposal({ event, onCancel, onSend }) {
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
             </div>
             <div>
-              <h2 className="text-base font-extrabold text-gray-900">Write Your Own Proposal</h2>
+              <h2 className="text-base font-extrabold text-gray-900">Write Your Own Offer</h2>
               <p className="text-xs text-gray-400">Draft a custom offer for <span className="font-semibold text-gray-600">{event.organizer}</span></p>
             </div>
           </div>
@@ -2094,14 +2405,8 @@ function ManualProposal({ event, onCancel, onSend }) {
 
         {/* Proposal body */}
         <div className="mb-5">
-          <label className="block text-sm font-bold text-gray-900 mb-2">Proposal Message</label>
-          <textarea
-            value={proposalText}
-            onChange={e => setProposalText(e.target.value)}
-            placeholder="Write your proposal to the organizer..."
-            rows={6}
-            className="w-full px-3 py-2.5 rounded-lg border border-gray-200 text-sm text-gray-900 placeholder:text-gray-400 bg-white focus:outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-100 transition resize-y leading-relaxed"
-          />
+          <label className="block text-sm font-bold text-gray-900 mb-2">Offer letter</label>
+          <RichTextEditor value={proposalText} onChange={setProposalText} placeholder="Write your offer to the organizer…" />
         </div>
       </div>
 
@@ -2188,8 +2493,7 @@ function ManualProposal({ event, onCancel, onSend }) {
             </button>
             <button
               onClick={() => onSend({
-                level: partnershipLevel,
-                letter: proposalText.trim(),
+                letterHtml: proposalText,
                 grabProvides: toLines(grabProvides),
                 organizerProvides: toLines(organizerProvides),
                 schemes: [],
@@ -2212,60 +2516,112 @@ function ManualProposal({ event, onCancel, onSend }) {
 
 function AcceptedScreen({ event, onBack }) {
   // Prefer the offer that was actually sent (AI draft or manual); fall back to a fresh AI estimate.
-  const level = event.offer?.level || generatePartnershipSummary(event).partnershipLevel;
-  const schemes = event.offer ? event.offer.schemes : generatePromoSchemes(event).filter(s => s.enabled);
-  const grabProvides = event.offer?.grabProvides || [];
+  const offer = event.offer || {};
+  const schemes = event.offer ? offer.schemes || [] : dealPackage(buildRecommendation(event));
+  const grabProvides = offer.grabProvides || [];
+  const total = offer.totalValue ?? schemes.reduce((sum, sc) => sum + (parseInt(String(sc.estimatedValue).replace(/[$,]/g, ''), 10) || 0), 0);
+  const sentAt = getThread(event).filter(m => m.kind === 'offer').pop()?.at;
 
   return (
-    <div className="bg-white border border-gray-200 rounded-grab-lg p-5 sm:p-8">
+    <div className="max-w-3xl mx-auto">
       <div className="text-center mb-6">
-        <div className="w-14 h-14 rounded-grab-lg bg-emerald-50 flex items-center justify-center mx-auto mb-3">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
+        <div className="w-14 h-14 rounded-full bg-[#00B14F]/10 flex items-center justify-center mx-auto mb-4">
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none"><path d="M8 16l5 5 11-11" stroke="#00B14F" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </div>
-        <h2 className="text-lg font-extrabold text-gray-900">Offer Sent!</h2>
-        <p className="text-sm text-gray-400 mt-1">{level} partnership offer for "{event.title}"</p>
+        <h2 className="text-xl font-bold text-gray-900 mb-1">Offer Sent</h2>
+        <p className="text-sm text-gray-500">{event.contactName || event.organizer} has been notified and can accept, decline or ask for changes.</p>
       </div>
 
-      {schemes.length === 0 && grabProvides.length > 0 && (
-        <div className="mb-5">
-          <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Grab provides</p>
-          <ul className="text-sm text-gray-700 list-disc pl-5 space-y-1">
-            {grabProvides.map((g, i) => <li key={i}>{g}</li>)}
-          </ul>
-        </div>
-      )}
+      <Ticket className="mb-6 fade-slide-up">
+        <TicketHeader
+          variant="plain"
+          status={<TicketStatus tone="submitted">Offer sent</TicketStatus>}
+          title={event.title}
+          subtitle={`${event.organizer} · ${event.refId}`}
+        />
 
-      {/* Promo schemes included */}
-      {schemes.length > 0 && (
-        <div className="mb-5">
-          <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Promo schemes included</p>
-          <div className="space-y-2">
-            {schemes.map((s, i) => (
-              <div key={s.id || i} className="flex items-center justify-between gap-3 bg-gray-50 rounded-lg px-3 py-2">
-                <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full" style={{ backgroundColor: s.color || '#00B14F' }} />
-                  <span className="text-sm font-semibold text-gray-900">{s.service}</span>
-                  <span className="text-xs text-gray-500">{s.description}</span>
-                </div>
-                <span className="text-sm font-bold text-gray-900">{s.estimatedValue}</span>
-              </div>
-            ))}
+        <TicketSection title="Offer details">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-4">
+            <TicketField label="Sent to" value={event.contactName || event.organizer} />
+            <TicketField label="Sponsorship type" value={offer.sponsorshipType || event.sponsorshipType} />
+            <TicketField label="Sent" value={formatDateTime(sentAt) || 'Just now'} />
+            <TicketField label="Estimated value" value={`$${total.toLocaleString()}`} />
           </div>
-        </div>
-      )}
+          {offer.duration && <p className="text-xs text-gray-500 mt-3 mb-0">{offer.duration}</p>}
+        </TicketSection>
 
-      <div className="bg-green-50 border border-green-200 rounded-grab-md px-4 py-3 mb-5 flex items-center gap-3">
-        <div className="w-2 h-2 rounded-full bg-[#00B14F] animate-pulse shrink-0" />
-        <p className="text-sm text-green-800">
-          <span className="font-semibold">Offer sent to organizer.</span> Waiting for them to review and respond.
-        </p>
-      </div>
+        <TicketTear />
 
-      <div className="flex justify-end">
-        <button onClick={onBack} className="px-5 py-2.5 rounded-grab-md text-sm font-semibold bg-[#00875A] text-white hover:bg-[#00472F] transition-colors cursor-pointer border-none">
+        <TicketSection title={schemes.length ? 'Package' : 'Grab provides'}>
+          {schemes.length > 0 ? (
+            <ul className="list-none p-0 m-0 divide-y divide-dashed divide-gray-200">
+              {schemes.map((sc, i) => (
+                <li key={sc.id || i} className="flex items-start justify-between gap-4 py-2.5 first:pt-0">
+                  <div className="min-w-0 flex items-start gap-2.5">
+                    <span className="w-2 h-2 rounded-full mt-1.5 shrink-0" style={{ backgroundColor: sc.color || '#00B14F' }} />
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-gray-900 m-0">{sc.service}</p>
+                      <p className="text-xs text-gray-500 m-0">{sc.description}</p>
+                    </div>
+                  </div>
+                  <span className="text-sm font-bold text-gray-900 shrink-0">{sc.estimatedValue}</span>
+                </li>
+              ))}
+              <li className="flex items-center justify-between gap-4 pt-3">
+                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-[0.18em]">Total</span>
+                <span className="text-lg font-extrabold text-[#00875A]">${total.toLocaleString()}</span>
+              </li>
+            </ul>
+          ) : grabProvides.length > 0 ? (
+            <ul className="text-sm text-gray-700 list-disc pl-5 space-y-1 m-0">
+              {grabProvides.map((g, i) => <li key={i}>{g}</li>)}
+            </ul>
+          ) : (
+            <p className="text-sm text-gray-400 m-0">No package items</p>
+          )}
+        </TicketSection>
+
+        <TicketTear />
+
+        <TicketSection title="What happens next">
+          <div className="flex items-center">
+            <OfferStep num="1" label="Offer sent" done />
+            <OfferStepLine done />
+            <OfferStep num="2" label="Organizer reviews" active />
+            <OfferStepLine />
+            <OfferStep num="3" label="Agreement" />
+          </div>
+          <div className="mt-4 flex items-center gap-2.5 rounded-xl bg-[#00B14F]/[0.06] px-3.5 py-2.5">
+            <span className="w-2 h-2 rounded-full bg-[#00B14F] animate-pulse shrink-0" />
+            <p className="text-xs sm:text-sm text-[#00875A] m-0">
+              <span className="font-semibold">Waiting for the organizer.</span> You'll get a notification when they respond.
+            </p>
+          </div>
+        </TicketSection>
+      </Ticket>
+
+      <div className="flex justify-center">
+        <button onClick={onBack} className="px-6 py-2.5 rounded-grab-md text-sm font-semibold bg-[#00B14F] text-white hover:bg-[#009E47] transition-colors cursor-pointer border-none">
           Back to Review Queue
         </button>
       </div>
     </div>
   );
+}
+
+function OfferStep({ num, label, done, active }) {
+  return (
+    <div className="flex flex-col items-center gap-1.5 w-20 sm:w-auto shrink-0">
+      <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+        done ? 'bg-[#00B14F] text-white' : active ? 'bg-[#00B14F]/10 text-[#00B14F] ring-2 ring-[#00B14F]/30' : 'bg-gray-100 text-gray-400'
+      }`}>
+        {done ? <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M3.5 8.5l3 3 6-6" /></svg> : num}
+      </div>
+      <span className={`text-xs text-center leading-tight font-medium ${done || active ? 'text-gray-900' : 'text-gray-400'}`}>{label}</span>
+    </div>
+  );
+}
+
+function OfferStepLine({ done }) {
+  return <div className={`flex-1 min-w-[16px] h-px mx-1 sm:mx-2 self-start mt-[16px] ${done ? 'bg-[#00B14F]' : 'bg-[#E5E5E5]'}`} />;
 }

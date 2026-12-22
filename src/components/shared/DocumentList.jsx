@@ -4,14 +4,14 @@ import { createPortal } from 'react-dom';
 // Files the organizer uploaded with their application. Each is { name, size?, url? }.
 // A file with a url (uploaded in this session) previews its real content; a demo sample file
 // (no url) previews a mock proposal drawn from `source`, the application it belongs to.
-export default function DocumentList({ documents, source, emptyText = 'No documents uploaded' }) {
+export default function DocumentList({ documents, source, emptyText = 'No documents uploaded', stacked = false }) {
   const [previewing, setPreviewing] = useState(null);
 
   if (!documents?.length) return <p className="text-sm text-gray-400">{emptyText}</p>;
 
   return (
     <>
-      <ul className="grid sm:grid-cols-2 gap-2 list-none p-0 m-0">
+      <ul className={`grid gap-2 list-none p-0 m-0 ${stacked ? '' : 'sm:grid-cols-2'}`}>
         {documents.map((doc, i) => {
           const ext = extOf(doc.name);
           return (

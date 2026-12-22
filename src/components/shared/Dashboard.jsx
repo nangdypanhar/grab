@@ -398,7 +398,7 @@ export default function Dashboard({ submissions, onNavigate, isAdmin, onSelectEv
 
         {/* Detail side panel */}
         {previewEvent && (
-          <div className="hidden lg:block w-[340px] shrink-0 sticky top-20">
+          <div key={previewEvent.id} className="hidden lg:block w-[360px] shrink-0 sticky top-20 animate-slide-in-right">
             <EventSummaryPanel event={previewEvent} status={adminStatus(previewEvent)} ctaLabel="Open full review" viewer="admin" onOpen={onSelectEvent} />
           </div>
         )}
@@ -1001,7 +1001,6 @@ function OrganizerSidebar({ activeNav, setActiveNav, counts, compact, onNavigate
 // Summary of one application, shared by the organizer and admin side panels (and mobile bottom sheets).
 // `status` is { label, cls }; the AI score lives in the table and the full review, not here.
 function EventSummaryPanel({ event, status, ctaLabel, onOpen, viewer = 'organizer' }) {
-  const who = viewer === 'admin' ? 'they' : 'you';
   return (
     <div className="bg-white border border-gray-200 rounded-grab-lg overflow-hidden">
       {/* Header */}
@@ -1016,32 +1015,28 @@ function EventSummaryPanel({ event, status, ctaLabel, onOpen, viewer = 'organize
         </div>
       </div>
 
-      {viewer === 'admin' ? (
-        <>
-          {/* Key facts — admin sees AI-analyzed data */}
-          <div className="grid grid-cols-3 divide-x divide-gray-100 border-b border-gray-100">
+      {/* Key facts: same layout for both roles; only admins see Grab's internal AI scoring */}
+      <div className="grid grid-cols-3 divide-x divide-gray-100 border-b border-gray-100">
+        {viewer === 'admin' ? (
+          <>
             <KeyFact label="AI Score" value={event.aiScore != null ? `${event.aiScore}/100` : '—'} />
             <KeyFact label="Potential" value={event.potential || '—'} />
-            <KeyFact label="Received" value={event.receivedAgo || '—'} />
-          </div>
+          </>
+        ) : (
+          <>
+            <KeyFact label="Reference" value={event.refId || '—'} />
+            <KeyFact label="Documents" value={`${event.documents?.length || 0} file${event.documents?.length === 1 ? '' : 's'}`} />
+          </>
+        )}
+        <KeyFact label="Received" value={event.receivedAgo || '—'} />
+      </div>
 
-          {/* Contact info */}
-          <div className="px-5 py-4 space-y-3 border-b border-gray-100">
-            <PanelRow icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>} label="Contact" value={event.contactName || event.organizer} />
-            <PanelRow icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z" /></svg>} label="Phone" value={event.contactPhone} />
-            <PanelRow icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" /><polyline points="22,6 12,13 2,6" /></svg>} label="Email" value={event.contactEmail} />
-          </div>
-        </>
-      ) : (
-        <>
-          {/* Key facts — organizer sees their own contact info */}
-          <div className="grid grid-cols-3 divide-x divide-gray-100 border-b border-gray-100">
-            <KeyFact label="Contact" value={event.contactName || event.organizer || '—'} />
-            <KeyFact label="Phone" value={event.contactPhone || '—'} />
-            <KeyFact label="Received" value={event.receivedAgo || '—'} />
-          </div>
-        </>
-      )}
+      {/* Contact info */}
+      <div className="px-5 py-4 space-y-3 border-b border-gray-100">
+        <PanelRow icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>} label="Contact" value={event.contactName || event.organizer} />
+        <PanelRow icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z" /></svg>} label="Phone" value={event.contactPhone} />
+        <PanelRow icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" /><polyline points="22,6 12,13 2,6" /></svg>} label="Email" value={event.contactEmail} />
+      </div>
 
       {/* CTA */}
       <div className="p-5">

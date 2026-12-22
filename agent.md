@@ -23,6 +23,7 @@ Requires Node 24+ (`.tool-versions` pins 26). No backend, no database, no env va
 | Styling     | Tailwind CSS 3 + custom theme     |
 | Linter      | oxlint                            |
 | Icons       | Inline SVGs (no icon library)     |
+| Rich text   | TipTap 3 (`@tiptap/react`, StarterKit, Highlight) |
 
 No router — navigation is managed via a `view` state string in `App.jsx`. No state management library — plain `useState` / `useCallback`.
 
@@ -52,7 +53,9 @@ src/
 │       ├── Toast.jsx             # Toast notification system (SplitToast for demo mode)
 │       ├── NotificationBell.jsx  # Bell icon with notification dropdown
 │       ├── StatTile.jsx          # Stat card used in dashboard
-│       └── CollapsibleText.jsx   # Expandable text block
+│       ├── CollapsibleText.jsx   # Expandable text block
+│       ├── RichTextEditor.jsx    # TipTap editor with toolbar (offer letters)
+│       └── RichText.jsx          # Sanitized read-only renderer for editor HTML
 ├── data/
 │   ├── discussion.js         # Discussion thread helpers, default clarification questions
 │   ├── scoring.js            # AI scoring criteria and weights (4 dimensions, total 100)
@@ -122,12 +125,14 @@ Each submission gets an AI score (0–100) based on four criteria defined in `sr
 Scores are generated client-side based on attendee count (see `assignPotential` in `App.jsx`).
 
 ### Partnership offers (admin)
-Admins build offers using partnership levels from `src/data/partnershipSchemes.js`:
-- **Premium** (score ≥ 75): up to $5,000 cash
-- **Standard** (score ≥ 55): up to $3,000 cash
-- **Basic** (score < 55): in-kind only
+Partnership levels (Premium/Standard/Basic) are not shown in the UI. The score only sets an internal cash limit (`levelForScore().cashCap` in `src/data/partnershipSchemes.js`: $5,000 at score ≥ 75, $3,000 at ≥ 55, none below).
+- **Overview tab**: plain application summary (event details, contact, budget, audience, offer/ask) + documents. No analysis.
+- **AI Analysis tab** (read-only): recommendation (partner / negotiate / decline) with cost and reach numbers, the AI's recommended deal, negotiation plan, conditions, risks, score breakdown. All "AI" output is rule-based (`buildRecommendation` in `AdminReview.jsx`).
+- **Decision bar**: pinned to the bottom of the review; the AI's recommended action is the primary button.
+- **AI Draft Offer**: rich-text letter (TipTap) on the left; on the right the editable package (sponsorship type, editable cash amount, promo scheme toggles, starting from the AI deal; the letter is rewritten automatically on package changes until the admin edits it by hand), items needing approval, terms and a note; send bar pinned to the bottom. The chosen sponsorship type is saved on the submission when the offer is sent.
 
 ### Discussion thread
+Every AI suggestion (decision bar, recommendation, sponsorship type, cash amount, each scheme) is wrapped in `AiWhy`: tapping it opens a popover with the reasons (`buildRecommendation().why` or the scheme's `reason`). Discussion tabs show real unread counts per viewer (`unreadCount` / `markSeen` in `src/data/discussion.js`, stored as `event.seen`); offers and offer accept/decline (`kind: 'offer-response'`) are logged in the thread. Both sides can chat freely (`MessageComposer` in `DiscussionThread.jsx`, `kind: 'message'`; does not change the stage). The admin's structured question list is still available and moves the application to `waiting`.
 Chat-style thread between organizer and admin, stored per submission. Supports clarification questions, replies with file attachments, offer messages, and negotiation.
 
 ### Demo / split-screen mode

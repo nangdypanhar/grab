@@ -36,7 +36,6 @@ const INITIAL_SUBMISSIONS = [
   { id: 7, title: 'Local Market Day', organizer: 'Village Council', contactName: 'Channa Ros', contactPhone: '+855 10 345 678', contactEmail: 'channa@village-council.kh', refId: 'GP-1035', documents: [{ name: 'Market_Day_Overview.pdf', size: 600000 }], description: 'Monthly village market day showcasing local produce and crafts from Mondulkiri farmers.', date: '2026-11-10', submittedDate: '2026-11-17T13:10:00', attendees: 300, lifecycle: 'closed', potential: 'Low', aiScore: 32, reviewer: 'Lina Sok', receivedAgo: '20d ago', closedAs: 'declined', criteria: { audienceFit: 11, mobilityDemand: 7, measurableValue: 6, brandVisibility: 8 }, location: 'Sen Monorom Village', targetAudience: 'Local residents', sponsorshipType: 'In-kind Only', eventBudget: 'Under $1,000', whatYouOffer: 'Banner placement at market entrance', whatGrabGets: 'GrabMart delivery promotion' },
   { id: 8, title: 'Driver Onboarding', organizer: 'Grab Phnom Penh', contactName: 'Kunthea Heng', contactPhone: '+855 12 901 234', contactEmail: 'kunthea@grab.com', refId: 'GP-1032', documents: [{ name: 'Onboarding_Program.docx', size: 380000 }], description: 'Onboarding sessions that train new Grab drivers on the app, safety standards and customer service.', date: '2026-10-15', submittedDate: '2026-11-22T15:30:00', attendees: 32, lifecycle: 'decision', potential: 'High', aiScore: 81, reviewer: 'Nita Chan', receivedAgo: '15d ago', criteria: { audienceFit: 25, mobilityDemand: 19, measurableValue: 17, brandVisibility: 20 }, location: 'Grab Office, Phnom Penh', targetAudience: 'New Grab drivers', sponsorshipType: 'In-kind Only', eventBudget: '$1,000 - $5,000', whatYouOffer: 'Driver training materials, onboarding support', whatGrabGets: 'Training facility, refreshments, driver starter kits',
     offer: {
-      level: 'Premium',
       grabProvides: [
         'Training room at the Grab Phnom Penh office for all onboarding sessions',
         'Refreshments for every session, capped at $300 in total',
@@ -64,7 +63,7 @@ const INITIAL_SUBMISSIONS = [
   { id: 9, title: 'Campus GrabFood Day', organizer: 'RUPP Student Union', contactName: 'Thida Oum', contactPhone: '+855 17 123 456', contactEmail: 'thida@rupp-union.edu.kh', refId: 'GP-1046', documents: [{ name: 'Campus_Food_Day_Proposal.pdf', size: 1100000 }], description: 'Campus food day where students order from GrabFood partner stalls set up across the RUPP campus.', date: '2027-01-08', submittedDate: '2026-12-06T17:05:00', attendees: 350, lifecycle: 'review', potential: 'High', aiScore: 82, reviewer: null, receivedAgo: '1d ago', criteria: { audienceFit: 26, mobilityDemand: 21, measurableValue: 16, brandVisibility: 19 }, location: 'RUPP Campus, Phnom Penh', targetAudience: 'University students', sponsorshipType: 'In-kind + Cash', eventBudget: '$1,000 - $5,000', whatYouOffer: 'Campus-wide promotion, student ambassador program, social media campaign', whatGrabGets: '$2,000 funding, GrabFood credits, campus delivery setup' },
 ];
 
-function AppPanel({ role, submissions, onAddSubmission, onUpdateLifecycle, onOrganizerRespond, onOfferResponse, onNegotiate, demoMode, toastNotifications, bellNotifications, onDismissToast, onClearBell, onRemoveBell }) {
+function AppPanel({ role, submissions, onAddSubmission, onUpdateLifecycle, onUpdateEvent, onSendMessage, onOrganizerRespond, onOfferResponse, onNegotiate, demoMode, toastNotifications, bellNotifications, onDismissToast, onClearBell, onRemoveBell }) {
   const [view, setView] = useState('home');
   const [lastSubmitted, setLastSubmitted] = useState(null);
   const [selectedEventId, setSelectedEventId] = useState(null);
@@ -168,11 +167,11 @@ function AppPanel({ role, submissions, onAddSubmission, onUpdateLifecycle, onOrg
         <EventSubmitted formData={lastSubmitted || {}} onNavigate={navigate} />
       )}
       {view === 'status' && !isAdmin && (
-        <EventStatus event={selectedEvent} onBack={() => navigate('home')} onRespond={onOrganizerRespond} onOfferResponse={onOfferResponse} onNegotiate={onNegotiate} />
+        <EventStatus event={selectedEvent} onBack={() => navigate('home')} onUpdateEvent={onUpdateEvent} onSendMessage={onSendMessage} onRespond={onOrganizerRespond} onOfferResponse={onOfferResponse} onNegotiate={onNegotiate} />
       )}
 
       {view === 'admin-review' && isAdmin && (
-        <AdminReview event={selectedEvent} onBack={() => navigate('home')} onUpdateLifecycle={onUpdateLifecycle} />
+        <AdminReview event={selectedEvent} onBack={() => navigate('home')} onUpdateLifecycle={onUpdateLifecycle} onUpdateEvent={onUpdateEvent} onSendMessage={onSendMessage} />
       )}
       {view === 'flow' && (
         <PartnershipFlow onBack={() => navigate('home')} />
@@ -257,6 +256,10 @@ export default function App() {
     navigate('submitted');
   }, [navigate, addSubmission]);
 
+  const handleUpdateEvent = useCallback((id, patch) => {
+    setSubmissions(prev => prev.map(s => s.id === id ? { ...s, ...patch } : s));
+  }, []);
+
   // `extra` carries what Grab sent, and each item is also appended to the discussion thread:
   //   message   → clarification questions   (kind: 'questions')
   //   offer     → partnership offer         (kind: 'offer')
@@ -298,6 +301,17 @@ export default function App() {
     }
   }, [submissions, pushToast, pushBell]);
 
+  // Free-form chat message from either side; does not change the application's stage.
+  const handleSendMessage = useCallback((id, from, msg) => {
+    const ev = submissions.find(s => s.id === id);
+    const apply = s => ({ ...s, discussion: [...getThread(s), { from, kind: 'message', at: new Date().toISOString(), ...msg }] });
+    setSubmissions(prev => prev.map(s => s.id === id ? apply(s) : s));
+    if (!ev) return;
+    const preview = msg.text ? `"${msg.text.slice(0, 80)}${msg.text.length > 80 ? '…' : ''}"` : `Sent ${msg.fileName}`;
+    if (from === 'grab') pushBell('New message from Grab', `${ev.title}: ${preview}`, 'info', 'organizer', apply(ev));
+    else pushBell(`New message from ${ev.contactName || ev.organizer}`, `${ev.title}: ${preview}`, 'info', 'admin', apply(ev));
+  }, [submissions, pushBell]);
+
   const handleOrganizerRespond = useCallback((id, response) => {
     const ev = submissions.find(s => s.id === id);
     const responseData = { ...response, respondedAt: new Date().toISOString() };
@@ -334,11 +348,15 @@ export default function App() {
   const handleOfferResponse = useCallback((id, accepted) => {
     const ev = submissions.find(s => s.id === id);
     const closedAs = accepted ? 'success' : 'declined';
-    setSubmissions(prev => prev.map(s =>
-      s.id === id ? { ...s, lifecycle: 'closed', closedAs } : s
-    ));
+    const apply = s => ({
+      ...s,
+      lifecycle: 'closed',
+      closedAs,
+      discussion: [...getThread(s), { from: 'organizer', kind: 'offer-response', accepted, at: new Date().toISOString() }],
+    });
+    setSubmissions(prev => prev.map(s => s.id === id ? apply(s) : s));
     if (ev) {
-      const updatedEv = { ...ev, lifecycle: 'closed', closedAs };
+      const updatedEv = apply(ev);
       if (accepted) {
         pushToast('Offer Accepted', `You accepted the partnership offer for "${ev.title}".`, 'success', 'organizer');
         pushBell('Offer Accepted', `${ev.contactName} accepted the partnership offer for "${ev.title}".`, 'success', 'admin', updatedEv);
@@ -374,6 +392,8 @@ export default function App() {
               submissions={submissions}
               onAddSubmission={addSubmission}
               onUpdateLifecycle={handleUpdateLifecycle}
+              onUpdateEvent={handleUpdateEvent}
+              onSendMessage={handleSendMessage}
               onOrganizerRespond={handleOrganizerRespond}
               onOfferResponse={handleOfferResponse}
               onNegotiate={handleNegotiate}
@@ -391,6 +411,8 @@ export default function App() {
               submissions={submissions}
               onAddSubmission={addSubmission}
               onUpdateLifecycle={handleUpdateLifecycle}
+              onUpdateEvent={handleUpdateEvent}
+              onSendMessage={handleSendMessage}
               onOrganizerRespond={handleOrganizerRespond}
               onOfferResponse={handleOfferResponse}
               onNegotiate={handleNegotiate}
@@ -456,11 +478,11 @@ export default function App() {
         <EventSubmitted formData={lastSubmitted || {}} onNavigate={navigate} />
       )}
       {view === 'status' && !isAdmin && (
-        <EventStatus event={selectedEvent} onBack={() => navigate('home')} onRespond={handleOrganizerRespond} onOfferResponse={handleOfferResponse} onNegotiate={handleNegotiate} />
+        <EventStatus event={selectedEvent} onBack={() => navigate('home')} onUpdateEvent={handleUpdateEvent} onSendMessage={handleSendMessage} onRespond={handleOrganizerRespond} onOfferResponse={handleOfferResponse} onNegotiate={handleNegotiate} />
       )}
 
       {view === 'admin-review' && isAdmin && (
-        <AdminReview event={selectedEvent} onBack={() => navigate('home')} onUpdateLifecycle={handleUpdateLifecycle} />
+        <AdminReview event={selectedEvent} onBack={() => navigate('home')} onUpdateLifecycle={handleUpdateLifecycle} onUpdateEvent={handleUpdateEvent} onSendMessage={handleSendMessage} />
       )}
       {view === 'flow' && (
         <PartnershipFlow onBack={() => navigate('home')} />

@@ -1,7 +1,7 @@
 // Shared discussion view used by both the admin (Grab) and organizer sides.
 // The viewer's own messages sit on the right; the other party's on the left.
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { getThread } from '../../data/discussion';
 import { PreviewModal, EyeIcon } from './DocumentList';
 
@@ -76,7 +76,7 @@ export function DiscussionThread({ event, viewer, emptyText, emptyAction, hidePe
                   <OfferMessage offer={m.offer} />
                 ) : m.from === 'grab' && m.kind === 'decline' ? (
                   <DeclineMessage reasons={m.reasons} message={m.message} />
-                ) : m.from === 'grab' ? (
+                ) : m.from === 'grab' && m.kind !== 'message' ? (
                   <>
                     <p className="text-sm text-gray-600 mb-3">We'd like a bit more detail before finalizing our review:</p>
                     <div className="space-y-2.5">
@@ -93,6 +93,13 @@ export function DiscussionThread({ event, viewer, emptyText, emptyAction, hidePe
                   </>
                 ) : (
                   <div className="space-y-2.5">
+                    {m.kind === 'offer-response' && (
+                      <p className={`text-sm font-semibold m-0 flex items-center gap-1.5 ${m.accepted ? 'text-emerald-700' : 'text-red-600'}`}>
+                        {m.accepted
+                          ? <><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M3.5 8.5l3 3 6-6" /></svg>Accepted the partnership offer</>
+                          : <><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M4 4l8 8M12 4l-8 8" /></svg>Declined the partnership offer</>}
+                      </p>
+                    )}
                     {m.kind === 'negotiation' && (
                       <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-md bg-orange-50 text-orange-700">
                         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg>
@@ -138,7 +145,7 @@ function OfferMessage({ offer }) {
     <div className="space-y-3">
       <div className="flex items-center gap-2">
         <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-md bg-purple-50 text-purple-700">Offer</span>
-        <p className="text-sm font-semibold text-gray-800">{offer.level} partnership</p>
+        <p className="text-sm font-semibold text-gray-800">Partnership offer</p>
       </div>
       {offer.schemes?.length > 0 && (
         <ul className="space-y-1">
@@ -193,6 +200,62 @@ export function DiscussionNote({ tone = 'blue', children }) {
         <span className={`relative inline-flex rounded-full h-2 w-2 ${t.dot}`} />
       </span>
       {children}
+    </div>
+  );
+}
+
+// Free-form chat box used by both sides. Enter sends, Shift+Enter adds a new line.
+export function MessageComposer({ onSend, placeholder = 'Write a message…', hint }) {
+  const [text, setText] = useState('');
+  const [file, setFile] = useState(null);
+  const ref = useRef(null);
+  const canSend = text.trim() || file;
+
+  const send = () => {
+    if (!canSend) return;
+    onSend({ text: text.trim(), fileName: file?.name || '', fileUrl: file?.url || '' });
+    setText('');
+    setFile(null);
+    ref.current?.focus();
+  };
+
+  return (
+    <div className="bg-white rounded-2xl border border-gray-200 shadow-sm focus-within:border-[#00B14F] focus-within:shadow-md focus-within:shadow-[#00B14F]/5 transition-all">
+      <textarea
+        ref={ref}
+        rows={2}
+        value={text}
+        onChange={e => setText(e.target.value)}
+        onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
+        placeholder={placeholder}
+        className="w-full px-4 pt-3 pb-1 text-sm leading-relaxed text-gray-900 placeholder:text-gray-400 bg-transparent border-none outline-none resize-none"
+      />
+      <div className="flex items-center justify-between gap-2 px-3 pb-2.5">
+        <div className="flex items-center gap-2 min-w-0">
+          {!file ? (
+            <label className="cursor-pointer inline-flex items-center gap-1.5 text-xs font-medium text-gray-400 hover:text-[#00B14F] rounded-lg hover:bg-[#00B14F]/5 px-2 py-1.5">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48" /></svg>
+              Attach
+              <input type="file" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) setFile({ name: f.name, url: URL.createObjectURL(f) }); e.target.value = ''; }} />
+            </label>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-xs bg-emerald-50 text-emerald-700 font-medium px-2 py-1 rounded-lg min-w-0">
+              <span className="truncate max-w-[180px]">{file.name}</span>
+              <button type="button" onClick={() => setFile(null)} aria-label="Remove attachment" className="text-emerald-500 hover:text-red-500 bg-transparent border-none cursor-pointer p-0 leading-none">×</button>
+            </span>
+          )}
+          <span className="hidden sm:inline text-[11px] text-gray-400 truncate">{hint || 'Enter to send · Shift+Enter for a new line'}</span>
+        </div>
+        <button
+          type="button"
+          onClick={send}
+          disabled={!canSend}
+          className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-bold border-none transition-colors ${canSend ? 'bg-[#00B14F] text-white hover:bg-[#009E47] cursor-pointer' : 'bg-gray-100 text-gray-400 cursor-not-allowed'}`}
+        >
+          Send
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" /></svg>
+        </button>
+      </div>
     </div>
   );
 }

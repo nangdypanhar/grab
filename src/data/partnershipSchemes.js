@@ -61,17 +61,17 @@ export const SPECIAL_CASE_RULES = [
 
 export function detectSpecialCases(event) {
   const cases = [];
-  const { level, cashCap } = levelForScore(event.aiScore);
+  const { cashCap } = levelForScore(event.aiScore);
   const cash = requestedCash(event);
   const asksCash = cash > 0 || /cash/i.test(event.sponsorshipType || '');
 
-  // Cash is in-scheme up to the level's cap; anything above (or any cash at Basic) is a special case.
+  // Cash is in-scheme up to the score's cash limit; anything above (or any cash when the limit is 0) is a special case.
   if (asksCash && (cash === 0 ? cashCap === 0 : cash > cashCap)) {
     cases.push({
       title: cash ? `Cash funding of $${cash.toLocaleString()} requested` : 'Cash sponsorship requested',
       why: cashCap > 0
-        ? `${level} partnerships include up to $${cashCap.toLocaleString()} cash. The request exceeds that cap and needs budget-owner approval.`
-        : `${level} partnerships don't include cash. Any cash contribution needs budget-owner approval.`,
+        ? `Grab usually gives up to $${cashCap.toLocaleString()} cash for an event like this. The request is above that and needs budget-owner approval.`
+        : 'At this score Grab would not normally give cash. Any cash contribution needs budget-owner approval.',
       suggestion: cashCap > 0
         ? `Offer $${cashCap.toLocaleString()} within the standard scheme, tied to deliverables (logo placement, social posts); escalate the remaining $${(cash - cashCap).toLocaleString()} only if the event justifies it.`
         : 'Offer in-kind value (vouchers, in-app placement) instead of cash.',

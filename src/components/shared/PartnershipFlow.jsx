@@ -35,7 +35,7 @@ const STEPS = [
     ],
   },
   {
-    id: 'draft-offer', label: 'Draft & Send Offer', sublabel: 'AI Draft Proposal',
+    id: 'draft-offer', label: 'Draft & Send Offer', sublabel: 'AI Draft Offer',
     lane: 'admin', type: 'activity', gradient: 'violet',
     detail: 'Admin drafts a partnership offer (AI can auto-generate a proposal draft with promo schemes and pricing). The offer is sent to the organizer.',
     color: '#8B5CF6',
