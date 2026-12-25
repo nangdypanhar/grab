@@ -6,6 +6,7 @@ A prototype web application for managing external partnership proposals submitte
 
 ---
 
+
 ## Quick Start
 
 ```bash
