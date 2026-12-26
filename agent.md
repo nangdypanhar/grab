@@ -1,10 +1,13 @@
-# GrabGrow — Partnership Portal
+# Grab Partnership Portal
 
-A front-end prototype for Grab Cambodia's event partnership workflow. Organizers submit proposals, and Grab admins review, score, and respond — all in one portal. This is a **demo/ideation prototype** with no backend; all data lives in React state.
+A prototype for Grab Cambodia's event partnership workflow. Organizers submit proposals, and Grab admins review, score, and respond — all in one portal. This is a **demo/ideation prototype**. The React app in `frontend/` still keeps all its data in React state. The NestJS API in `backend/` is set up with a database and migrations, but has no feature endpoints yet and is not connected to the frontend.
 
 ## Quick start
 
+`frontend/` and `backend/` are separate npm projects. Run npm commands inside the one you are working on; there is no root `package.json`.
+
 ```bash
+cd frontend
 npm install
 npm run dev      # Vite dev server → http://localhost:5173
 npm run build    # production build → dist/
@@ -12,22 +15,77 @@ npm run lint     # oxlint
 npm run preview  # preview production build
 ```
 
-Requires Node 24+ (`.tool-versions` pins 26). No backend, no database, no env vars needed.
+```bash
+cd backend
+npm install
+cp .env.example .env
+npm run db:up          # start local PostgreSQL in Docker (localhost:5433); not needed for Supabase
+npm run migration:run  # apply pending migrations
+npm run start:dev      # API with reload → http://localhost:3001
+npm run lint           # oxlint
+npm test               # unit tests (Vitest)
+npm run test:e2e       # e2e tests, need the database running
+npm run db:down        # stop PostgreSQL, data is kept
+```
+
+Requires Node 24+ (`.tool-versions` pins 26). The frontend needs no env vars. The backend needs `.env`, plus Docker when using the local database.
 
 ## Tech stack
+
+### Frontend
 
 | Layer       | Tool                              |
 |-------------|-----------------------------------|
 | Framework   | React 19 (JSX, no TypeScript)     |
 | Bundler     | Vite 8                            |
 | Styling     | Tailwind CSS 3 + custom theme     |
+| UI components | shadcn/ui (Tailwind 3 version, themed with Grab colors) |
 | Linter      | oxlint                            |
-| Icons       | Inline SVGs (no icon library)     |
+| Icons       | Inline SVGs; `lucide-react` only with shadcn/ui |
 | Rich text   | TipTap 3 (`@tiptap/react`, StarterKit, Highlight) |
+
+### Backend
+
+| Layer      | Tool                                        |
+|------------|---------------------------------------------|
+| Framework  | NestJS 12 (TypeScript, ESM)                 |
+| ORM        | TypeORM 1 via `@nestjs/typeorm` (the only ORM; do not add another) |
+| Database   | PostgreSQL 17: Supabase or local Docker (`backend/docker-compose.yml`), chosen in `backend/.env` |
+| Config     | `@nestjs/config`, reads `backend/.env`      |
+| Tests      | Vitest                                      |
+| Linter     | oxlint                                      |
+
+### Frontend state and navigation
 
 No router — navigation is managed via a `view` state string in `App.jsx`. No state management library — plain `useState` / `useCallback`.
 
 ## Folder structure
+
+Top level:
+
+```
+frontend/      # React app
+backend/       # NestJS API
+docs/          # Project docs, sample proposals
+agent.md       # This guide
+```
+
+Backend:
+
+```
+backend/
+├── .env.example              # Copy to .env (never commit .env)
+├── docker-compose.yml        # Local PostgreSQL
+└── src/
+    ├── main.ts               # Starts the API on PORT
+    ├── app.module.ts         # Root module: config + database connection
+    └── database/
+        ├── database.options.ts   # Connection settings shared by the app and the CLI
+        ├── data-source.ts        # Used only by the TypeORM CLI
+        └── migrations/           # Migration files, committed to git
+```
+
+Frontend (inside `frontend/`; other `src/...` paths in this guide are relative to it too, except in the backend section):
 
 ```
 src/
@@ -42,6 +100,7 @@ src/
 │   │   ├── EventForm.jsx         # 2-step form: (1) Contact info + Upload document → (2) Review & Submit
 │   │   ├── EventSubmitted.jsx    # Confirmation screen after submission with progress tracker
 │   │   └── EventStatus.jsx       # Organizer view of a single submission's status and discussion
+│   ├── ui/                   # shadcn/ui components, added with its CLI
 │   └── shared/               # Components used by both roles
 │       ├── Navbar.jsx            # Top nav bar with logo, role switcher, notifications, demo toggle
 │       ├── Dashboard.jsx         # Home view: stat tiles, submission table, admin overview toggle
@@ -56,6 +115,8 @@ src/
 │       ├── CollapsibleText.jsx   # Expandable text block
 │       ├── RichTextEditor.jsx    # TipTap editor with toolbar (offer letters)
 │       └── RichText.jsx          # Sanitized read-only renderer for editor HTML
+├── lib/
+│   └── utils.js              # cn(): merges Tailwind classes, used by shadcn/ui
 ├── data/
 │   ├── discussion.js         # Discussion thread helpers, default clarification questions
 │   ├── scoring.js            # AI scoring criteria and weights (4 dimensions, total 100)
@@ -63,14 +124,94 @@ src/
 │   └── ticketFormat.js       # Date formatting utility for ticket-style display
 public/
 ├── favicon.svg
+```
+
+Docs (at the project root):
+
+```
 docs/
 ├── flow.jpg                  # User flow diagram
 ├── partnership-schemes.md    # Non-technical partnership scheme documentation
 ```
 
+## Backend: database and migrations
+
+### Which database is used
+
+`backend/.env` decides, for the app, the e2e tests and every `migration:*` command. `DATABASE_URL` is used when it is set; otherwise the separate `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD` and `DB_NAME` values are.
+
+- **Supabase**: the URL from the Supabase dashboard (host `aws-1-ap-southeast-1.pooler.supabase.com`). The `db.<ref>.supabase.co` host needs IPv6. SSL is turned on automatically, without verifying the server certificate (add Supabase's CA in `database.options.ts` before production); do not add `?sslmode=...`.
+- **Local Docker** (`npm run db:up`): `postgresql://postgres:1234@localhost:5433/grab-db`, the default in `.env.example`, which also lists the same connection as `DB_*` values.
+
+Supabase gives its public API roles (`anon`, `authenticated`) access to new tables in `public`. Every migration that creates a table must also run `ALTER TABLE "<table>" ENABLE ROW LEVEL SECURITY`, added by hand to the generated `up`. The backend still has full access because it owns the tables. On a new Supabase project, do the same once for TypeORM's own `migrations` table after the first `migration:run`.
+
+### Required for AI agents
+
+Whenever you add, change or remove an entity, do the migration in the same task, without waiting to be asked:
+
+1. Check which database `backend/.env` points to (without printing the password). For local Docker, start it with `npm run db:up`. Apply pending migrations (`npm run migration:run`).
+2. Generate the migration (`npm run migration:generate -- src/database/migrations/<Name>`). Do not write it by hand unless it is a data change or custom SQL.
+3. Read the generated SQL and enable row level security on new tables (see above). If it drops a table or column, or could lose data, stop and ask the user before running it.
+4. Apply it (`npm run migration:run`) and confirm with `npm run migration:show`.
+5. Tell the user which migration was added and what it changes.
+
+The task is not finished while an entity change has no migration. Supabase is the development database for now, so migrations may run there. Once it holds real data or serves a deployed app, ask the user before running or reverting any migration on it. Never turn on `synchronize`.
+
+### How it works
+
+- An **entity** (`*.entity.ts`) is a class describing one table.
+- A **migration** is a file with the SQL to change the database (`up`) and undo that change (`down`).
+- TypeORM records applied migrations in a `migrations` table, so each one runs once per database.
+- `synchronize` is off and must stay off: it changes tables automatically and can delete data. Every schema change goes through a migration.
+- The app does not run migrations at startup. Run them yourself, and before starting a new version when deploying.
+
+### Changing the schema
+
+1. Create or edit an entity, e.g. `src/submissions/submission.entity.ts`:
+
+   ```ts
+   import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
+
+   @Entity('submissions')
+   export class Submission {
+     @PrimaryGeneratedColumn('uuid')
+     id: string;
+
+     @Column()
+     title: string;
+   }
+   ```
+
+2. For a new entity, register it in its feature module with `TypeOrmModule.forFeature([Submission])`, and import that module in `AppModule`. Inject it with `@InjectRepository(Submission)`.
+3. With the database running and up to date, generate the migration:
+
+   ```bash
+   npm run migration:generate -- src/database/migrations/CreateSubmissions
+   ```
+
+4. Read the generated SQL. A renamed column is often generated as drop + add, which loses its data; edit it to a rename.
+5. Apply it with `npm run migration:run`, then commit the entity and migration together.
+
+### Commands
+
+| Command (in `backend/`) | What it does |
+|---|---|
+| `npm run migration:generate -- src/database/migrations/<Name>` | Compares entities with the database and writes a migration |
+| `npm run migration:create -- src/database/migrations/<Name>` | Creates an empty migration, for data changes or custom SQL |
+| `npm run migration:run` | Applies all pending migrations |
+| `npm run migration:revert` | Undoes the last applied migration |
+| `npm run migration:show` | Lists migrations; `[X]` means applied |
+
+### Rules
+
+- Never edit a migration that is already shared or deployed. Add a new one.
+- Entity files must end in `.entity.ts`, or the CLI will not find them.
+- Relative imports in the backend end in `.js` (ESM), even for `.ts` files.
+- There are no entities or migrations yet; `Submission` above is only an example.
+
 ## Design system / color codes
 
-Defined in `tailwind.config.js` under `theme.extend.colors.grab`:
+Defined in `frontend/tailwind.config.js` under `theme.extend.colors.grab`:
 
 | Token                | Hex       | Usage                                    |
 |----------------------|-----------|------------------------------------------|
@@ -99,6 +240,37 @@ Additional hardcoded colors used in components:
 **Border radius tokens**: `grab-sm` (4px), `grab-md` (8px), `grab-lg` (12px), `grab-xl` (16px).
 
 **Font**: Inter (via system fallback stack). The GrabPartnership logo uses Poppins for the word mark.
+
+## UI components (shadcn/ui)
+
+shadcn/ui is the UI component library for the frontend. Its components are copied into `frontend/src/components/ui/`, so they are our code and can be edited.
+
+Add a component (run in `frontend/`):
+
+```bash
+yes '' | npx shadcn@2.3.0 add dialog --yes
+```
+
+`yes ''` answers the CLI's React 19 question, which otherwise waits for a key press.
+
+Use it:
+
+```jsx
+import { Button } from '@/components/ui/button';
+
+<Button onClick={onSave}>Save</Button>
+<Button variant="outline" size="sm">Cancel</Button>
+```
+
+Rules:
+
+- Always use `shadcn@2.3.0`. `shadcn@latest` is for Tailwind 4 and this project uses Tailwind 3. Do not run `shadcn init`; it is already set up (`components.json`).
+- Before building a standard control by hand, check `components/ui/` first, then add it from shadcn/ui. Do not add another UI library (MUI, Ant Design, Chakra).
+- Keep `Ticket` for summary/review cards. Do not rewrite existing screens to shadcn/ui unless the user asks.
+- Colors come from the variables in `src/index.css`, set to the Grab palette (`primary` is Grab green). Use `bg-primary`, `text-muted-foreground` and so on, not new hex values. If a Grab color changes in `tailwind.config.js`, change the variable too.
+- Pass extra classes through `className`; components merge them with `cn()` from `@/lib/utils`.
+- `@/` points to `frontend/src/`.
+- After adding a component, check `git diff` for unexpected changes to `tailwind.config.js` and `src/index.css`, then run `npm run build`.
 
 ## Key features
 
@@ -144,10 +316,13 @@ Toggle from the navbar — shows organizer and admin panels side by side so you 
 
 ## Conventions
 
+Frontend:
+
 - All components are function components with hooks
 - No TypeScript — plain `.jsx` files
 - Styling is Tailwind utility classes inline, no CSS modules or styled-components
-- Icons are inline SVGs, not from an icon library
+- Use shadcn/ui for new standard UI (buttons, inputs, dialogs, dropdowns, tabs); see "UI components (shadcn/ui)"
+- Icons are inline SVGs. `lucide-react` is allowed inside shadcn/ui components and next to them
 - No comments unless explaining a non-obvious "why"
 - `useCallback` is used for event handlers passed as props
 - Form state uses a single `useState` object updated via a generic `update(field, value)` helper
@@ -155,9 +330,9 @@ Toggle from the navbar — shows organizer and admin panels side by side so you 
 
 ## What is NOT built yet
 
-- No backend / API — all data is in-memory React state
+- No feature endpoints, entities or migrations in the backend; the frontend does not call it and keeps all data in React state
 - No authentication or user accounts
 - No real file upload — files are captured client-side only (name + size)
 - No PDF parsing — the form collects only the document file reference and contact info
-- No database or persistence — refreshing the page resets everything
+- No persistence in the frontend — refreshing the page resets everything
 - No routing library — view state is a string
