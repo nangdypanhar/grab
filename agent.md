@@ -39,8 +39,9 @@ Requires Node 24+ (`.tool-versions` pins 26). The frontend needs no env vars. Th
 | Framework   | React 19 (JSX, no TypeScript)     |
 | Bundler     | Vite 8                            |
 | Styling     | Tailwind CSS 3 + custom theme     |
+| UI components | shadcn/ui (Tailwind 3 version, themed with Grab colors) |
 | Linter      | oxlint                            |
-| Icons       | Inline SVGs (no icon library)     |
+| Icons       | Inline SVGs; `lucide-react` only with shadcn/ui |
 | Rich text   | TipTap 3 (`@tiptap/react`, StarterKit, Highlight) |
 
 ### Backend
@@ -99,6 +100,7 @@ src/
 │   │   ├── EventForm.jsx         # 2-step form: (1) Contact info + Upload document → (2) Review & Submit
 │   │   ├── EventSubmitted.jsx    # Confirmation screen after submission with progress tracker
 │   │   └── EventStatus.jsx       # Organizer view of a single submission's status and discussion
+│   ├── ui/                   # shadcn/ui components, added with its CLI
 │   └── shared/               # Components used by both roles
 │       ├── Navbar.jsx            # Top nav bar with logo, role switcher, notifications, demo toggle
 │       ├── Dashboard.jsx         # Home view: stat tiles, submission table, admin overview toggle
@@ -113,6 +115,8 @@ src/
 │       ├── CollapsibleText.jsx   # Expandable text block
 │       ├── RichTextEditor.jsx    # TipTap editor with toolbar (offer letters)
 │       └── RichText.jsx          # Sanitized read-only renderer for editor HTML
+├── lib/
+│   └── utils.js              # cn(): merges Tailwind classes, used by shadcn/ui
 ├── data/
 │   ├── discussion.js         # Discussion thread helpers, default clarification questions
 │   ├── scoring.js            # AI scoring criteria and weights (4 dimensions, total 100)
@@ -237,6 +241,37 @@ Additional hardcoded colors used in components:
 
 **Font**: Inter (via system fallback stack). The GrabPartnership logo uses Poppins for the word mark.
 
+## UI components (shadcn/ui)
+
+shadcn/ui is the UI component library for the frontend. Its components are copied into `frontend/src/components/ui/`, so they are our code and can be edited.
+
+Add a component (run in `frontend/`):
+
+```bash
+yes '' | npx shadcn@2.3.0 add dialog --yes
+```
+
+`yes ''` answers the CLI's React 19 question, which otherwise waits for a key press.
+
+Use it:
+
+```jsx
+import { Button } from '@/components/ui/button';
+
+<Button onClick={onSave}>Save</Button>
+<Button variant="outline" size="sm">Cancel</Button>
+```
+
+Rules:
+
+- Always use `shadcn@2.3.0`. `shadcn@latest` is for Tailwind 4 and this project uses Tailwind 3. Do not run `shadcn init`; it is already set up (`components.json`).
+- Before building a standard control by hand, check `components/ui/` first, then add it from shadcn/ui. Do not add another UI library (MUI, Ant Design, Chakra).
+- Keep `Ticket` for summary/review cards. Do not rewrite existing screens to shadcn/ui unless the user asks.
+- Colors come from the variables in `src/index.css`, set to the Grab palette (`primary` is Grab green). Use `bg-primary`, `text-muted-foreground` and so on, not new hex values. If a Grab color changes in `tailwind.config.js`, change the variable too.
+- Pass extra classes through `className`; components merge them with `cn()` from `@/lib/utils`.
+- `@/` points to `frontend/src/`.
+- After adding a component, check `git diff` for unexpected changes to `tailwind.config.js` and `src/index.css`, then run `npm run build`.
+
 ## Key features
 
 ### Dual-role system
@@ -286,7 +321,8 @@ Frontend:
 - All components are function components with hooks
 - No TypeScript — plain `.jsx` files
 - Styling is Tailwind utility classes inline, no CSS modules or styled-components
-- Icons are inline SVGs, not from an icon library
+- Use shadcn/ui for new standard UI (buttons, inputs, dialogs, dropdowns, tabs); see "UI components (shadcn/ui)"
+- Icons are inline SVGs. `lucide-react` is allowed inside shadcn/ui components and next to them
 - No comments unless explaining a non-obvious "why"
 - `useCallback` is used for event handlers passed as props
 - Form state uses a single `useState` object updated via a generic `update(field, value)` helper

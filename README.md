@@ -34,7 +34,7 @@ See [`agent.md`](agent.md) for how the database and migrations work.
 | Layer     | Technology                        |
 | --------- | --------------------------------- |
 | Framework | React 19 + Vite 8                 |
-| Styling   | Tailwind CSS 3                    |
+| Styling   | Tailwind CSS 3, shadcn/ui         |
 | Language  | JavaScript (JSX) in the frontend, TypeScript in the backend |
 | State     | React `useState` (no external lib)|
 | Backend   | NestJS 12, TypeORM, PostgreSQL (not connected to the frontend yet) |
