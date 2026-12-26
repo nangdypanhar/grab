@@ -8,7 +8,7 @@ The AI Draft Proposal (admin → *Provide Offer* → *AI Draft Proposal*) applie
 - Requests outside the schemes are listed in the **Outside Standard Schemes** card, each with an AI suggestion on how to handle it.
 - When nothing is outside the schemes, the proposal shows **"All requests fit within standard schemes"**.
 
-> The rules live in code at [`src/data/partnershipSchemes.js`](../src/data/partnershipSchemes.js). Scheme sizing (discounts, caps, redemptions) lives in `generatePromoSchemes` in [`src/components/AdminReview.jsx`](../src/components/AdminReview.jsx). If you change a rule, update this document too.
+> The rules live in code at [`frontend/src/data/partnershipSchemes.js`](../frontend/src/data/partnershipSchemes.js). Scheme sizing (discounts, caps, redemptions) lives in `generatePromoSchemes` in [`frontend/src/components/admin/AdminReview.jsx`](../frontend/src/components/admin/AdminReview.jsx). If you change a rule, update this document too.
 
 ---
 

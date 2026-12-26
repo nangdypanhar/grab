@@ -1,10 +1,13 @@
 # GrabGrow — Partnership Portal
 
-A front-end prototype for Grab Cambodia's event partnership workflow. Organizers submit proposals, and Grab admins review, score, and respond — all in one portal. This is a **demo/ideation prototype** with no backend; all data lives in React state.
+A prototype for Grab Cambodia's event partnership workflow. Organizers submit proposals, and Grab admins review, score, and respond — all in one portal. This is a **demo/ideation prototype**. The React app in `frontend/` still keeps all its data in React state. The NestJS API in `backend/` is set up with a database and migrations, but has no feature endpoints yet and is not connected to the frontend.
 
 ## Quick start
 
+`frontend/` and `backend/` are separate npm projects. Run npm commands inside the one you are working on; there is no root `package.json`.
+
 ```bash
+cd frontend
 npm install
 npm run dev      # Vite dev server → http://localhost:5173
 npm run build    # production build → dist/
@@ -12,9 +15,24 @@ npm run lint     # oxlint
 npm run preview  # preview production build
 ```
 
-Requires Node 24+ (`.tool-versions` pins 26). No backend, no database, no env vars needed.
+```bash
+cd backend
+npm install
+cp .env.example .env
+npm run db:up          # start PostgreSQL in Docker (localhost:5433)
+npm run migration:run  # apply pending migrations
+npm run start:dev      # API with reload → http://localhost:3001
+npm run lint           # oxlint
+npm test               # unit tests (Vitest)
+npm run test:e2e       # e2e tests, need the database running
+npm run db:down        # stop PostgreSQL, data is kept
+```
+
+Requires Node 24+ (`.tool-versions` pins 26). The frontend needs no env vars. The backend needs `.env` and Docker.
 
 ## Tech stack
+
+### Frontend
 
 | Layer       | Tool                              |
 |-------------|-----------------------------------|
@@ -25,9 +43,48 @@ Requires Node 24+ (`.tool-versions` pins 26). No backend, no database, no env va
 | Icons       | Inline SVGs (no icon library)     |
 | Rich text   | TipTap 3 (`@tiptap/react`, StarterKit, Highlight) |
 
+### Backend
+
+| Layer      | Tool                                        |
+|------------|---------------------------------------------|
+| Framework  | NestJS 12 (TypeScript, ESM)                 |
+| ORM        | TypeORM 1 via `@nestjs/typeorm` (the only ORM; do not add another) |
+| Database   | PostgreSQL 17 (`backend/docker-compose.yml`) |
+| Config     | `@nestjs/config`, reads `backend/.env`      |
+| Tests      | Vitest                                      |
+| Linter     | oxlint                                      |
+
+### Frontend state and navigation
+
 No router — navigation is managed via a `view` state string in `App.jsx`. No state management library — plain `useState` / `useCallback`.
 
 ## Folder structure
+
+Top level:
+
+```
+frontend/      # React app
+backend/       # NestJS API
+docs/          # Project docs, sample proposals
+agent.md       # This guide
+```
+
+Backend:
+
+```
+backend/
+├── .env.example              # Copy to .env (never commit .env)
+├── docker-compose.yml        # Local PostgreSQL
+└── src/
+    ├── main.ts               # Starts the API on PORT
+    ├── app.module.ts         # Root module: config + database connection
+    └── database/
+        ├── database.options.ts   # Connection settings shared by the app and the CLI
+        ├── data-source.ts        # Used only by the TypeORM CLI
+        └── migrations/           # Migration files, committed to git
+```
+
+Frontend (inside `frontend/`; other `src/...` paths in this guide are relative to it too, except in the backend section):
 
 ```
 src/
@@ -63,14 +120,85 @@ src/
 │   └── ticketFormat.js       # Date formatting utility for ticket-style display
 public/
 ├── favicon.svg
+```
+
+Docs (at the project root):
+
+```
 docs/
 ├── flow.jpg                  # User flow diagram
 ├── partnership-schemes.md    # Non-technical partnership scheme documentation
 ```
 
+## Backend: database and migrations
+
+### Required for AI agents
+
+Whenever you add, change or remove an entity, do the migration in the same task, without waiting to be asked:
+
+1. Start the database (`npm run db:up`) and apply pending migrations (`npm run migration:run`).
+2. Generate the migration (`npm run migration:generate -- src/database/migrations/<Name>`). Do not write it by hand unless it is a data change or custom SQL.
+3. Read the generated SQL. If it drops a table or column, or could lose data, stop and ask the user before running it.
+4. Apply it to the local database (`npm run migration:run`) and confirm with `npm run migration:show`.
+5. Tell the user which migration was added and what it changes.
+
+The task is not finished while an entity change has no migration. Only run migrations against the local database; never against a shared or production one unless the user asks. Never turn on `synchronize`.
+
+### How it works
+
+- An **entity** (`*.entity.ts`) is a class describing one table.
+- A **migration** is a file with the SQL to change the database (`up`) and undo that change (`down`).
+- TypeORM records applied migrations in a `migrations` table, so each one runs once per database.
+- `synchronize` is off and must stay off: it changes tables automatically and can delete data. Every schema change goes through a migration.
+- The app does not run migrations at startup. Run them yourself, and before starting a new version when deploying.
+
+### Changing the schema
+
+1. Create or edit an entity, e.g. `src/submissions/submission.entity.ts`:
+
+   ```ts
+   import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
+
+   @Entity('submissions')
+   export class Submission {
+     @PrimaryGeneratedColumn('uuid')
+     id: string;
+
+     @Column()
+     title: string;
+   }
+   ```
+
+2. For a new entity, register it in its feature module with `TypeOrmModule.forFeature([Submission])`, and import that module in `AppModule`. Inject it with `@InjectRepository(Submission)`.
+3. With the database running and up to date, generate the migration:
+
+   ```bash
+   npm run migration:generate -- src/database/migrations/CreateSubmissions
+   ```
+
+4. Read the generated SQL. A renamed column is often generated as drop + add, which loses its data; edit it to a rename.
+5. Apply it with `npm run migration:run`, then commit the entity and migration together.
+
+### Commands
+
+| Command (in `backend/`) | What it does |
+|---|---|
+| `npm run migration:generate -- src/database/migrations/<Name>` | Compares entities with the database and writes a migration |
+| `npm run migration:create -- src/database/migrations/<Name>` | Creates an empty migration, for data changes or custom SQL |
+| `npm run migration:run` | Applies all pending migrations |
+| `npm run migration:revert` | Undoes the last applied migration |
+| `npm run migration:show` | Lists migrations; `[X]` means applied |
+
+### Rules
+
+- Never edit a migration that is already shared or deployed. Add a new one.
+- Entity files must end in `.entity.ts`, or the CLI will not find them.
+- Relative imports in the backend end in `.js` (ESM), even for `.ts` files.
+- There are no entities or migrations yet; `Submission` above is only an example.
+
 ## Design system / color codes
 
-Defined in `tailwind.config.js` under `theme.extend.colors.grab`:
+Defined in `frontend/tailwind.config.js` under `theme.extend.colors.grab`:
 
 | Token                | Hex       | Usage                                    |
 |----------------------|-----------|------------------------------------------|
@@ -144,6 +272,8 @@ Toggle from the navbar — shows organizer and admin panels side by side so you 
 
 ## Conventions
 
+Frontend:
+
 - All components are function components with hooks
 - No TypeScript — plain `.jsx` files
 - Styling is Tailwind utility classes inline, no CSS modules or styled-components
@@ -155,9 +285,9 @@ Toggle from the navbar — shows organizer and admin panels side by side so you 
 
 ## What is NOT built yet
 
-- No backend / API — all data is in-memory React state
+- No feature endpoints, entities or migrations in the backend; the frontend does not call it and keeps all data in React state
 - No authentication or user accounts
 - No real file upload — files are captured client-side only (name + size)
 - No PDF parsing — the form collects only the document file reference and contact info
-- No database or persistence — refreshing the page resets everything
+- No persistence in the frontend — refreshing the page resets everything
 - No routing library — view state is a string

@@ -2,18 +2,32 @@
 
 A prototype web application for managing external partnership proposals submitted to **Grab Cambodia**. Built as a functional demo to showcase how organizers submit event sponsorship requests and how Grab admins review, analyze, and respond using AI-assisted tools.
 
-> **Status**: Prototype / Demo — uses mock data and simulated AI. No backend or real API integration.
+> **Status**: Prototype / Demo — uses mock data and simulated AI. The NestJS backend is set up, but the frontend does not use it yet.
 
 ---
 
 ## Quick Start
 
+Frontend (works on its own):
+
 ```bash
+cd frontend
 npm install
-npm run dev
+npm run dev            # http://localhost:5173
 ```
 
-Opens at `http://localhost:5173`. No environment variables needed.
+Backend (needs Docker for PostgreSQL):
+
+```bash
+cd backend
+npm install
+cp .env.example .env
+npm run db:up
+npm run migration:run
+npm run start:dev      # http://localhost:3001
+```
+
+See [`agent.md`](agent.md) for how the database and migrations work.
 
 ## Tech Stack
 
@@ -21,9 +35,9 @@ Opens at `http://localhost:5173`. No environment variables needed.
 | --------- | --------------------------------- |
 | Framework | React 19 + Vite 8                 |
 | Styling   | Tailwind CSS 3                    |
-| Language  | JavaScript (JSX, no TypeScript)   |
+| Language  | JavaScript (JSX) in the frontend, TypeScript in the backend |
 | State     | React `useState` (no external lib)|
-| Backend   | None (all data is in-memory mock) |
+| Backend   | NestJS 12, TypeORM, PostgreSQL (not connected to the frontend yet) |
 
 ---
 
@@ -57,7 +71,7 @@ Every submitted proposal receives an automated score (0-100) based on 4 criteria
 - **Measurable Value** (max 20) — How easily results can be tracked (promo redemptions, sign-ups, attendance)
 - **Brand Visibility** (max 25) — Logo placement and digital exposure opportunities
 
-These are starting weights, defined in `src/data/scoring.js`. They should be validated against past partnership outcomes rather than treated as a formal model.
+These are starting weights, defined in `frontend/src/data/scoring.js`. They should be validated against past partnership outcomes rather than treated as a formal model.
 
 Scores determine the event's potential rating: High (70+), Medium (45-69), Low (<45).
 
@@ -83,7 +97,7 @@ Not every request fits the standard schemes. The draft proposal sorts the organi
 - **Within scheme**: ride/food/delivery promos, in-app visibility, and cash **up to the level's cap** (Premium $5,000 · Standard $3,000 · Basic none). These appear as toggleable promo cards.
 - **Special cases**: cash above the cap, co-branded merchandise, recruitment booths, venue/training/catering, logistics, merchant/vendor partnerships, and budgets of $50,000+. These appear in the collapsible **Outside Standard Schemes** card with an AI suggestion each.
 
-Full rules and how each sample application is classified: [`docs/partnership-schemes.md`](docs/partnership-schemes.md). The rules are defined in [`src/data/partnershipSchemes.js`](src/data/partnershipSchemes.js).
+Full rules and how each sample application is classified: [`docs/partnership-schemes.md`](docs/partnership-schemes.md). The rules are defined in [`frontend/src/data/partnershipSchemes.js`](frontend/src/data/partnershipSchemes.js).
 
 ### Admin Review Tabs
 - **Overview** — Proposal metadata, full detail table, what organizer offers vs wants
@@ -107,8 +121,10 @@ review → waiting (discussion) → decision (offer sent) → closed (success/de
 
 ## Project Structure
 
+`backend/` holds the NestJS API. The React app is in `frontend/`:
+
 ```
-src/
+frontend/src/
   App.jsx                    # Root app, demo mode, mock data, routing
   main.jsx                   # Entry point
   index.css                  # Global styles, Tailwind, animations
@@ -207,12 +223,12 @@ This is a prototype built for internal demonstration. To run locally:
 
 ```bash
 git clone <repo-url>
-cd grab
+cd grab/frontend
 npm install
 npm run dev
 ```
 
-Build for production:
+Build the frontend for production (from `frontend/`):
 ```bash
 npm run build
 npm run preview
