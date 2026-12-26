@@ -1,4 +1,4 @@
-# GrabGrow — Partnership Portal
+# Grab Partnership Portal
 
 A prototype for Grab Cambodia's event partnership workflow. Organizers submit proposals, and Grab admins review, score, and respond — all in one portal. This is a **demo/ideation prototype**. The React app in `frontend/` still keeps all its data in React state. The NestJS API in `backend/` is set up with a database and migrations, but has no feature endpoints yet and is not connected to the frontend.
 
@@ -19,7 +19,7 @@ npm run preview  # preview production build
 cd backend
 npm install
 cp .env.example .env
-npm run db:up          # start PostgreSQL in Docker (localhost:5433)
+npm run db:up          # start local PostgreSQL in Docker (localhost:5433); not needed for Supabase
 npm run migration:run  # apply pending migrations
 npm run start:dev      # API with reload → http://localhost:3001
 npm run lint           # oxlint
@@ -28,7 +28,7 @@ npm run test:e2e       # e2e tests, need the database running
 npm run db:down        # stop PostgreSQL, data is kept
 ```
 
-Requires Node 24+ (`.tool-versions` pins 26). The frontend needs no env vars. The backend needs `.env` and Docker.
+Requires Node 24+ (`.tool-versions` pins 26). The frontend needs no env vars. The backend needs `.env`, plus Docker when using the local database.
 
 ## Tech stack
 
@@ -49,7 +49,7 @@ Requires Node 24+ (`.tool-versions` pins 26). The frontend needs no env vars. Th
 |------------|---------------------------------------------|
 | Framework  | NestJS 12 (TypeScript, ESM)                 |
 | ORM        | TypeORM 1 via `@nestjs/typeorm` (the only ORM; do not add another) |
-| Database   | PostgreSQL 17 (`backend/docker-compose.yml`) |
+| Database   | PostgreSQL 17: Supabase or local Docker (`backend/docker-compose.yml`), chosen in `backend/.env` |
 | Config     | `@nestjs/config`, reads `backend/.env`      |
 | Tests      | Vitest                                      |
 | Linter     | oxlint                                      |
@@ -132,17 +132,26 @@ docs/
 
 ## Backend: database and migrations
 
+### Which database is used
+
+`backend/.env` decides, for the app, the e2e tests and every `migration:*` command. `DATABASE_URL` is used when it is set; otherwise the separate `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD` and `DB_NAME` values are.
+
+- **Supabase**: the URL from the Supabase dashboard (host `aws-1-ap-southeast-1.pooler.supabase.com`). The `db.<ref>.supabase.co` host needs IPv6. SSL is turned on automatically, without verifying the server certificate (add Supabase's CA in `database.options.ts` before production); do not add `?sslmode=...`.
+- **Local Docker** (`npm run db:up`): `postgresql://postgres:1234@localhost:5433/grab-db`, the default in `.env.example`, which also lists the same connection as `DB_*` values.
+
+Supabase gives its public API roles (`anon`, `authenticated`) access to new tables in `public`. Every migration that creates a table must also run `ALTER TABLE "<table>" ENABLE ROW LEVEL SECURITY`, added by hand to the generated `up`. The backend still has full access because it owns the tables. On a new Supabase project, do the same once for TypeORM's own `migrations` table after the first `migration:run`.
+
 ### Required for AI agents
 
 Whenever you add, change or remove an entity, do the migration in the same task, without waiting to be asked:
 
-1. Start the database (`npm run db:up`) and apply pending migrations (`npm run migration:run`).
+1. Check which database `backend/.env` points to (without printing the password). For local Docker, start it with `npm run db:up`. Apply pending migrations (`npm run migration:run`).
 2. Generate the migration (`npm run migration:generate -- src/database/migrations/<Name>`). Do not write it by hand unless it is a data change or custom SQL.
-3. Read the generated SQL. If it drops a table or column, or could lose data, stop and ask the user before running it.
-4. Apply it to the local database (`npm run migration:run`) and confirm with `npm run migration:show`.
+3. Read the generated SQL and enable row level security on new tables (see above). If it drops a table or column, or could lose data, stop and ask the user before running it.
+4. Apply it (`npm run migration:run`) and confirm with `npm run migration:show`.
 5. Tell the user which migration was added and what it changes.
 
-The task is not finished while an entity change has no migration. Only run migrations against the local database; never against a shared or production one unless the user asks. Never turn on `synchronize`.
+The task is not finished while an entity change has no migration. Supabase is the development database for now, so migrations may run there. Once it holds real data or serves a deployed app, ask the user before running or reverting any migration on it. Never turn on `synchronize`.
 
 ### How it works
 

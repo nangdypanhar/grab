@@ -16,13 +16,13 @@ npm install
 npm run dev            # http://localhost:5173
 ```
 
-Backend (needs Docker for PostgreSQL):
+Backend (`DATABASE_URL` in `.env` sets the database; the default is local PostgreSQL in Docker):
 
 ```bash
 cd backend
 npm install
 cp .env.example .env
-npm run db:up
+npm run db:up          # only for the local database
 npm run migration:run
 npm run start:dev      # http://localhost:3001
 ```

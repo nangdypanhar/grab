@@ -33,7 +33,7 @@ When a task says how to test, follow it. When it says nothing, cover the behavio
 
 ## Database migrations (required)
 
-Every entity change needs a TypeORM migration in the same task: generate it, read the SQL, run it on the local database, and tell the user. Ask first if it could lose data. Follow "Backend: database and migrations" in `../agent.md`.
+Every entity change needs a TypeORM migration in the same task: generate it, read the SQL, enable row level security on new tables, run it on the database set in `.env`, and tell the user. Ask first if it could lose data. Follow "Backend: database and migrations" in `../agent.md`.
 
 ## Production data: NestJS Observe
 
