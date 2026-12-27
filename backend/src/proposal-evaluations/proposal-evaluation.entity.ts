@@ -1,0 +1,39 @@
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
+import type { EngineResult } from './ai-engine.client.js';
+
+export type EvaluationStatus = 'processing' | 'completed' | 'failed';
+
+@Entity('proposal_evaluations')
+export class ProposalEvaluation {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Column('text')
+  fileName: string;
+
+  @Column('text', { default: 'processing' })
+  status: EvaluationStatus;
+
+  /** What the AI read from the document: organizer, budget, missing fields... */
+  @Column('jsonb', { nullable: true })
+  information: EngineResult['information'] | null;
+
+  /** Score, recommendation and the evidence for each check. */
+  @Column('jsonb', { nullable: true })
+  evaluation: EngineResult['evaluation'] | null;
+
+  /** Why it failed, safe to show to the user. */
+  @Column('text', { nullable: true })
+  error: string | null;
+
+  @CreateDateColumn({ type: 'timestamptz' })
+  createdAt: Date;
+
+  @Column('timestamptz', { nullable: true })
+  finishedAt: Date | null;
+}
