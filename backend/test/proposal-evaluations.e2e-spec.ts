@@ -5,6 +5,7 @@ import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { Repository } from 'typeorm';
 import { AppModule } from './../src/app.module.js';
+import { configureApp } from './../src/configure-app.js';
 import {
   AiEngineClient,
   AiEngineError,
@@ -23,6 +24,7 @@ describe('Proposal evaluations (e2e)', () => {
       .useValue({ evaluate })
       .compile();
     app = module.createNestApplication();
+    configureApp(app);
     await app.init();
   });
 
@@ -36,7 +38,7 @@ describe('Proposal evaluations (e2e)', () => {
 
   const upload = async (name: string) => {
     const response = await request(app.getHttpServer())
-      .post('/proposal-evaluations')
+      .post('/api/v1/proposal-evaluations')
       .attach('file', Buffer.from('content'), name)
       .expect(202);
     const body = response.body as ProposalEvaluationResponse;
@@ -46,7 +48,7 @@ describe('Proposal evaluations (e2e)', () => {
 
   const get = async (id: string) => {
     const response = await request(app.getHttpServer())
-      .get(`/proposal-evaluations/${id}`)
+      .get(`/api/v1/proposal-evaluations/${id}`)
       .expect(200);
     return response.body as ProposalEvaluationResponse;
   };
@@ -96,7 +98,7 @@ describe('Proposal evaluations (e2e)', () => {
 
   it('rejects bad requests', async () => {
     const server = app.getHttpServer();
-    const post = () => request(server).post('/proposal-evaluations');
+    const post = () => request(server).post('/api/v1/proposal-evaluations');
 
     await post().expect(400);
     await post().attach('file', Buffer.from('x'), 'a.exe').expect(400);
@@ -104,9 +106,9 @@ describe('Proposal evaluations (e2e)', () => {
     await post()
       .attach('file', Buffer.alloc(50 * 1024 * 1024 + 1), 'a.pdf')
       .expect(413);
-    await request(server).get('/proposal-evaluations/nope').expect(400);
+    await request(server).get('/api/v1/proposal-evaluations/nope').expect(400);
     await request(server)
-      .get('/proposal-evaluations/00000000-0000-4000-8000-000000000000')
+      .get('/api/v1/proposal-evaluations/00000000-0000-4000-8000-000000000000')
       .expect(404);
   });
 });
