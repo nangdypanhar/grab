@@ -1,6 +1,6 @@
 # Grab Partnership Portal
 
-A prototype for Grab Cambodia's event partnership workflow. Organizers submit proposals, and Grab admins review, score, and respond — all in one portal. This is a **demo/ideation prototype**. The React app in `frontend/` runs a complete demo on its own and keeps its data in the browser. The NestJS API in `backend/` has one feature, AI proposal evaluation, which uses the Python service in `ai-engine/`. The frontend is not connected to it yet.
+A prototype for Grab Cambodia's event partnership workflow. Organizers submit proposals, and Grab admins review, score, and respond — all in one portal. This is a **demo/ideation prototype**. The React app in `frontend/` runs a complete demo on its own and keeps its data in the browser. The NestJS API in `backend/` has sign-up and login with JWT, and AI proposal evaluation, which uses the Python service in `ai-engine/`. The frontend is not connected to it yet.
 
 ## Quick start
 
@@ -74,7 +74,7 @@ Python 3.12, FastAPI, Docling with RapidOCR (reads documents), Gemini via `googl
 
 ### Frontend state and navigation
 
-React Router gives every page an address, and proposals keep theirs by ID. The filters of the queue are in the address too. TanStack Query holds what the features read. Forms use local `useState`.
+React Router gives every page an address, and proposals keep theirs by ID. The filters, the order and the page of the queue are in the address too. TanStack Query holds what the features read. Forms use local `useState`.
 
 ## Folder structure
 
@@ -97,6 +97,8 @@ backend/
 └── src/
     ├── main.ts               # Starts the API on PORT
     ├── app.module.ts         # Root module: config + database connection
+    ├── auth/                 # Sign-up, login, JWT guard
+    ├── users/                # Users and their password hashes
     ├── proposal-evaluations/ # Upload a proposal, evaluate it with the AI engine, read the result
     └── database/
         ├── database.options.ts   # Connection settings shared by the app and the CLI
@@ -145,12 +147,30 @@ docs/
 └── partnership-schemes.md    # Non-technical partnership scheme documentation
 ```
 
+Every endpoint is under `/api/v1`, set in `src/configure-app.ts`. Controllers leave the prefix out: `@Controller('auth')` answers on `/api/v1/auth`. E2e tests call `configureApp(app)` before `app.init()`.
+
+Interactive API docs (Swagger) are on `http://localhost:3001/docs`, set up in `src/swagger.ts`. Give every new endpoint its `@Api...` decorators.
+
+## Backend: sign-up and login
+
+| Endpoint | What it does |
+|---|---|
+| `POST /api/v1/auth/register` | `name`, `email`, `password` (8 to 72 characters). Answers `201` with the account, `409` when the email is taken |
+| `POST /api/v1/auth/login` | `email`, `password`. Answers `{ access_token }`, a JWT that is valid for one day |
+| `GET /api/v1/auth/me` | The account of the token in `Authorization: Bearer <token>` |
+
+- Protect a route with `@UseGuards(JwtAuthGuard)`; `request.user` is then `{ id, email }`.
+- `JWT_SECRET` in `backend/.env` is required. Changing it signs everyone out.
+- Tokens are not stored, so the server cannot end one early: signing out means that the client forgets its token. The `sessions` table is not used.
+- Passwords are bcrypt hashes in `local_credentials`, apart from `users`.
+- Everyone who registers is an organizer. Reviewers and roles are not built yet.
+
 ## Backend: AI proposal evaluation
 
 | Endpoint | What it does |
 |---|---|
-| `POST /proposal-evaluations` | Multipart upload, field `file` (PDF, DOCX or PPTX, up to 50 MB). Answers `202` at once with an `id` and `status: "processing"` |
-| `GET /proposal-evaluations/:id` | The evaluation. Poll it until `status` is `completed` or `failed` |
+| `POST /api/v1/proposal-evaluations` | Multipart upload, field `file` (PDF, DOCX or PPTX, up to 50 MB). Answers `202` at once with an `id` and `status: "processing"` |
+| `GET /api/v1/proposal-evaluations/:id` | The evaluation. Poll it until `status` is `completed` or `failed` |
 
 - `AiEngineClient` sends the file to `POST /evaluate` on the engine (`AI_ENGINE_URL`). Its `EngineResult` type mirrors the engine's response, so change both together. Fields inside `information` and `evaluation` keep the engine's snake_case names.
 - `information` holds what was extracted (organizer, budget, timeline...) with page evidence and missing fields. `evaluation` holds the score out of 100, recommendation, and the reason and quotes for each check.
@@ -233,6 +253,7 @@ The task is not finished while an entity change has no migration. Supabase is th
 - Entity files must end in `.entity.ts`, or the CLI will not find them.
 - Relative imports in the backend end in `.js` (ESM), even for `.ts` files.
 - `Submission` above is only an example; it does not exist.
+- The Supabase database has tables whose migrations are not in this repo (`CreateIdentity` to `CreateEvaluation`), `users` and `local_credentials` among them. A new local database does not get them, so sign-up and login do not work there yet.
 
 ## Design system
 
@@ -245,11 +266,14 @@ The approved design is `design-prototype-v2/` (open its `index.html`). The app f
 | `--page`, `--surface`, `--sunken` | `#f6f8f7`, `#ffffff`, `#eef2f0` | Page, cards, inner areas |
 | `--text`, `--text-secondary`, `--text-muted` | `#17211c`, `#4a5750`, `#5f6c65` | Text |
 | `--border`, `--border-strong`, `--focus` | `#dce3df`, `#7c8a83`, `#0b5cc4` | Lines, fields, focus ring |
-| `--info-*`, `--warning-*`, `--success-*`, `--offer-*`, `--danger` | see the file | States |
+| `--info-*`, `--warning-*`, `--success-*`, `--offer-*`, `--danger`, `--danger-bg` | see the file | States. Declined is red |
 
 - Score bands: Low 0 to 39, Fair 40 to 59, Good 60 to 79, Excellent 80 to 100 (`BANDS` in `src/features/analysis/model.js`). The striped gauge means that there is no score. A color never stands alone, the name of the band is always next to it.
 - Dark green is for small areas such as the stub of a ticket. Cards are white.
+- The notches of a white ticket are real holes (`ui.css`). Do not paint them in the colour of the page.
 - The font is Inter, served from `src/shared/styles/`.
+- An icon button needs hidden text (`.sr`) and `data-tip="View"`, which shows its name as a tooltip. Do not use `title`.
+- Motion lives in `src/shared/styles/motion.css`, the gauge apart. It is CSS only, short, plays once, and is off for people who ask for reduced motion. New cards in `main` or `.work`, dialogs and buttons get it without extra code.
 - Reuse the parts in `src/shared/ui` (Button, Field, Form, Dialog, WideTicket, Tag, Notice and more) before you write a new one. Do not add a UI library.
 
 ## Key features
@@ -283,7 +307,7 @@ Frontend:
 
 ## What is NOT built yet
 
-- The backend only evaluates proposals; it does not store submissions, offers or discussions. The frontend does not call it. The contracts that the frontend expects are in `src/features/*/api.js` and `schema.js`
-- No real accounts, passwords, email or access checks, in the frontend or the API: everything in the demo runs in the browser of the visitor
-- No AI and no PDF parsing in the frontend. A newly submitted PDF gets no score there; only the backend's `POST /proposal-evaluations` reads and scores real documents
+- The backend only signs people in and evaluates proposals; it does not store submissions, offers or discussions. The frontend does not call it. The contracts that the frontend expects are in `src/features/*/api.js` and `schema.js`
+- The frontend has no real accounts, passwords or access checks yet: everything in the demo runs in the browser of the visitor. The API has accounts, but no roles, email or password reset, and `/api/v1/proposal-evaluations` is open to everyone
+- No AI and no PDF parsing in the frontend. A newly submitted PDF gets no score there; only the backend's `POST /api/v1/proposal-evaluations` reads and scores real documents
 - No approval by leadership, only a simulated one
