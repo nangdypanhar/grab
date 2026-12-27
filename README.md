@@ -87,11 +87,11 @@ Reviewers can also send an offer straight from `new`, and both sides can decline
 
 ## Project Structure
 
-`backend/` holds the NestJS API. The React app is in `frontend/`. See [`agent.md`](agent.md) for its structure and import rules, and [`docs/frontend-migration.md`](docs/frontend-migration.md) for the move to this version.
+`backend/` holds the NestJS API. The React app is in `frontend/`. See [`docs/frontend-architecture.md`](docs/frontend-architecture.md) for the standard to work by, and [`docs/frontend-migration.md`](docs/frontend-migration.md) for the move to this version.
 
 ## Demo data and configuration
 
-The frontend needs no configuration. These optional variables go in `frontend/.env.local`:
+The frontend needs no configuration. These optional variables go in `frontend/.env.development.local`, which only `npm run dev` reads. For a build, set them in the build environment:
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
@@ -153,3 +153,5 @@ npm run test:e2e       # browser tests against the build (first time: npx playwr
 ```
 
 Both roles are one app and one static deployment. The host must serve `index.html` for every address that is not a file, or direct links such as `/reviewer/proposals/tech-startup-summit` give a 404. The app expects to be at the root of its domain.
+
+Vercel reads [`vercel.json`](vercel.json) in the project root: it builds `frontend/` and sets this fallback. Keep the "Root Directory" of the Vercel project empty. If it is set to `frontend`, move the file there and remove the `frontend` parts from its commands and paths.
