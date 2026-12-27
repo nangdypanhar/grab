@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, Outlet, ScrollRestoration, useLocation, useMatches } from 'react-router';
 import { ReadState } from '@/shared/ui/index.js';
+import { paths } from '@/shared/lib/index.js';
 import { useSessionQuery } from '@/features/identity/index.js';
 import { useProposals, newsFor, workload } from '@/features/proposals/index.js';
 import { SessionContext } from '../session.js';
@@ -42,7 +43,7 @@ function Frame({ role, session }) {
         <Topbar role={role} session={session} proposals={proposals} news={newsFor(proposals, role)} menuOpen={menuOpen} onMenu={(open) => setMenuAt(open ? location : null)} />
         <main id="main" ref={main} tabIndex={-1} className={review ? 'review' : undefined} inert={menuOpen}><Outlet /></main>
       </div>
-      <ScrollRestoration getKey={({ pathname: path, search, key }) => (path === '/reviewer/proposals' ? path + search : key)} />
+      <ScrollRestoration getKey={({ pathname: path, search, key }) => (path === paths.reviewer.queue ? path + search : key)} />
     </div>
   );
 }

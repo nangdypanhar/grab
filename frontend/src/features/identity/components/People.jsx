@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ActionError, Avatar, Button, Dialog, Field, FilterLinks, Form, ReadState, Tag, useToast } from '@/shared/ui/index.js';
+import { isMock } from '@/shared/api/index.js';
 import { day, many, today } from '@/shared/lib/index.js';
 import { usePeople, usePeopleAction } from '../hooks/useSession.js';
 import '../identity.css';
@@ -51,7 +52,7 @@ export function People({ session, role }) {
   const send = (data, form) => {
     if (invite.isPending) return;
     const email = data.get('email').trim();
-    invite.mutate({ name: data.get('name'), email }, { onSuccess: () => { form.reset(); setInviting(false); say(`Invitation for ${email} added. The demo sends no email`); } });
+    invite.mutate({ name: data.get('name'), email }, { onSuccess: () => { form.reset(); setInviting(false); say(`Invitation for ${email} added${isMock ? '. The demo sends no email' : ''}`); } });
   };
   return (
     <>

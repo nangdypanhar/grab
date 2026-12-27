@@ -1,5 +1,5 @@
 import { Link, useNavigate, useOutletContext, useSearchParams } from 'react-router';
-import { ReadState, useToast } from '@/shared/ui/index.js';
+import { ActionError, ReadState, useToast } from '@/shared/ui/index.js';
 import { isMock } from '@/shared/api/index.js';
 import { focusResult, paths, usePageTitle } from '@/shared/lib/index.js';
 import { DecisionBar, DeclineProposal, ProposalHeader, ProposalQueue, ReviewerHome, ReviewerSummary, TaskCard, canAsk, useCaseCommand } from '@/features/proposals/index.js';
@@ -25,6 +25,7 @@ export function SummaryScreen() {
   usePageTitle(`Summary, ${proposal.name}`);
   return (
     <ReviewerSummary proposal={proposal} session={session} scoreText={scoreText} verdict={analysis.data?.verdict} renderFile={(document) => <FileLink session={session} document={document} />}>
+      <ActionError error={analysis.error} />
       <DecisionBar proposal={proposal} tab="" action={analysis.data?.action} />
     </ReviewerSummary>
   );
@@ -34,7 +35,7 @@ export function DeclineScreen() {
   const { proposal, session } = useOutletContext();
   const analysis = useAnalysis(session, proposal.analysis);
   usePageTitle(`Decline, ${proposal.name}`);
-  if (analysis.isLoading) return <ReadState query={analysis} />;
+  if (analysis.isLoading || analysis.isError) return <ReadState query={analysis} />;
   const { score } = proposal.analysis;
   return <DeclineProposal proposal={proposal} session={session} weak={declineReasons(analysis.data)} cashTooHigh={score != null && proposal.cash > cashLimitFor(score)} />;
 }
@@ -48,7 +49,7 @@ export function ReviewerOfferScreen() {
   const analysis = useAnalysis(session, proposal.analysis);
   usePageTitle(`Offer, ${proposal.name}`);
   /* The form starts from the suggestion, so it waits for it */
-  if (analysis.isLoading) return <ReadState query={analysis} />;
+  if (analysis.isLoading || analysis.isError) return <ReadState query={analysis} />;
   const send = async ({ type, data }) => {
     await command.mutateAsync({ type, data });
     navigate(paths.reviewer.proposal(proposal.id, 'offer'), { replace: true });

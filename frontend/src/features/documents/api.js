@@ -10,6 +10,7 @@ export async function saveFile(session, file, audience) {
   await checkPdf(file);
   const body = new FormData();
   body.append('file', file);
+  if (audience) body.append('audience', audience);
   return request('/documents', { method: 'POST', body, schema: documentSchema });
 }
 export const readFile = async (session, id) => (isMock ? (await mock()).readFile(session, id) : request(`/documents/${id}/content`, { as: 'blob' }));

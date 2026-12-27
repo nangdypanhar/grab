@@ -29,6 +29,12 @@ export const submissionSchema = z.object({
   document,
 });
 
+/* The proposal that is not sent yet */
+export const draftSchema = z.object({
+  submissionId: z.string(), document: document.nullish(),
+  contact: z.object({ name: z.string(), org: z.string(), email: z.string(), phone: z.string() }).partial().optional(),
+}).nullable();
+
 /* The parts of an answer that the screens rely on */
 export const proposalSchema = z.looseObject({
   id: z.string(), ref: z.string(), ownerId: z.string(), name: z.string(), org: z.string(),

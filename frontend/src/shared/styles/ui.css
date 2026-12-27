@@ -395,3 +395,8 @@ main > .pair { flex: 0 1 auto; }
 }
 /* The close button stays next to the title */
 .dialog .card-head { flex-wrap: nowrap; align-items: flex-start; }
+/* A fast answer never flashes a loading text */
+@media (prefers-reduced-motion: no-preference) {
+  .loading { animation: appear .2s .4s backwards; }
+  @keyframes appear { from { opacity: 0; } }
+}

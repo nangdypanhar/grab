@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { AppError, isMock, request } from '@/shared/api/index.js';
-import { commandSchemas, proposalSchema, submissionSchema } from './schema.js';
+import { commandSchemas, draftSchema, proposalSchema, submissionSchema } from './schema.js';
 
 /* One entry point for each action. In the demo it runs in the browser, live it calls the backend */
 const mock = () => import('./mock.js');
@@ -37,8 +37,8 @@ export async function commitCaseEvent(session, { proposalId, type, data = {}, co
   return request(`/proposals/${encodeURIComponent(proposalId)}/events`, { method: 'POST', body: { type, data: body }, commandId, schema: proposalSchema });
 }
 
-export const getDraft = async (session) => (isMock ? (await mock()).getDraft(session) : request('/proposal-draft'));
-export const saveDraft = async (session, changes) => (isMock ? (await mock()).saveDraft(session, changes) : request('/proposal-draft', { method: 'PATCH', body: changes }));
+export const getDraft = async (session) => (isMock ? (await mock()).getDraft(session) : request('/proposal-draft', { schema: draftSchema }));
+export const saveDraft = async (session, changes) => (isMock ? (await mock()).saveDraft(session, changes) : request('/proposal-draft', { method: 'PATCH', body: changes, schema: draftSchema }));
 
 export async function getTrail(id) {
   if (!isMock) throw new AppError('demo-only', 'This works in the demo only');

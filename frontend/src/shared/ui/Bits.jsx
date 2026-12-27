@@ -43,7 +43,7 @@ export function ReadState({ query }) {
       </EmptyCard>
     );
   }
-  return <p className="sr" role="status">Loading</p>;
+  return <p className="muted loading" role="status">Loading</p>;
 }
 
 /* A failed action keeps the form as it is and explains what happened */

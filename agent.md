@@ -108,6 +108,8 @@ tests/unit, tests/e2e
 public/                 # Logo, favicon, sample PDFs
 ```
 
+Read [`docs/frontend-architecture.md`](docs/frontend-architecture.md) before you change the frontend. It is the full standard; this is the short version.
+
 Import rules, checked by `npm run lint`:
 
 - `app` may import `shared` and the `index.js` of a feature, nothing deeper.
@@ -122,7 +124,9 @@ Docs (at the project root):
 ```
 docs/
 ├── flow.jpg                  # User flow diagram
-├── partnership-schemes.md    # Non-technical partnership scheme documentation
+├── frontend-architecture.md  # Standard for work on the frontend
+├── frontend-migration.md     # Move from the prototype to React, known gaps
+└── partnership-schemes.md    # Non-technical partnership scheme documentation
 ```
 
 ## Backend: database and migrations

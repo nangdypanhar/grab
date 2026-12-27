@@ -64,7 +64,7 @@ export function AnalysisScreen() {
   const asked = proposal.events.findLast(({ type }) => type === 'asked');
   return (
     <>
-      <ProposalHeader proposal={proposal} role="reviewer" tab="analysis">{!proposal.documentOnly && <> <Tag>Sample text</Tag></>}</ProposalHeader>
+      <ProposalHeader proposal={proposal} role="reviewer" tab="analysis">{proposal.currentDocument.sample && <> <Tag>Sample text</Tag></>}</ProposalHeader>
       <div className="desk">
         <div className="analysis-content">
           <div className="analysis-overview" id="analysis-overview">

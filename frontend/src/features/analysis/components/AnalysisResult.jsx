@@ -1,4 +1,5 @@
 import { Button, Notice, ReadState, Stages, WideTicket } from '@/shared/ui/index.js';
+import { isMock } from '@/shared/api/index.js';
 import { day, many } from '@/shared/lib/index.js';
 import { RUN_STEPS, useRunStep } from '../hooks/useAnalysis.js';
 import { ScoreGauge } from './Score.jsx';
@@ -23,7 +24,7 @@ function Origin({ state }) {
 function noResult({ state, documentOnly, stage, contactName, questionCount, answerCount, askedAt }) {
   if (state.stale) return ['The answers are here', `${contactName} ${answerCount ? `answered ${many(answerCount, 'question')}` : 'sent a new PDF'}. Run the analysis ${state.at ? 'again ' : ''}to get a score`];
   if (stage === 'asked') return ['Waiting for the organizer', `${many(questionCount, 'question')} sent on ${day(askedAt)}. You can run the analysis again when the answers arrive`];
-  if (state.withAnswers) return ['Still no score', 'The demo has no recorded result for a new PDF. Read the proposal and the answers, then decide'];
+  if (state.withAnswers) return ['Still no score', `${isMock ? 'The demo has no recorded result for a new PDF. ' : ''}Read the proposal and the answers, then decide`];
   if (documentOnly) return ['Ready for review', 'Read the submitted proposal before requesting more information.'];
   return ['Not enough information to score', 'The PDF does not say how many people come, who they are, or what Grab gets'];
 }

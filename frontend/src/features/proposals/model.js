@@ -68,7 +68,7 @@ export function deriveCase(record) {
   const evidenceSeq = events[evidence]?.seq ?? 0;
   const replied = last('replied');
   /* Over the limit: the offer waits until leadership has approved it */
-  const isPending = at('approval') > Math.max(at('offer'), at('declined')) && stage !== 'accepted' && stage !== 'declined';
+  const isPending = at('approval') > Math.max(at('offer'), at('declined')) && !isClosed({ stage });
   return {
     ...record,
     documentOnly: !!record.documentOnly,
