@@ -16,8 +16,12 @@ export function WideTicket({ label = 'Next step', stub, children }) {
 export function StubNote({ icon, title, children, note }) {
   return (
     <div>
-      <span className="corner"><Icon name={icon} /></span>
-      <h2 className="big-name" tabIndex={-1} data-result>{title}</h2>
+      <span className="corner">
+        <Icon name={icon} />
+      </span>
+      <h2 className="big-name" tabIndex={-1} data-result>
+        {title}
+      </h2>
       {note && <p className="muted">{note}</p>}
       {children}
     </div>

@@ -1,22 +1,77 @@
-.me { align-items: center; align-self: start; text-align: center; }
-.me .big-name { margin-top: 12px; }
-.me .sums { width: 100%; margin-top: 16px; }
+.me {
+  align-items: center;
+  align-self: start;
+  text-align: center;
+}
+.me .big-name {
+  margin-top: 12px;
+}
+.me .sums {
+  width: 100%;
+  margin-top: 16px;
+}
 
 /* ---------- Sign in ---------- */
-main.door { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 0; max-width: none; min-height: 100vh; padding: 20px; }
-.door-side { display: flex; flex-direction: column; justify-content: flex-end; padding: 48px; border-radius: 16px; background: var(--primary-soft); box-shadow: var(--shadow-surface); }
-.door-side .lead { font-size: 44px; line-height: 52px; }
-.door-side .stages { margin-top: 40px; }
-.door-form { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 32px; padding: 28px; }
-.door-form img { display: block; }
-.door-form > div { width: min(400px, 100%); }
-.door-form > div > * + * { margin-top: 12px; }
-.door-form form .btn { width: 100%; margin-top: 24px; }
+main.door {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 0;
+  max-width: none;
+  min-height: 100vh;
+  padding: 20px;
+}
+.door-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 48px;
+  border-radius: 16px;
+  background: var(--primary-soft);
+  box-shadow: var(--shadow-surface);
+}
+.door-side .lead {
+  font-size: 44px;
+  line-height: 52px;
+}
+.door-side .stages {
+  margin-top: 40px;
+}
+.door-form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 28px;
+}
+.door-form img {
+  display: block;
+}
+.door-form > div {
+  width: min(400px, 100%);
+}
+.door-form > div > * + * {
+  margin-top: 12px;
+}
+.door-form form .btn {
+  width: 100%;
+  margin-top: 24px;
+}
 @media (max-width: 899px) {
-  main.door { grid-template-columns: minmax(0, 1fr); align-content: start; }
-  .door-side { padding: 28px; }
-  .door-side .lead { font-size: 32px; line-height: 40px; }
+  main.door {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+  .door-side {
+    padding: 28px;
+  }
+  .door-side .lead {
+    font-size: 32px;
+    line-height: 40px;
+  }
 }
 @media (max-width: 639px) {
-  main.door { padding: 12px; }
+  main.door {
+    padding: 12px;
+  }
 }

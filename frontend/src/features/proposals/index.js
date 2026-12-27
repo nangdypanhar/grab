@@ -1,4 +1,11 @@
-export { useProposal, useProposals, useCaseCommand, useSaveDraft, useDraft, useTrail } from './hooks/useProposals.js';
+export {
+  useProposal,
+  useProposals,
+  useCaseCommand,
+  useSaveDraft,
+  useDraft,
+  useTrail,
+} from './hooks/useProposals.js';
 export { canAsk, newsFor, nextStepPath, statusOf, workload } from './model.js';
 export { nextStepOf } from './nextStep.js';
 export { ProposalHeader, StageTag } from './components/CaseBits.jsx';

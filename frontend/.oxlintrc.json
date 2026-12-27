@@ -1,9 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": [
-    "react",
-    "oxc"
-  ],
+  "plugins": ["react", "oxc"],
   "rules": {
     "react/rules-of-hooks": "error",
     "react/only-export-components": [
@@ -13,9 +10,5 @@
       }
     ]
   },
-  "ignorePatterns": [
-    "dist",
-    "test-results",
-    "playwright-report"
-  ]
+  "ignorePatterns": ["dist", "test-results", "playwright-report"]
 }

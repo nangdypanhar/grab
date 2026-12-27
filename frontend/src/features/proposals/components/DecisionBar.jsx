@@ -6,32 +6,88 @@ import { canAsk, isClosed } from '../model.js';
    action: what the analysis suggests (offer, counter or decline). writing: the offer form is open. form: the id of an open question form */
 function choices({ proposal, tab, action, writing, form, onRerun, rerunning }) {
   const to = (name, query) => paths.reviewer.proposal(proposal.id, name, query);
-  const link = (key, href, text, kind = 'line') => <ButtonLink key={key} kind={kind} to={href}>{text}</ButtonLink>;
+  const link = (key, href, text, kind = 'line') => (
+    <ButtonLink key={key} kind={kind} to={href}>
+      {text}
+    </ButtonLink>
+  );
   const decline = link('decline', to('decline'), 'Decline', 'quiet');
-  const question = tab !== 'discussion' && canAsk(proposal) && link('ask', to('discussion', '?write=questions'), 'Ask a question');
+  const question =
+    tab !== 'discussion' &&
+    canAsk(proposal) &&
+    link('ask', to('discussion', '?write=questions'), 'Ask a question');
   const own = link('own', to('offer', '?mode=own'), 'Write own offer');
-  const talk = (kind) => tab !== 'discussion' && link('talk', to('discussion'), 'Open discussion', kind);
-  const offer = tab !== 'offer' && link('offer', to('offer'), 'Open the offer', 'main');
+  const talk = (kind) =>
+    tab !== 'discussion' &&
+    link('talk', to('discussion'), 'Open discussion', kind);
+  const offer =
+    tab !== 'offer' && link('offer', to('offer'), 'Open the offer', 'main');
   const { stage, analysis } = proposal;
 
-  if (writing) return [[decline, question], <Button key="check" kind="main" type="submit" form="terms">Check and send</Button>];
+  if (writing)
+    return [
+      [decline, question],
+      <Button key="check" kind="main" type="submit" form="terms">
+        Check and send
+      </Button>,
+    ];
   if (proposal.pendingApproval) return [[decline, talk()], offer];
-  if (stage === 'offer') return [[talk()], offer || link('change', to('offer', '?mode=change'), 'Change offer')];
+  if (stage === 'offer')
+    return [
+      [talk()],
+      offer || link('change', to('offer', '?mode=change'), 'Change offer'),
+    ];
   if (stage === 'asked') return [[decline, own], talk('main')];
-  if (stage === 'changes') return [[decline, question], link('new', to('offer'), 'Write new offer', 'main')];
+  if (stage === 'changes')
+    return [
+      [decline, question],
+      link('new', to('offer'), 'Write new offer', 'main'),
+    ];
   if (analysis.stale) {
-    return [[decline, question, own], tab === 'analysis'
-      ? <Button key="rerun" kind="main" onClick={onRerun} disabled={rerunning}>Run the analysis again</Button>
-      : link('analysis', to('analysis'), 'Open AI analysis', 'main')];
+    return [
+      [decline, question, own],
+      tab === 'analysis' ? (
+        <Button key="rerun" kind="main" onClick={onRerun} disabled={rerunning}>
+          Run the analysis again
+        </Button>
+      ) : (
+        link('analysis', to('analysis'), 'Open AI analysis', 'main')
+      ),
+    ];
   }
   if (analysis.score == null) {
-    if (form) return [[decline, own], <Button key="send" kind="main" type="submit" form={form}>Ask the organizer</Button>];
+    if (form)
+      return [
+        [decline, own],
+        <Button key="send" kind="main" type="submit" form={form}>
+          Ask the organizer
+        </Button>,
+      ];
     /* The answers are read and there is still no score: only a person can go on */
-    if (analysis.withAnswers) return [[decline, question], link('own', to('offer', '?mode=own'), 'Write own offer', 'main')];
-    return [[decline, own], link('analysis', to('analysis'), 'Ask the organizer', 'main')];
+    if (analysis.withAnswers)
+      return [
+        [decline, question],
+        link('own', to('offer', '?mode=own'), 'Write own offer', 'main'),
+      ];
+    return [
+      [decline, own],
+      link('analysis', to('analysis'), 'Ask the organizer', 'main'),
+    ];
   }
-  if (action === 'decline') return [[question, own], link('decline', to('decline'), 'Decline proposal', 'main')];
-  return [[decline, question, own], link('draft', to('offer'), action === 'counter' ? 'Draft counter-offer' : 'Draft offer', 'main')];
+  if (action === 'decline')
+    return [
+      [question, own],
+      link('decline', to('decline'), 'Decline proposal', 'main'),
+    ];
+  return [
+    [decline, question, own],
+    link(
+      'draft',
+      to('offer'),
+      action === 'counter' ? 'Draft counter-offer' : 'Draft offer',
+      'main',
+    ),
+  ];
 }
 
 export function DecisionBar(props) {
@@ -43,8 +99,16 @@ export function DecisionBar(props) {
     <div className="decide">
       {side.length > 0 && (
         <>
-          <button className="btn btn-line more" type="button" popoverTarget="more">More</button>
-          <div id="more" popover="auto">{side}</div>
+          <button
+            className="btn btn-line more"
+            type="button"
+            popoverTarget="more"
+          >
+            More
+          </button>
+          <div id="more" popover="auto">
+            {side}
+          </div>
         </>
       )}
       {main}

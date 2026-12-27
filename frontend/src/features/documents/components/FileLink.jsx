@@ -6,10 +6,22 @@ import '../documents.css';
 export function FileLink({ session, document, chip }) {
   const download = useDownload(session);
   const icon = chip && <Icon name="file-text" />;
-  if (document.sample) return <span className={chip ? 'file' : undefined}>{icon}{document.name}</span>;
+  if (document.sample)
+    return (
+      <span className={chip ? 'file' : undefined}>
+        {icon}
+        {document.name}
+      </span>
+    );
   return (
-    <button type="button" className={chip ? 'file' : 'link'} onClick={() => download(document)}>
-      {icon}{document.name}<span className="sr">, download</span>
+    <button
+      type="button"
+      className={chip ? 'file' : 'link'}
+      onClick={() => download(document)}
+    >
+      {icon}
+      {document.name}
+      <span className="sr">, download</span>
     </button>
   );
 }

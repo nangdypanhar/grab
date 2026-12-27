@@ -10,8 +10,14 @@ function run(mode, action) {
       const db = open.result;
       const tx = db.transaction('files', mode);
       const operation = action(tx.objectStore('files'));
-      tx.oncomplete = () => { db.close(); resolve(operation.result); };
-      tx.onabort = () => { db.close(); reject(tx.error); };
+      tx.oncomplete = () => {
+        db.close();
+        resolve(operation.result);
+      };
+      tx.onabort = () => {
+        db.close();
+        reject(tx.error);
+      };
     };
   });
 }

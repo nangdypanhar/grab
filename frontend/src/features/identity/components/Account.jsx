@@ -1,4 +1,11 @@
-import { ActionError, Avatar, Button, Field, Form, useToast } from '@/shared/ui/index.js';
+import {
+  ActionError,
+  Avatar,
+  Button,
+  Field,
+  Form,
+  useToast,
+} from '@/shared/ui/index.js';
 import { useUpdateAccount } from '../hooks/useSession.js';
 import '../identity.css';
 
@@ -6,28 +13,82 @@ export function Account({ session }) {
   const say = useToast();
   const update = useUpdateAccount(session);
   const organizer = session.role === 'organizer';
-  const save = (data) => !update.isPending && update.mutate(Object.fromEntries(data), { onSuccess: () => say('Changes saved') });
+  const save = (data) =>
+    !update.isPending &&
+    update.mutate(Object.fromEntries(data), {
+      onSuccess: () => say('Changes saved'),
+    });
   return (
     <>
-      <div className="head"><h1>Account</h1></div>
+      <div className="head">
+        <h1>Account</h1>
+      </div>
       <div className="work short">
         <Form className="card wide" onSubmit={save}>
           <h2 className="big-name">Your details</h2>
-          <p className="muted">{organizer ? 'New proposals use these details, and Grab uses them to reach you' : 'Organizers see your name in the discussion'}</p>
+          <p className="muted">
+            {organizer
+              ? 'New proposals use these details, and Grab uses them to reach you'
+              : 'Organizers see your name in the discussion'}
+          </p>
           <div className="grid">
-            <Field id="name" label="Full name" defaultValue={session.name} error="Write your name" autoComplete="name" maxLength={60} />
-            <Field id="phone" label="Phone" type="tel" defaultValue={session.phone} error="Write a phone number" autoComplete="tel" pattern="[0-9 +\(\)\-]{6,24}" />
-            <Field id="email" label="Email" type="email" defaultValue={session.email} error="Write an email address, such as name@example.com" autoComplete="email" />
-            {organizer && <Field id="org" label="Organization" defaultValue={session.org} error="Write the name of your organization" autoComplete="organization" maxLength={60} />}
+            <Field
+              id="name"
+              label="Full name"
+              defaultValue={session.name}
+              error="Write your name"
+              autoComplete="name"
+              maxLength={60}
+            />
+            <Field
+              id="phone"
+              label="Phone"
+              type="tel"
+              defaultValue={session.phone}
+              error="Write a phone number"
+              autoComplete="tel"
+              pattern="[0-9 +\(\)\-]{6,24}"
+            />
+            <Field
+              id="email"
+              label="Email"
+              type="email"
+              defaultValue={session.email}
+              error="Write an email address, such as name@example.com"
+              autoComplete="email"
+            />
+            {organizer && (
+              <Field
+                id="org"
+                label="Organization"
+                defaultValue={session.org}
+                error="Write the name of your organization"
+                autoComplete="organization"
+                maxLength={60}
+              />
+            )}
           </div>
           <ActionError error={update.error} />
-          <div className="actions"><Button kind="main" type="submit">Save changes</Button></div>
+          <div className="actions">
+            <Button kind="main" type="submit">
+              Save changes
+            </Button>
+          </div>
         </Form>
         <section className="card slim me">
           <Avatar name={session.name} size="big" />
           <h2 className="big-name">{session.name}</h2>
           <p className="muted">{session.org}</p>
-          <dl className="sums rows"><div><dt>Role</dt><dd>{organizer ? 'Organizer' : 'Reviewer'}</dd></div><div><dt>Email</dt><dd>{session.email}</dd></div></dl>
+          <dl className="sums rows">
+            <div>
+              <dt>Role</dt>
+              <dd>{organizer ? 'Organizer' : 'Reviewer'}</dd>
+            </div>
+            <div>
+              <dt>Email</dt>
+              <dd>{session.email}</dd>
+            </div>
+          </dl>
         </section>
       </div>
     </>

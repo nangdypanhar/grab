@@ -9,5 +9,12 @@ export function ToastProvider({ children }) {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setText(''), 5000);
   }, []);
-  return <ToastContext value={say}>{children}<div className="toast" role="status">{text}</div></ToastContext>;
+  return (
+    <ToastContext value={say}>
+      {children}
+      <div className="toast" role="status">
+        {text}
+      </div>
+    </ToastContext>
+  );
 }

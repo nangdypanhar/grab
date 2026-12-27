@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Navigate, Outlet, ScrollRestoration, useLocation, useMatches } from 'react-router';
+import {
+  Navigate,
+  Outlet,
+  ScrollRestoration,
+  useLocation,
+  useMatches,
+} from 'react-router';
 import { ReadState } from '@/shared/ui/index.js';
 import { paths } from '@/shared/lib/index.js';
 import { useSessionQuery } from '@/features/identity/index.js';
@@ -15,7 +21,8 @@ function useFocusOnNewPage(main, pathname) {
   useEffect(() => {
     if (last.current === pathname) return;
     last.current = pathname;
-    if (!main.current.contains(document.activeElement)) main.current.focus({ preventScroll: true });
+    if (!main.current.contains(document.activeElement))
+      main.current.focus({ preventScroll: true });
   }, [main, pathname]);
 }
 
@@ -36,14 +43,48 @@ function Frame({ role, session }) {
     return () => wide.removeEventListener('change', close);
   }, []);
   return (
-    <div className={`app ${role}${compact ? ' narrow' : ''}${menuOpen ? ' menu-open' : ''}`}>
-      <a className="skip" href="#main" onClick={(event) => { event.preventDefault(); main.current.focus(); }}>Skip to content</a>
-      <Sidebar role={role} count={workload(proposals, role)} menuOpen={menuOpen} />
+    <div
+      className={`app ${role}${compact ? ' narrow' : ''}${menuOpen ? ' menu-open' : ''}`}
+    >
+      <a
+        className="skip"
+        href="#main"
+        onClick={(event) => {
+          event.preventDefault();
+          main.current.focus();
+        }}
+      >
+        Skip to content
+      </a>
+      <Sidebar
+        role={role}
+        count={workload(proposals, role)}
+        menuOpen={menuOpen}
+      />
       <div className="main-col">
-        <Topbar role={role} session={session} proposals={proposals} news={newsFor(proposals, role)} menuOpen={menuOpen} onMenu={(open) => setMenuAt(open ? location : null)} />
-        <main id="main" ref={main} tabIndex={-1} className={review ? 'review' : undefined} inert={menuOpen}><Outlet /></main>
+        <Topbar
+          role={role}
+          session={session}
+          proposals={proposals}
+          news={newsFor(proposals, role)}
+          menuOpen={menuOpen}
+          onMenu={(open) => setMenuAt(open ? location : null)}
+        />
+        <main
+          id="main"
+          ref={main}
+          tabIndex={-1}
+          className={review ? 'review' : undefined}
+          inert={menuOpen}
+        >
+          <Outlet />
+        </main>
       </div>
-      <ScrollRestoration getKey={({ pathname: path, search, key }) => (path === paths.reviewer.queue ? path + search : key)} />
+      <ScrollRestoration
+        getKey={({ pathname: path, search, key }) =>
+          path === paths.reviewer.queue ? path + search : key
+        }
+      />
     </div>
   );
 }
@@ -52,9 +93,24 @@ function Frame({ role, session }) {
 export function RoleLayout({ role }) {
   const query = useSessionQuery();
   const location = useLocation();
-  if (query.isPending || query.isError) return <main id="main"><ReadState query={query} /></main>;
+  if (query.isPending || query.isError)
+    return (
+      <main id="main">
+        <ReadState query={query} />
+      </main>
+    );
   const session = query.data;
-  if (!session) return <Navigate to={`/sign-in?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
+  if (!session)
+    return (
+      <Navigate
+        to={`/sign-in?next=${encodeURIComponent(location.pathname + location.search)}`}
+        replace
+      />
+    );
   if (session.role !== role) return <WrongRole role={role} session={session} />;
-  return <SessionContext value={session}><Frame key={session.accountId} role={role} session={session} /></SessionContext>;
+  return (
+    <SessionContext value={session}>
+      <Frame key={session.accountId} role={role} session={session} />
+    </SessionContext>
+  );
 }

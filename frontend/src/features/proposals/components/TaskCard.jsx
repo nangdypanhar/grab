@@ -9,17 +9,44 @@ export function TaskCard({ proposal, session }) {
   const done = tasks.filter((task) => task.done).length;
   return (
     <section className="card">
-      <div className="card-head"><h2>Tasks</h2><span className="muted">{done} of {tasks.length} done</span></div>
+      <div className="card-head">
+        <h2>Tasks</h2>
+        <span className="muted">
+          {done} of {tasks.length} done
+        </span>
+      </div>
       <Track value={done} max={tasks.length} />
       <ul className="tasks">
         {tasks.map((task) => {
           const mine = task.who === session.role;
           return (
             <li key={task.n} className={task.done ? 'is-done' : undefined}>
-              {mine
-                ? <Checkbox name="task" checked={task.done} onChange={(event) => command.mutate({ type: 'task', data: { n: task.n, done: event.target.checked } })}>{task.text}</Checkbox>
-                : <p className="check"><span className={`dot${task.done ? ' done' : ''}`} /><span>{task.text}<span className="sr">, {task.done ? 'done' : 'open'}</span></span></p>}
-              <span className="muted">{mine ? 'You' : task.who === 'reviewer' ? 'Grab' : 'Organizer'}{task.due && `, by ${day(task.due)}`}</span>
+              {mine ? (
+                <Checkbox
+                  name="task"
+                  checked={task.done}
+                  onChange={(event) =>
+                    command.mutate({
+                      type: 'task',
+                      data: { n: task.n, done: event.target.checked },
+                    })
+                  }
+                >
+                  {task.text}
+                </Checkbox>
+              ) : (
+                <p className="check">
+                  <span className={`dot${task.done ? ' done' : ''}`} />
+                  <span>
+                    {task.text}
+                    <span className="sr">, {task.done ? 'done' : 'open'}</span>
+                  </span>
+                </p>
+              )}
+              <span className="muted">
+                {mine ? 'You' : task.who === 'reviewer' ? 'Grab' : 'Organizer'}
+                {task.due && `, by ${day(task.due)}`}
+              </span>
             </li>
           );
         })}

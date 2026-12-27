@@ -5,11 +5,15 @@ import { messageOf } from '@/shared/api/index.js';
 import * as api from '../api.js';
 
 /* The first submission saves its PDF here. The caller keeps the old file until the new one is on its record */
-export const useSaveDocument = (session) => useMutation({ mutationFn: (file) => api.saveFile(session, file) });
-export const useSaveSample = (session) => useMutation({ mutationFn: (name) => api.saveSampleFile(session, name) });
+export const useSaveDocument = (session) =>
+  useMutation({ mutationFn: (file) => api.saveFile(session, file) });
+export const useSaveSample = (session) =>
+  useMutation({ mutationFn: (name) => api.saveSampleFile(session, name) });
 /* A file that nothing refers to any more. If this fails, it only takes up space */
-export const useDiscardDocument = (session) => (id) => api.removeFile(session, id).catch(() => {});
-export const useVerifyDocument = (session) => (id) => api.readFile(session, id).then(() => undefined);
+export const useDiscardDocument = (session) => (id) =>
+  api.removeFile(session, id).catch(() => {});
+export const useVerifyDocument = (session) => (id) =>
+  api.readFile(session, id).then(() => undefined);
 
 /* A PDF next to an answer or a message. audience: the account that may open it on the other side.
    record: { document, onChange } when a draft keeps the PDF. The old file goes after the draft has the new one */
@@ -20,7 +24,7 @@ export function useAttachment(session, audience, record) {
   const discard = useDiscardDocument(session);
   const change = useMutation({
     mutationFn: async (file) => {
-      const next = file && await api.saveFile(session, file, audience);
+      const next = file && (await api.saveFile(session, file, audience));
       try {
         await put(next);
       } catch (error) {
@@ -37,13 +41,27 @@ export function useAttachment(session, audience, record) {
     attach: (file) => file && !change.isPending && change.mutate(file),
     remove: () => !change.isPending && change.mutate(null),
     /* The file now belongs to the message that was sent */
-    sent() { setOwn(null); change.reset(); },
+    sent() {
+      setOwn(null);
+      change.reset();
+    },
   };
 }
 
 /* staleTime: the bytes of a stored file never change */
-export const useFile = (session, id) => useQuery({ queryKey: ['file', session.accountId, id], queryFn: () => api.readFile(session, id), staleTime: Infinity });
-export const useSampleText = (id, enabled) => useQuery({ queryKey: ['sample-text', id], queryFn: () => api.readSample(id), enabled, staleTime: Infinity });
+export const useFile = (session, id) =>
+  useQuery({
+    queryKey: ['file', session.accountId, id],
+    queryFn: () => api.readFile(session, id),
+    staleTime: Infinity,
+  });
+export const useSampleText = (id, enabled) =>
+  useQuery({
+    queryKey: ['sample-text', id],
+    queryFn: () => api.readSample(id),
+    enabled,
+    staleTime: Infinity,
+  });
 
 export function useDownload(session) {
   const say = useToast();

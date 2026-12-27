@@ -4,9 +4,21 @@ import * as api from '../api.js';
 
 const key = (session, ...rest) => ['proposals', session?.accountId, ...rest];
 
-export const useProposals = (session) => useQuery({ queryKey: key(session, 'list'), queryFn: () => api.listProposals(session) });
-export const useProposal = (session, id) => useQuery({ queryKey: key(session, 'case', id), queryFn: () => api.getProposal(session, id) });
-export const useTrail = (id) => useQuery({ queryKey: ['proposals', 'trail', id], queryFn: () => api.getTrail(id) });
+export const useProposals = (session) =>
+  useQuery({
+    queryKey: key(session, 'list'),
+    queryFn: () => api.listProposals(session),
+  });
+export const useProposal = (session, id) =>
+  useQuery({
+    queryKey: key(session, 'case', id),
+    queryFn: () => api.getProposal(session, id),
+  });
+export const useTrail = (id) =>
+  useQuery({
+    queryKey: ['proposals', 'trail', id],
+    queryFn: () => api.getTrail(id),
+  });
 
 /* Adds one entry to a case. mutate({ type, data }). The same action in a double click or a retry keeps its id,
    so it is stored once. The queue, the case and the notifications read the new state before the promise resolves */
@@ -17,7 +29,12 @@ export function useCaseCommand(session, proposalId) {
     mutationFn: async ({ type, data }) => {
       const same = JSON.stringify([type, data]);
       if (!open.current.has(same)) open.current.set(same, crypto.randomUUID());
-      const result = await api.commitCaseEvent(session, { proposalId, type, data, commandId: open.current.get(same) });
+      const result = await api.commitCaseEvent(session, {
+        proposalId,
+        type,
+        data,
+        commandId: open.current.get(same),
+      });
       setTimeout(() => open.current.delete(same));
       return result;
     },
@@ -25,7 +42,12 @@ export function useCaseCommand(session, proposalId) {
   });
 }
 
-export const useDraft = (session) => useQuery({ queryKey: key(session, 'draft'), queryFn: () => api.getDraft(session), staleTime: 0 });
+export const useDraft = (session) =>
+  useQuery({
+    queryKey: key(session, 'draft'),
+    queryFn: () => api.getDraft(session),
+    staleTime: 0,
+  });
 export function useSaveDraft(session) {
   const client = useQueryClient();
   return useMutation({

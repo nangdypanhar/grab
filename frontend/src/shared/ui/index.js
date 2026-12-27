@@ -7,4 +7,16 @@ export { ToastProvider } from './Toast.jsx';
 export { useToast } from './useToast.js';
 export { Tear, WideTicket, StubNote } from './Ticket.jsx';
 export { Stages, Steps, Track } from './Progress.jsx';
-export { Tag, Avatar, Notice, Lines, IconList, EmptyCard, ErrorText, FilterLinks, ReadState, ActionError, DemoNote } from './Bits.jsx';
+export {
+  Tag,
+  Avatar,
+  Notice,
+  Lines,
+  IconList,
+  EmptyCard,
+  ErrorText,
+  FilterLinks,
+  ReadState,
+  ActionError,
+  DemoNote,
+} from './Bits.jsx';

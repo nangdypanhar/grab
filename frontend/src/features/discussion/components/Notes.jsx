@@ -1,4 +1,11 @@
-import { ActionError, Button, Field, Form, Icon, Lines } from '@/shared/ui/index.js';
+import {
+  ActionError,
+  Button,
+  Field,
+  Form,
+  Icon,
+  Lines,
+} from '@/shared/ui/index.js';
 import { day } from '@/shared/lib/index.js';
 import '../discussion.css';
 
@@ -16,9 +23,32 @@ export function InternalNotes({ notes, onAdd, busy, error }) {
   };
   return (
     <section className="card slim private" aria-labelledby="t-notes">
-      <h2 id="t-notes"><Icon name="lock" />Internal notes</h2><p className="muted">Only Grab can see this</p>
-      <ul className="notes">{notes.map((note) => <li key={note.id}><p><Lines text={note.text} /></p><p className="muted">{note.actor.name}, {day(note.at)}</p></li>)}</ul>
-      <Form onSubmit={add}><Field id="note" label="New note" rows={2} error="Write a note" /><ActionError error={error} /><div className="actions"><Button type="submit" disabled={busy}>Add note</Button></div></Form>
+      <h2 id="t-notes">
+        <Icon name="lock" />
+        Internal notes
+      </h2>
+      <p className="muted">Only Grab can see this</p>
+      <ul className="notes">
+        {notes.map((note) => (
+          <li key={note.id}>
+            <p>
+              <Lines text={note.text} />
+            </p>
+            <p className="muted">
+              {note.actor.name}, {day(note.at)}
+            </p>
+          </li>
+        ))}
+      </ul>
+      <Form onSubmit={add}>
+        <Field id="note" label="New note" rows={2} error="Write a note" />
+        <ActionError error={error} />
+        <div className="actions">
+          <Button type="submit" disabled={busy}>
+            Add note
+          </Button>
+        </div>
+      </Form>
     </section>
   );
 }

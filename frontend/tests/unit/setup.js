@@ -6,9 +6,27 @@ const storage = {
   removeItem: (key) => values.delete(key),
   clear: () => values.clear(),
 };
-Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true });
-Object.defineProperty(globalThis, 'sessionStorage', { value: { ...storage }, configurable: true });
+Object.defineProperty(globalThis, 'localStorage', {
+  value: storage,
+  configurable: true,
+});
+Object.defineProperty(globalThis, 'sessionStorage', {
+  value: { ...storage },
+  configurable: true,
+});
 
-export const sari = { accountId: 'acc-sari', role: 'organizer', name: 'Sari Vong' };
-export const sophea = { accountId: 'acc-sophea', role: 'organizer', name: 'Sophea M.' };
-export const dara = { accountId: 'acc-dara', role: 'reviewer', name: 'Dara K.' };
+export const sari = {
+  accountId: 'acc-sari',
+  role: 'organizer',
+  name: 'Sari Vong',
+};
+export const sophea = {
+  accountId: 'acc-sophea',
+  role: 'organizer',
+  name: 'Sophea M.',
+};
+export const dara = {
+  accountId: 'acc-dara',
+  role: 'reviewer',
+  name: 'Dara K.',
+};

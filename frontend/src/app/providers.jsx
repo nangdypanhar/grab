@@ -5,19 +5,27 @@ import { isMock } from '@/shared/api/index.js';
 import { STORE_PREFIX } from '@/shared/lib/index.js';
 
 /* always: without a connection a request fails and the page says so. It does not wait in silence */
-const createClient = () => new QueryClient({
-  defaultOptions: {
-    queries: { networkMode: 'always', retry: (count, error) => !!error.retryable && count < 2 },
-    mutations: { networkMode: 'always', retry: false },
-  },
-});
+const createClient = () =>
+  new QueryClient({
+    defaultOptions: {
+      queries: {
+        networkMode: 'always',
+        retry: (count, error) => !!error.retryable && count < 2,
+      },
+      mutations: { networkMode: 'always', retry: false },
+    },
+  });
 
 /* Demo: another tab may play the other role. What it stores shows up here, a form that is being filled in stays as it is */
 function useOtherTabs(client) {
   useEffect(() => {
     if (!isMock) return undefined;
     const update = ({ key }) => {
-      if (key === null || (key.startsWith(STORE_PREFIX) && !key.endsWith('session'))) client.invalidateQueries({ type: 'active' });
+      if (
+        key === null ||
+        (key.startsWith(STORE_PREFIX) && !key.endsWith('session'))
+      )
+        client.invalidateQueries({ type: 'active' });
     };
     addEventListener('storage', update);
     return () => removeEventListener('storage', update);
@@ -27,5 +35,9 @@ function useOtherTabs(client) {
 export function Providers({ children }) {
   const [client] = useState(createClient);
   useOtherTabs(client);
-  return <QueryClientProvider client={client}><ToastProvider>{children}</ToastProvider></QueryClientProvider>;
+  return (
+    <QueryClientProvider client={client}>
+      <ToastProvider>{children}</ToastProvider>
+    </QueryClientProvider>
+  );
 }

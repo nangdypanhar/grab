@@ -3,4 +3,8 @@ import { createRoot } from 'react-dom/client';
 import './shared/styles/index.css';
 import { App } from './app/App.jsx';
 
-createRoot(document.getElementById('root')).render(<StrictMode><App /></StrictMode>);
+createRoot(document.getElementById('root')).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);

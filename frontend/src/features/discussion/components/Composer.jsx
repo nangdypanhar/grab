@@ -17,7 +17,12 @@ export function Composer({ label, onSend, busy, error, attach }) {
     <Form className="compose" onSubmit={send}>
       <Field id="text" label={label} rows={2} error="Write a message" />
       <ActionError error={error} />
-      <div className="actions">{attach}<Button kind="main" type="submit" disabled={busy}>Send</Button></div>
+      <div className="actions">
+        {attach}
+        <Button kind="main" type="submit" disabled={busy}>
+          Send
+        </Button>
+      </div>
     </Form>
   );
 }

@@ -6,8 +6,21 @@ import { useSession } from '../session.js';
 
 function Missing({ role }) {
   usePageTitle('Proposal not found');
-  const back = role === 'reviewer' ? paths.reviewer.queue : paths.organizer.home;
-  return <EmptyCard title="Proposal not found" level="h1" action={<ButtonLink kind="main" to={back}>Back to proposals</ButtonLink>}>It may have been removed, or it belongs to someone else</EmptyCard>;
+  const back =
+    role === 'reviewer' ? paths.reviewer.queue : paths.organizer.home;
+  return (
+    <EmptyCard
+      title="Proposal not found"
+      level="h1"
+      action={
+        <ButtonLink kind="main" to={back}>
+          Back to proposals
+        </ButtonLink>
+      }
+    >
+      It may have been removed, or it belongs to someone else
+    </EmptyCard>
+  );
 }
 
 /* Loads the proposal of the address. The screens below get { proposal, session } */

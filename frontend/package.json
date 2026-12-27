@@ -13,7 +13,9 @@
     "lint": "oxlint --deny-warnings && npm run check:boundaries",
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "test": "node --test \"tests/unit/*.test.js\"",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "format": "prettier --write .",
+    "prepare": "cd .. && husky frontend/.husky"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.11",
@@ -26,7 +28,13 @@
   "devDependencies": {
     "@playwright/test": "^1.66.1",
     "@vitejs/plugin-react": "^6.3.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.1",
     "oxlint": "^1.94.0",
+    "prettier": "^3.10.3",
     "vite": "^8.4.0"
+  },
+  "lint-staged": {
+    "*.{js,jsx,css,json,html}": "prettier --write"
   }
 }

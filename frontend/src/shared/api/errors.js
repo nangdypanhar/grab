@@ -8,4 +8,5 @@ export class AppError extends Error {
   }
 }
 
-export const messageOf = (error) => (error instanceof AppError ? error.message : 'Something went wrong. Try again');
+export const messageOf = (error) =>
+  error instanceof AppError ? error.message : 'Something went wrong. Try again';

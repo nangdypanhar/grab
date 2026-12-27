@@ -1,24 +1,65 @@
 import { Link } from 'react-router';
-import { ActionError, Button, ButtonLink, Field, Form, Stages } from '@/shared/ui/index.js';
+import {
+  ActionError,
+  Button,
+  ButtonLink,
+  Field,
+  Form,
+  Stages,
+} from '@/shared/ui/index.js';
 import { paths } from '@/shared/lib/index.js';
-import { useCreateAccount, usePasswordLink, useSignIn } from '../hooks/useSession.js';
+import {
+  useCreateAccount,
+  usePasswordLink,
+  useSignIn,
+} from '../hooks/useSession.js';
 import '../identity.css';
 
-const read = (data) => Object.fromEntries([...data].map(([key, value]) => [key, value]));
+const read = (data) =>
+  Object.fromEntries([...data].map(([key, value]) => [key, value]));
 
 function SignInForm({ viewLink, demo, onDone }) {
   const signIn = useSignIn();
   return (
     <>
       <h1>Sign in</h1>
-      <Form onSubmit={(data) => !signIn.isPending && signIn.mutate(read(data), { onSuccess: onDone })}>
-        <Field id="email" label="Email" type="email" defaultValue={demo?.email} error="Write your email address" autoComplete="username" />
-        <Field id="password" label="Password" type="password" defaultValue={demo?.password} error="Write your password" autoComplete="current-password" />
+      <Form
+        onSubmit={(data) =>
+          !signIn.isPending && signIn.mutate(read(data), { onSuccess: onDone })
+        }
+      >
+        <Field
+          id="email"
+          label="Email"
+          type="email"
+          defaultValue={demo?.email}
+          error="Write your email address"
+          autoComplete="username"
+        />
+        <Field
+          id="password"
+          label="Password"
+          type="password"
+          defaultValue={demo?.password}
+          error="Write your password"
+          autoComplete="current-password"
+        />
         <ActionError error={signIn.error} />
-        <Button kind="main" type="submit">Sign in</Button>
+        <Button kind="main" type="submit">
+          Sign in
+        </Button>
       </Form>
-      <p><Link className="link" to={viewLink('forgot')}>Forgot password</Link></p>
-      <p className="muted">Organizer without an account? <Link className="link" to={viewLink('create')}>Create one</Link></p>
+      <p>
+        <Link className="link" to={viewLink('forgot')}>
+          Forgot password
+        </Link>
+      </p>
+      <p className="muted">
+        Organizer without an account?{' '}
+        <Link className="link" to={viewLink('create')}>
+          Create one
+        </Link>
+      </p>
     </>
   );
 }
@@ -27,13 +68,30 @@ function ForgotForm({ viewLink, onView }) {
   const send = usePasswordLink();
   return (
     <>
-      <h1>Reset your password</h1><p className="muted">We send you a link to choose a new one</p>
-      <Form onSubmit={(data) => send.mutate(data.get('email'), { onSuccess: () => onView('sent') })}>
-        <Field id="email" label="Email" type="email" error="Write your email address" autoComplete="username" />
+      <h1>Reset your password</h1>
+      <p className="muted">We send you a link to choose a new one</p>
+      <Form
+        onSubmit={(data) =>
+          send.mutate(data.get('email'), { onSuccess: () => onView('sent') })
+        }
+      >
+        <Field
+          id="email"
+          label="Email"
+          type="email"
+          error="Write your email address"
+          autoComplete="username"
+        />
         <ActionError error={send.error} />
-        <Button kind="main" type="submit">Send link</Button>
+        <Button kind="main" type="submit">
+          Send link
+        </Button>
       </Form>
-      <p><Link className="link" to={viewLink('')}>Back to sign in</Link></p>
+      <p>
+        <Link className="link" to={viewLink('')}>
+          Back to sign in
+        </Link>
+      </p>
     </>
   );
 }
@@ -42,16 +100,55 @@ function CreateForm({ viewLink, onDone }) {
   const create = useCreateAccount();
   return (
     <>
-      <h1>Create an account</h1><p className="muted">For event organizers. Reviewers get an invitation from Grab</p>
-      <Form onSubmit={(data) => !create.isPending && create.mutate(read(data), { onSuccess: onDone })}>
-        <Field id="name" label="Full name" error="Write your name" autoComplete="name" maxLength={60} />
-        <Field id="org" label="Organization" error="Write the name of your organization" autoComplete="organization" maxLength={60} />
-        <Field id="email" label="Email" type="email" error="Write your email address" autoComplete="email" />
-        <Field id="password" label="Password" type="password" error="Use at least 8 characters" hint="At least 8 characters" autoComplete="new-password" minLength={8} />
+      <h1>Create an account</h1>
+      <p className="muted">
+        For event organizers. Reviewers get an invitation from Grab
+      </p>
+      <Form
+        onSubmit={(data) =>
+          !create.isPending && create.mutate(read(data), { onSuccess: onDone })
+        }
+      >
+        <Field
+          id="name"
+          label="Full name"
+          error="Write your name"
+          autoComplete="name"
+          maxLength={60}
+        />
+        <Field
+          id="org"
+          label="Organization"
+          error="Write the name of your organization"
+          autoComplete="organization"
+          maxLength={60}
+        />
+        <Field
+          id="email"
+          label="Email"
+          type="email"
+          error="Write your email address"
+          autoComplete="email"
+        />
+        <Field
+          id="password"
+          label="Password"
+          type="password"
+          error="Use at least 8 characters"
+          hint="At least 8 characters"
+          autoComplete="new-password"
+          minLength={8}
+        />
         <ActionError error={create.error} />
-        <Button kind="main" type="submit">Create account</Button>
+        <Button kind="main" type="submit">
+          Create account
+        </Button>
       </Form>
-      <p><Link className="link" to={viewLink('')}>Back to sign in</Link></p>
+      <p>
+        <Link className="link" to={viewLink('')}>
+          Back to sign in
+        </Link>
+      </p>
     </>
   );
 }
@@ -60,18 +157,46 @@ function CreateForm({ viewLink, onDone }) {
 export function SignIn({ view, viewLink, onView, onDone, demo, note }) {
   const forms = {
     forgot: <ForgotForm viewLink={viewLink} onView={onView} />,
-    sent: <><h1>Check your email</h1><p className="muted">If an account uses this address, a link is on its way</p><ButtonLink kind="main" to={viewLink('')}>Back to sign in</ButtonLink></>,
+    sent: (
+      <>
+        <h1>Check your email</h1>
+        <p className="muted">
+          If an account uses this address, a link is on its way
+        </p>
+        <ButtonLink kind="main" to={viewLink('')}>
+          Back to sign in
+        </ButtonLink>
+      </>
+    ),
     create: <CreateForm viewLink={viewLink} onDone={onDone} />,
   };
   return (
     <main id="main" className="door">
       <section className="door-side">
         <p className="lead">Your event and Grab, in one place</p>
-        <Stages items={[['done', 'Send a proposal'], ['done', 'Answer questions'], ['mine', 'Get an offer'], ['', 'Start the partnership']].map(([state, label]) => ({ state, label }))} />
+        <Stages
+          items={[
+            ['done', 'Send a proposal'],
+            ['done', 'Answer questions'],
+            ['mine', 'Get an offer'],
+            ['', 'Start the partnership'],
+          ].map(([state, label]) => ({ state, label }))}
+        />
       </section>
       <section className="door-form">
-        <Link to={paths.start}><img src="/logo.svg" alt="Grab Partnership, start" width="200" height="29" /></Link>
-        <div key={view}>{forms[view] ?? <SignInForm viewLink={viewLink} demo={demo} onDone={onDone} />}</div>
+        <Link to={paths.start}>
+          <img
+            src="/logo.svg"
+            alt="Grab Partnership, start"
+            width="200"
+            height="29"
+          />
+        </Link>
+        <div key={view}>
+          {forms[view] ?? (
+            <SignInForm viewLink={viewLink} demo={demo} onDone={onDone} />
+          )}
+        </div>
         {note}
       </section>
     </main>

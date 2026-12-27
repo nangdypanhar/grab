@@ -1,5 +1,8 @@
 /* Every address of the portal. The route table and the links of all features use the same list */
-const caseTab = (base) => (id, tab = '', query = '') => `${base}/${encodeURIComponent(id)}${tab ? `/${tab}` : ''}${query}`;
+const caseTab =
+  (base) =>
+  (id, tab = '', query = '') =>
+    `${base}/${encodeURIComponent(id)}${tab ? `/${tab}` : ''}${query}`;
 
 export const paths = {
   start: '/',

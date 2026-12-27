@@ -14,16 +14,53 @@ export const getSession = async () => {
     throw error;
   }
 };
-export const signIn = async (details) => (isMock ? (await mock()).signIn(details) : request('/session', { method: 'POST', body: details, schema: sessionSchema }));
+export const signIn = async (details) =>
+  isMock
+    ? (await mock()).signIn(details)
+    : request('/session', {
+        method: 'POST',
+        body: details,
+        schema: sessionSchema,
+      });
 export const signInAsDemo = async (role) => {
   if (!isMock) throw new AppError('demo-only', 'This works in the demo only');
   return (await mock()).signInAsDemo(role);
 };
-export const signOut = async () => (isMock ? (await mock()).signOut() : request('/session', { method: 'DELETE' }));
-export const createAccount = async (details) => (isMock ? (await mock()).createAccount(details) : request('/accounts', { method: 'POST', body: details, schema: sessionSchema }));
+export const signOut = async () =>
+  isMock ? (await mock()).signOut() : request('/session', { method: 'DELETE' });
+export const createAccount = async (details) =>
+  isMock
+    ? (await mock()).createAccount(details)
+    : request('/accounts', {
+        method: 'POST',
+        body: details,
+        schema: sessionSchema,
+      });
 /* The demo sends no email: the answer is the same for every address */
-export const requestPasswordLink = async (email) => (isMock ? null : request('/password-links', { method: 'POST', body: { email } }));
-export const updateAccount = async (session, details) => (isMock ? (await mock()).updateAccount(session, details) : request('/account', { method: 'PATCH', body: details, schema: sessionSchema }));
-export const listPeople = async (session) => (isMock ? (await mock()).listPeople(session) : request('/people', { schema: peopleSchema }));
-export const inviteReviewer = async (session, details) => (isMock ? (await mock()).inviteReviewer(session, details) : request('/people/invitations', { method: 'POST', body: details }));
-export const setAccess = async (session, change) => (isMock ? (await mock()).setAccess(session, change) : request(`/people/${change.accountId}/access`, { method: 'PUT', body: { allowed: change.allowed } }));
+export const requestPasswordLink = async (email) =>
+  isMock
+    ? null
+    : request('/password-links', { method: 'POST', body: { email } });
+export const updateAccount = async (session, details) =>
+  isMock
+    ? (await mock()).updateAccount(session, details)
+    : request('/account', {
+        method: 'PATCH',
+        body: details,
+        schema: sessionSchema,
+      });
+export const listPeople = async (session) =>
+  isMock
+    ? (await mock()).listPeople(session)
+    : request('/people', { schema: peopleSchema });
+export const inviteReviewer = async (session, details) =>
+  isMock
+    ? (await mock()).inviteReviewer(session, details)
+    : request('/people/invitations', { method: 'POST', body: details });
+export const setAccess = async (session, change) =>
+  isMock
+    ? (await mock()).setAccess(session, change)
+    : request(`/people/${change.accountId}/access`, {
+        method: 'PUT',
+        body: { allowed: change.allowed },
+      });

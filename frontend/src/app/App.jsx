@@ -12,5 +12,15 @@ const ignoreSecondClick = (event) => {
 };
 
 export function App() {
-  return <Providers><div className="root" onMouseDownCapture={ignoreSecondClick} onClickCapture={ignoreSecondClick}><RouterProvider router={router} /></div></Providers>;
+  return (
+    <Providers>
+      <div
+        className="root"
+        onMouseDownCapture={ignoreSecondClick}
+        onClickCapture={ignoreSecondClick}
+      >
+        <RouterProvider router={router} />
+      </div>
+    </Providers>
+  );
 }

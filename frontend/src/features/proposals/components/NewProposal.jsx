@@ -1,38 +1,90 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { ActionError, Button, Field, Form, Icon, ReadState, Tear } from '@/shared/ui/index.js';
+import {
+  ActionError,
+  Button,
+  Field,
+  Form,
+  Icon,
+  ReadState,
+  Tear,
+} from '@/shared/ui/index.js';
 import { messageOf } from '@/shared/api/index.js';
 import { paths } from '@/shared/lib/index.js';
 import { nameFromFile } from '../model.js';
-import { useDraft, useSaveDraft, useSubmitProposal } from '../hooks/useProposals.js';
+import {
+  useDraft,
+  useSaveDraft,
+  useSubmitProposal,
+} from '../hooks/useProposals.js';
 import '../proposals.css';
 
 const FIELDS = [
-  ['name', 'Full name', 'Enter your name', { autoComplete: 'name', maxLength: 80 }],
-  ['org', 'Organization', 'Enter your organization', { autoComplete: 'organization', maxLength: 100 }],
-  ['email', 'Email', 'Enter a valid email address', { type: 'email', autoComplete: 'email', maxLength: 254 }],
-  ['phone', 'Phone', 'Enter your phone number', { type: 'tel', autoComplete: 'tel', maxLength: 40 }],
+  [
+    'name',
+    'Full name',
+    'Enter your name',
+    { autoComplete: 'name', maxLength: 80 },
+  ],
+  [
+    'org',
+    'Organization',
+    'Enter your organization',
+    { autoComplete: 'organization', maxLength: 100 },
+  ],
+  [
+    'email',
+    'Email',
+    'Enter a valid email address',
+    { type: 'email', autoComplete: 'email', maxLength: 254 },
+  ],
+  [
+    'phone',
+    'Phone',
+    'Enter your phone number',
+    { type: 'tel', autoComplete: 'tel', maxLength: 40 },
+  ],
 ];
 
 function LiveTicket({ contact, document }) {
   return (
-    <section className="card slim ticket beside proposal-preview" aria-label="Proposal preview">
+    <section
+      className="card slim ticket beside proposal-preview"
+      aria-label="Proposal preview"
+    >
       <div className="preview">
         <h2>Your proposal</h2>
-        <p className="big-name">{document ? nameFromFile(document.name) : 'New proposal'}</p>
+        <p className="big-name">
+          {document ? nameFromFile(document.name) : 'New proposal'}
+        </p>
         <dl className="facts">
-          <div><dt>Contact</dt><dd>{contact.name.trim() || 'Not entered'}</dd></div>
-          <div><dt>Organization</dt><dd>{contact.org.trim() || 'Not entered'}</dd></div>
+          <div>
+            <dt>Contact</dt>
+            <dd>{contact.name.trim() || 'Not entered'}</dd>
+          </div>
+          <div>
+            <dt>Organization</dt>
+            <dd>{contact.org.trim() || 'Not entered'}</dd>
+          </div>
         </dl>
         <Tear />
-        <p className="proposal-preview-file"><Icon name="file-text" /><span>{document ? document.name : 'PDF not attached'}</span></p>
+        <p className="proposal-preview-file">
+          <Icon name="file-text" />
+          <span>{document ? document.name : 'PDF not attached'}</span>
+        </p>
       </div>
     </section>
   );
 }
 
 function Entry({ session, draft, files, renderPdfField, onSent }) {
-  const [contact, setContact] = useState({ name: session.name, org: session.org, email: session.email, phone: session.phone, ...draft?.contact });
+  const [contact, setContact] = useState({
+    name: session.name,
+    org: session.org,
+    email: session.email,
+    phone: session.phone,
+    ...draft?.contact,
+  });
   const [problem, setProblem] = useState('');
   const [sending, setSending] = useState(false);
   const save = useSaveDraft(session);
@@ -85,31 +137,69 @@ function Entry({ session, draft, files, renderPdfField, onSent }) {
     try {
       await files.verify(document.id);
     } catch {
-      setProblem('This PDF is no longer available. Remove it and attach it again.');
+      setProblem(
+        'This PDF is no longer available. Remove it and attach it again.',
+      );
       setSending(false);
       return;
     }
     try {
-      onSent(await submit.mutateAsync({ submissionId: draft.submissionId, contact, document }));
+      onSent(
+        await submit.mutateAsync({
+          submissionId: draft.submissionId,
+          contact,
+          document,
+        }),
+      );
     } catch {
       setSending(false);
     }
   };
   return (
     <div className="work short proposal-work">
-      <Form className="card wide proposal-entry" aria-label="New proposal" onSubmit={send}>
+      <Form
+        className="card wide proposal-entry"
+        aria-label="New proposal"
+        onSubmit={send}
+      >
         <fieldset>
           <legend>Contact information</legend>
           <div className="grid">
-            {FIELDS.map(([id, label, error, more]) => <Field key={id} id={id} label={label} error={error} value={contact[id]} onChange={edit} {...more} />)}
+            {FIELDS.map(([id, label, error, more]) => (
+              <Field
+                key={id}
+                id={id}
+                label={label}
+                error={error}
+                value={contact[id]}
+                onChange={edit}
+                {...more}
+              />
+            ))}
           </div>
         </fieldset>
         <fieldset>
           <legend id="t-pdf">Proposal document</legend>
-          {renderPdfField({ document, busy: files.isSaving, locked: sending, error: problem, onFile: replace, onRemove: remove, labelledBy: 't-pdf' })}
+          {renderPdfField({
+            document,
+            busy: files.isSaving,
+            locked: sending,
+            error: problem,
+            onFile: replace,
+            onRemove: remove,
+            labelledBy: 't-pdf',
+          })}
         </fieldset>
         <ActionError error={submit.error} />
-        <div className="actions"><Button kind="main" type="submit" disabled={sending || files.isSaving}>Send proposal</Button></div>
+        <div className="actions">
+          <Button
+            kind="main"
+            type="submit"
+            disabled={sending || files.isSaving}
+          >
+            Send proposal
+          </Button>
+        </div>
       </Form>
       <LiveTicket contact={contact} document={document} />
     </div>
@@ -121,8 +211,26 @@ export function NewProposal({ session, files, renderPdfField, onSent }) {
   const draft = useDraft(session);
   return (
     <>
-      <div className="head"><div><Link className="back" to={paths.organizer.home}><Icon name="arrow-left" />My proposals</Link><h1>New proposal</h1></div></div>
-      {draft.isSuccess ? <Entry session={session} draft={draft.data} files={files} renderPdfField={renderPdfField} onSent={onSent} /> : <ReadState query={draft} />}
+      <div className="head">
+        <div>
+          <Link className="back" to={paths.organizer.home}>
+            <Icon name="arrow-left" />
+            My proposals
+          </Link>
+          <h1>New proposal</h1>
+        </div>
+      </div>
+      {draft.isSuccess ? (
+        <Entry
+          session={session}
+          draft={draft.data}
+          files={files}
+          renderPdfField={renderPdfField}
+          onSent={onSent}
+        />
+      ) : (
+        <ReadState query={draft} />
+      )}
     </>
   );
 }

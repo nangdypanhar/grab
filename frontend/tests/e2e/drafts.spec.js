@@ -4,7 +4,9 @@ import { downloadOf, enter, pdf, PDF, watch } from './helpers.js';
 const ORG = '/organizer/proposals/riverside-music-weekend';
 const REV = '/reviewer/proposals';
 
-test('an own offer survives a reload and leaves the other draft alone', async ({ page }) => {
+test('an own offer survives a reload and leaves the other draft alone', async ({
+  page,
+}) => {
   await enter(page, 'reviewer', `${REV}/tech-startup-summit/offer`);
   const note = page.getByLabel(/Note to the organizer/);
   await note.fill('From the suggestion');
@@ -19,12 +21,16 @@ test('an own offer survives a reload and leaves the other draft alone', async ({
   await expect(note).toHaveValue('From the suggestion');
 });
 
-test('the PDF of an answer is part of the draft, and it is the one that is sent', async ({ page }) => {
+test('the PDF of an answer is part of the draft, and it is the one that is sent', async ({
+  page,
+}) => {
   const problems = watch(page);
   await enter(page, 'organizer', `${ORG}/discussion`);
   const file = page.locator('#file');
   await file.setInputFiles(pdf('fake.pdf', Buffer.from('nope')));
-  await expect(page.getByText('This file could not be read as a PDF.')).toBeVisible();
+  await expect(
+    page.getByText('This file could not be read as a PDF.'),
+  ).toBeVisible();
   await file.setInputFiles(pdf('My_Revised.pdf'));
   await expect(page.getByText('My_Revised.pdf').first()).toBeVisible();
   await page.reload();
@@ -32,25 +38,40 @@ test('the PDF of an answer is part of the draft, and it is the one that is sent'
   await expect(page.getByLabel(/a sample/)).toHaveCount(0);
   await page.getByRole('button', { name: 'Send answers' }).click();
   await enter(page, 'reviewer', `${REV}/riverside-music-weekend`);
-  const { bytes } = await downloadOf(page, page.getByRole('button', { name: /My_Revised\.pdf/ }).first());
+  const { bytes } = await downloadOf(
+    page,
+    page.getByRole('button', { name: /My_Revised\.pdf/ }).first(),
+  );
   expect(bytes.equals(PDF)).toBe(true);
   expect(problems).toEqual([]);
 });
 
-test('new questions start with empty boxes, and typed questions survive a look at the messages', async ({ page }) => {
-  await enter(page, 'reviewer', `${REV}/riverside-music-weekend/discussion?write=questions`);
+test('new questions start with empty boxes, and typed questions survive a look at the messages', async ({
+  page,
+}) => {
+  await enter(
+    page,
+    'reviewer',
+    `${REV}/riverside-music-weekend/discussion?write=questions`,
+  );
   await page.getByLabel('Question 1').fill('How large is the stage?');
   await page.getByRole('link', { name: 'Message', exact: true }).click();
   await expect(page.getByLabel('Question 1')).toBeHidden();
   await page.getByRole('link', { name: 'Question list' }).click();
-  await expect(page.getByLabel('Question 1')).toHaveValue('How large is the stage?');
+  await expect(page.getByLabel('Question 1')).toHaveValue(
+    'How large is the stage?',
+  );
   await page.getByRole('button', { name: 'Send questions' }).click();
-  await expect(page.locator('.thread')).toContainText('How large is the stage?');
+  await expect(page.locator('.thread')).toContainText(
+    'How large is the stage?',
+  );
   await enter(page, 'organizer', `${ORG}/discussion`);
   await expect(page.getByLabel('How large is the stage?')).toHaveValue('');
 });
 
-test('a sent offer can be read while a new one is written', async ({ page }) => {
+test('a sent offer can be read while a new one is written', async ({
+  page,
+}) => {
   await enter(page, 'reviewer', `${REV}/campus-career-fair/offer?version=1`);
   await expect(page.getByRole('heading', { name: /Sent on/ })).toBeVisible();
   await expect(page.locator('#terms')).toHaveCount(0);
@@ -58,7 +79,9 @@ test('a sent offer can be read while a new one is written', async ({ page }) => 
   await expect(page.locator('#terms')).toBeVisible();
 });
 
-test('choosing and removing a PDF keeps the keyboard focus', async ({ page }) => {
+test('choosing and removing a PDF keeps the keyboard focus', async ({
+  page,
+}) => {
   await enter(page, 'organizer', '/organizer/proposals/new');
   const field = page.locator('#pdf');
   await field.focus();
@@ -78,5 +101,7 @@ test('two tabs hold two roles', async ({ context, page }) => {
   await enter(page, 'reviewer', `${REV}/riverside-music-weekend/discussion`);
   await page.getByLabel(/^Message to/).fill('Hello from the other tab');
   await page.getByRole('button', { name: 'Send', exact: true }).click();
-  await expect(other.locator('.thread')).toContainText('Hello from the other tab');
+  await expect(other.locator('.thread')).toContainText(
+    'Hello from the other tab',
+  );
 });
