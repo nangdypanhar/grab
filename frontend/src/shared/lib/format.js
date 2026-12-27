@@ -20,6 +20,15 @@ export function day(value) {
   const { year, month, date } = dateParts(value);
   return `${date}\u00a0${month}\u00a0${year}`;
 }
+/* 11 Dec 2026, 04:00AM, in the time of the reader. A value without a time stays a date */
+export function dayTime(value) {
+  if (value.length <= 10) return day(value);
+  const at = new Date(value);
+  const two = (n) => String(n).padStart(2, '0');
+  const hour = at.getHours();
+  const date = `${at.getDate()}\u00a0${MONTHS[at.getMonth()]}\u00a0${at.getFullYear()}`;
+  return `${date}, ${two(hour % 12 || 12)}:${two(at.getMinutes())}${hour < 12 ? 'AM' : 'PM'}`;
+}
 export const daysBetween = (from, to = today()) =>
   Math.round((Date.parse(dateOf(to)) - Date.parse(dateOf(from))) / DAY);
 export const addDays = (value, n) =>

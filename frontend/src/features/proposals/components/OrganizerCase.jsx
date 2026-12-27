@@ -1,14 +1,16 @@
+import { Fragment } from 'react';
 import { Link } from 'react-router';
 import {
   ButtonLink,
   Icon,
+  IconList,
   Lines,
   Stages,
   Steps,
   WideTicket,
 } from '@/shared/ui/index.js';
 import { capitalize, day, many, num, paths, usd } from '@/shared/lib/index.js';
-import { isYourTurn, lastEvent, wishes } from '../model.js';
+import { GIFT_ICONS, isYourTurn, lastEvent, wishes } from '../model.js';
 import { nextStepOf } from '../nextStep.js';
 import { ProposalHeader } from './CaseBits.jsx';
 
@@ -32,13 +34,15 @@ function progressOf(proposal) {
       label,
       state: skipped
         ? 'skip'
-        : i < at
-          ? 'done'
-          : i === at
-            ? isYourTurn(proposal, 'organizer')
-              ? 'mine'
-              : 'wait'
-            : '',
+        : i === 3 && stage === 'declined'
+          ? 'no'
+          : i < at
+            ? 'done'
+            : i === at
+              ? isYourTurn(proposal, 'organizer')
+                ? 'mine'
+                : 'wait'
+              : '',
     };
   });
 }
@@ -67,7 +71,7 @@ function historyOf(proposal) {
     ...proposal.events
       .filter((e) => words[e.type])
       .map((e) => ({
-        state: 'done',
+        state: e.type === 'declined' ? 'no' : 'done',
         title: words[e.type](e),
         note: day(e.at),
       })),
@@ -83,41 +87,80 @@ function historyOf(proposal) {
   ];
 }
 
-function factsOf(proposal, renderFile) {
-  const { contact, documentOnly, currentDocument: pdf } = proposal;
-  const file = (
-    <>
-      {renderFile(pdf)}, version {pdf.version}
-    </>
+const Part = ({ title, children }) => (
+  <div className="part">
+    <h3>{title}</h3>
+    {children}
+  </div>
+);
+const gifts = (items) => items.map(([key, text]) => [GIFT_ICONS[key], text]);
+
+function YourProposal({ proposal, renderFile }) {
+  const { contact, documentOnly } = proposal;
+  const facts = documentOnly
+    ? []
+    : [
+        ['Attendees', proposal.people ? num(proposal.people) : 'Not given'],
+        ['Event budget', proposal.budget || 'Not given'],
+      ];
+  const people = [
+    ...(documentOnly
+      ? []
+      : [
+          [
+            'Who comes',
+            proposal.crowd ? capitalize(proposal.crowd) : 'Not given',
+          ],
+        ]),
+    ['Contact', contact.name],
+    ['Email', contact.email],
+    ['Phone', contact.phone],
+    ...(documentOnly ? [['Organization', proposal.org]] : []),
+  ].filter(([, value]) => value);
+  return (
+    <section className="card your-proposal">
+      <div className="card-head">
+        <h2>Your proposal</h2>
+        <span className="muted">{proposal.ref}</span>
+      </div>
+      <div className="part">
+        {proposal.versions.toReversed().map((document) => (
+          <Fragment key={document.id}>{renderFile(document)}</Fragment>
+        ))}
+      </div>
+      {facts.length > 0 && (
+        <dl className="tiles">
+          {facts.map(([name, value]) => (
+            <div key={name}>
+              <dt>{name}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {!documentOnly && (
+        <div className="gifts">
+          <Part title="You offer">
+            <IconList items={gifts(proposal.gives)} empty="Not given" />
+          </Part>
+          <Part title="You ask for">
+            <IconList items={gifts(wishes(proposal))} empty="Not given" />
+          </Part>
+        </div>
+      )}
+      <dl className="sums rows">
+        {people.map(([name, value]) => (
+          <div key={name}>
+            <dt>{name}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
-  if (documentOnly)
-    return [
-      ['PDF', file],
-      ['Contact', contact.name],
-      ['Email', contact.email],
-      ['Phone', contact.phone],
-      ['Organization', proposal.org],
-    ];
-  return [
-    ['Attendees', proposal.people ? num(proposal.people) : 'Not given'],
-    ['Who comes', proposal.crowd ? capitalize(proposal.crowd) : 'Not given'],
-    [
-      'You offer',
-      proposal.gives.map(([, text]) => text).join(', ') || 'Not given',
-    ],
-    [
-      'You ask for',
-      wishes(proposal)
-        .map(([, text]) => text)
-        .join(', '),
-    ],
-    ['Event budget', proposal.budget || 'Not given'],
-    ['PDF', file],
-    ['Contact', `${contact.name}, ${contact.phone}`],
-  ];
 }
 
-/* renderFile shows the name of a PDF, with a download when there is a file */
+/* renderFile shows one version of the PDF, which can be viewed */
 export function OrganizerCase({ proposal, renderFile }) {
   const { icon, title, text, link, action } = nextStepOf(proposal);
   const declined =
@@ -164,20 +207,7 @@ export function OrganizerCase({ proposal, renderFile }) {
             </p>
           )}
         </section>
-        <section className="card">
-          <div className="card-head">
-            <h2>Your proposal</h2>
-            <span className="muted">{proposal.ref}</span>
-          </div>
-          <dl className="sums rows">
-            {factsOf(proposal, renderFile).map(([name, value]) => (
-              <div key={name}>
-                <dt>{name}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
+        <YourProposal proposal={proposal} renderFile={renderFile} />
       </div>
     </>
   );

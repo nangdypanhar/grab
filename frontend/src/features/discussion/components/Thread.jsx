@@ -100,7 +100,7 @@ function Entry({ event, role, file, offerPath }) {
     case 'declined':
       return (
         <>
-          <Moment icon="circle-minus" at={event.at}>
+          <Moment icon="circle-x" at={event.at}>
             {event.by === 'reviewer'
               ? 'Grab declined the proposal'
               : 'Offer declined'}

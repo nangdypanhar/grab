@@ -678,3 +678,172 @@ main > .decide {
     border-color: CanvasText;
   }
 }
+
+/* ---------- The filters of the queue ---------- */
+.sift {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.search-in {
+  position: relative;
+  flex: 1 1 260px;
+}
+.search-in .icon {
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.search-in input,
+.day input {
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  font: inherit;
+  color: inherit;
+}
+.search-in input {
+  width: 100%;
+  padding: 0 16px 0 46px;
+  font-size: 16px;
+}
+.search-in input:hover,
+.day input:hover {
+  border-color: var(--primary);
+}
+.sift .is-on select {
+  border-color: var(--primary);
+  background-color: var(--primary-soft);
+  color: var(--primary);
+}
+.days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.day {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.day input {
+  padding: 0 14px;
+  font-size: 14px;
+  color: var(--text);
+}
+.order {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+}
+.order .icon {
+  width: 14px;
+  height: 14px;
+}
+.order:hover,
+[aria-sort] .order {
+  color: var(--primary);
+}
+[aria-sort] .order {
+  font-weight: 600;
+}
+.queue {
+  scroll-margin-top: 96px;
+}
+.own {
+  gap: 16px;
+}
+.queue:focus {
+  outline: none;
+}
+/* The header is hidden here, so its links must not take the focus. The order stays in the list above */
+@media (max-width: 899px) {
+  .order {
+    visibility: hidden;
+  }
+}
+@media (max-width: 639px) {
+  .sift > * {
+    flex: 1 1 100%;
+  }
+  .day {
+    flex: 1 1 100%;
+  }
+  .day input {
+    flex: 1;
+    font-size: 16px;
+  }
+  .sift .pick-one select {
+    font-size: 16px;
+  }
+}
+@media print {
+  .sift {
+    display: none;
+  }
+}
+
+/* ---------- The organizer's own proposal ---------- */
+/* The steps keep their own height next to the taller card */
+.pair:has(> .your-proposal) .steps {
+  flex: none;
+}
+.your-proposal {
+  gap: 20px;
+}
+.your-proposal .part > h3 {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.tiles,
+.gifts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 12px;
+}
+.gifts {
+  gap: 20px 24px;
+}
+.tiles div {
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--page);
+}
+.tiles dt {
+  color: var(--text-secondary);
+}
+.tiles dd {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.your-proposal .duties {
+  align-content: start;
+  gap: 10px;
+  margin-top: 10px;
+}
+.your-proposal .duties li {
+  gap: 12px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.your-proposal .duties .round {
+  width: 36px;
+  height: 36px;
+}
+.your-proposal .sums {
+  margin: 0;
+}
+.your-proposal .sums dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

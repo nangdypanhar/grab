@@ -170,10 +170,6 @@ mark.on {
   background: var(--page);
   cursor: auto;
 }
-.upload.is-done .btn {
-  margin-left: auto;
-  padding: 0 8px;
-}
 .proposal-entry .upload {
   margin-top: 8px;
 }
@@ -218,8 +214,14 @@ mark.on {
   gap: 4px;
   margin-left: auto;
 }
-.upload.is-done .upload-actions .btn {
-  margin: 0;
+.icon-btn.is-danger:hover:not(:disabled) {
+  border-color: var(--danger);
+  background: var(--surface);
+  color: var(--danger);
+}
+:is(.upload-actions, .attach) .icon-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 button.file {
   cursor: pointer;
@@ -236,8 +238,21 @@ button.file:hover {
   gap: 4px 8px;
   margin-right: auto;
 }
-.attach .btn-quiet {
-  padding: 0 8px;
+.attached {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 260px;
+  font-weight: 500;
+}
+.attached .icon {
+  color: var(--primary);
+}
+.attached span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .attach > [role='alert'] {
   flex-basis: 100%;
@@ -258,6 +273,30 @@ button.file:hover {
   padding: 20px;
   background: var(--surface);
 }
+.dialog.pdf-dialog {
+  width: min(960px, calc(100vw - 32px));
+  padding: 20px;
+}
+.pdf-dialog h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* A fixed height: the window keeps its size while the PDF loads and while it closes */
+.pdf-body {
+  height: calc(100dvh - 160px);
+  margin-top: 16px;
+  overflow: auto;
+  border-radius: 8px;
+  background: var(--sunken);
+}
+/* No PDF to show, only a message: the download, or an error */
+.pdf-body:has(.pdf-note :is(.btn, .error)) {
+  height: auto;
+}
+.pdf-body .pdf-frame {
+  display: block;
+  height: 100%;
+}
 .doc .pick-one {
   flex: none;
 }
@@ -268,4 +307,30 @@ button.file:hover {
   .upload-actions {
     grid-column: 1 / -1;
   }
+}
+
+.file-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--page);
+}
+.file-card + .file-card {
+  margin-top: 8px;
+}
+.file-card > .round .icon {
+  color: var(--primary);
+}
+.file-card > p {
+  min-width: 0;
+}
+.file-card > p > * {
+  display: block;
+}
+.file-card > p b {
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }

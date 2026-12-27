@@ -44,7 +44,7 @@ export function nextStepOf(proposal) {
     declined: () => {
       const { by, reasons } = lastEvent(proposal, 'declined');
       return [
-        'circle-minus',
+        'circle-x',
         by === 'reviewer'
           ? 'Grab declined this proposal'
           : 'You declined the offer',

@@ -49,7 +49,7 @@ test('a PDF goes from the organizer to the reviewer with the same bytes, also af
   await page.reload();
   const own = await downloadOf(
     page,
-    page.getByRole('button', { name: /Lantern_Walk\.pdf/ }).first(),
+    page.getByRole('button', { name: 'Download Lantern_Walk.pdf' }),
   );
   expect(own.name).toBe('Lantern_Walk.pdf');
   expect(own.bytes.equals(PDF)).toBe(true);
@@ -63,7 +63,7 @@ test('a PDF goes from the organizer to the reviewer with the same bytes, also af
   expect(theirs.bytes.equals(PDF)).toBe(true);
 
   /* No date and no score are said in words */
-  await page.goto('/reviewer/proposals?stage=new');
+  await page.goto('/reviewer/proposals?stage=new&q=lantern');
   const row = page.getByRole('row', { name: /Lantern Walk/ });
   await expect(row).toHaveCount(1);
   await expect(row).toContainText('Not analyzed');

@@ -1,4 +1,4 @@
-/* Steps in one line. state: done, mine (your turn), wait (someone else), skip or empty (later) */
+/* Steps in one line. state: done, mine (your turn), wait (someone else), no (declined), skip or empty (later) */
 const SPOKEN = { done: ', done', skip: ', skipped', '': ', not yet' };
 
 export function Stages({ items }) {

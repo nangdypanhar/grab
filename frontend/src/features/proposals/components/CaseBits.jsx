@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { Icon, Tag } from '@/shared/ui/index.js';
 import { dateParts, day, paths } from '@/shared/lib/index.js';
 import { STAGES, statusOf } from '../model.js';
+import { tableOf } from '../queueReturn.js';
 import '../proposals.css';
 
 export function StageTag({ stage, role }) {
@@ -71,10 +72,7 @@ export function ProposalHeader({ proposal, role, tab, children }) {
   return (
     <div className="head">
       <div>
-        <Link
-          className="back"
-          to={isReviewer ? paths.reviewer.queue : paths.organizer.home}
-        >
+        <Link className="back" to={tableOf(role, proposal.id)}>
           <Icon name="arrow-left" />
           {isReviewer ? 'Proposals' : 'My proposals'}
         </Link>

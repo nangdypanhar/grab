@@ -1,44 +1,148 @@
-import { Link } from 'react-router';
-import { ButtonLink, Icon, ReadState, Tag, Tear } from '@/shared/ui/index.js';
-import { day, paths, today } from '@/shared/lib/index.js';
-import { isYourTurn, nameFromFile, nextStepPath, statusOf } from '../model.js';
+import { Link, useSearchParams } from 'react-router';
+import {
+  ButtonLink,
+  FilterLinks,
+  Icon,
+  ReadState,
+  Tag,
+  Tear,
+} from '@/shared/ui/index.js';
+import { day, dayTime, paths, today } from '@/shared/lib/index.js';
+import {
+  NO_FILTERS,
+  OWN_SORTS,
+  OWN_STAGES,
+  isYourTurn,
+  nameFromFile,
+  nextStepPath,
+  queueRows,
+  queueSearch,
+  readQueue,
+  statusOf,
+} from '../model.js';
+import { openedFrom } from '../queueReturn.js';
 import { useDraft, useProposals } from '../hooks/useProposals.js';
 import { DateTile, StatusTag } from './CaseBits.jsx';
+import { ProposalTable } from './ProposalTable.jsx';
+import { QueueFilters } from './QueueFilters.jsx';
 
-/* Your turn first, then what Grab has, then what is finished */
-const ORDER = [
-  'offer',
-  'asked',
-  'changes',
-  'replied',
-  'new',
-  'accepted',
-  'declined',
-];
 const { newProposal } = paths.organizer;
+const COLUMNS = [
+  ['Event', 'date', 'ascending'],
+  ['Status', 'turn', 'ascending'],
+  ['Last update', 'updated', 'descending'],
+];
 
-const Row = ({ to, date, name, note, status }) => (
-  <li>
-    <Link className="event" to={to}>
-      <DateTile date={date} />
-      <span className="event-text">
-        <b>{name}</b>
-        <span className="muted">{note}</span>
-      </span>
-      {status}
-    </Link>
-  </li>
+const Row = ({ to, date, name, note, status, at, onOpen }) => (
+  <tr>
+    <th scope="row">
+      <Link className="event" to={to} onClick={onOpen}>
+        <DateTile date={date} />
+        <span className="event-text">
+          <b>{name}</b>
+          <span className="muted">{note}</span>
+        </span>
+      </Link>
+    </th>
+    <td>{status}</td>
+    <td>
+      {at && <span className="small-only">Last update </span>}
+      {at ? dayTime(at) : 'Not sent yet'}
+    </td>
+  </tr>
 );
+
+/* The filters live in the address, as in the queue of the reviewers */
+function OwnProposals({ proposals, draft, session }) {
+  const [params, setParams] = useSearchParams();
+  const view = readQueue(params, OWN_SORTS);
+  const { inView, shown } = queueRows(
+    proposals,
+    view,
+    session.accountId,
+    OWN_SORTS,
+  );
+  /* A draft has no status, date or reference to filter by */
+  const isFiltered =
+    view.stages.length > 0 ||
+    Object.keys(NO_FILTERS).some((key) => key !== 'stages' && view[key]);
+  const search = (next) =>
+    queueSearch({ ...view, page: 1, ...next }, OWN_SORTS);
+  const change = (next) =>
+    setParams(search(next).slice(1), {
+      replace: true,
+      preventScrollReset: true,
+    });
+  return (
+    <>
+      {proposals.length > 0 && (
+        <>
+          <FilterLinks
+            label="Status"
+            stay
+            items={[['All', []], ...OWN_STAGES].map(([name, stages]) => ({
+              name,
+              to: search({ stages }),
+              count: stages.length
+                ? inView.filter((p) => stages.includes(p.stage)).length
+                : inView.length,
+              current: stages.length
+                ? stages.some((stage) => view.stages.includes(stage))
+                : !view.stages.length,
+            }))}
+          />
+          <QueueFilters view={view} hint="Event or contact" onChange={change} />
+        </>
+      )}
+      <ProposalTable
+        title="All proposals"
+        caption={`All proposals, sorted by ${OWN_SORTS[view.sort][0].toLowerCase()}`}
+        columns={COLUMNS}
+        view={view}
+        shown={shown}
+        inView={inView.length}
+        total={proposals.length}
+        search={search}
+        onAllStages={() => change({ stages: [] })}
+        onClear={() => change(NO_FILTERS)}
+        lead={
+          draft &&
+          !isFiltered && (
+            <Row
+              to={newProposal}
+              date=""
+              name={
+                draft.document
+                  ? nameFromFile(draft.document.name)
+                  : 'New proposal'
+              }
+              note="Finish it and send it to Grab"
+              status={<Tag icon="file-pen">Draft</Tag>}
+            />
+          )
+        }
+        renderRow={(p, here) => (
+          <Row
+            key={p.id}
+            to={nextStepPath(p, 'organizer')}
+            date={p.date}
+            name={p.name}
+            note={p.place || 'No place yet'}
+            status={<StatusTag proposal={p} role="organizer" />}
+            at={p.updatedAt}
+            onOpen={() => openedFrom(p.id, here)}
+          />
+        )}
+      />
+    </>
+  );
+}
 
 export function OrganizerHome({ session }) {
   const query = useProposals(session);
   const draft = useDraft(session).data;
   if (!query.data) return <ReadState query={query} />;
-  const all = query.data.toSorted(
-    (a, b) =>
-      ORDER.indexOf(a.stage) - ORDER.indexOf(b.stage) ||
-      a.date.localeCompare(b.date),
-  );
+  const all = query.data.toSorted(OWN_SORTS.turn[1]);
   const todo = all.filter((p) => isYourTurn(p, 'organizer'));
   const withGrab = all.filter((p) =>
     ['changes', 'replied', 'new'].includes(p.stage),
@@ -143,33 +247,11 @@ export function OrganizerHome({ session }) {
             )}
           </p>
         </section>
-        <section className="card full">
+        <section className="card full own">
           <h2>All proposals</h2>
-          <ul className="events list">
-            {draft && (
-              <Row
-                to={newProposal}
-                date=""
-                name={
-                  draft.document
-                    ? nameFromFile(draft.document.name)
-                    : 'New proposal'
-                }
-                note="Not sent yet"
-                status={<Tag icon="file-pen">Draft</Tag>}
-              />
-            )}
-            {all.map((p) => (
-              <Row
-                key={p.id}
-                to={nextStepPath(p, 'organizer')}
-                date={p.date}
-                name={p.name}
-                note={`Last update ${day(p.updatedAt)}`}
-                status={<StatusTag proposal={p} role="organizer" />}
-              />
-            ))}
-          </ul>
+          {(all.length > 0 || draft) && (
+            <OwnProposals proposals={all} draft={draft} session={session} />
+          )}
           {!all.length && !draft && (
             <p className="muted none">You have not sent a proposal yet</p>
           )}

@@ -110,6 +110,42 @@ button {
   border-color: var(--green-300);
 }
 
+/* data-tip="View" on an icon button shows its name on hover and on keyboard focus.
+   Screen readers skip it: the button has its own hidden text */
+[data-tip] {
+  position: relative;
+}
+[data-tip]::after {
+  content: attr(data-tip) / '';
+  position: absolute;
+  z-index: 5;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--green-900);
+  color: #fff;
+  font-size: 12px;
+  line-height: 20px;
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+[data-tip]:is(:focus-visible, :has(:focus-visible))::after {
+  opacity: 1;
+  visibility: visible;
+}
+/* On a touch screen the hover would stay after the tap */
+@media (hover: hover) {
+  [data-tip]:hover:not(:disabled)::after {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
 .avatar {
   display: grid;
   place-items: center;
@@ -357,6 +393,10 @@ h2 {
   color: var(--success-text);
   background: var(--success-bg);
 }
+.tag-no {
+  color: var(--danger);
+  background: var(--danger-bg);
+}
 .tag-offer {
   color: var(--offer-text);
   background: var(--offer-bg);
@@ -398,6 +438,50 @@ h2 {
 .tear::after {
   right: -1px;
   border-radius: 10px 0 0 10px;
+}
+/* A white ticket has real holes: the card itself paints nothing. The tear line paints the paper of its own
+   strip with two holes in it, and its ::before and ::after paint the paper above and below. The shadow
+   follows that shape. The painted notches above stay for forced colours */
+@media not (forced-colors: active) {
+  .ticket:not(.ticket-wide, .todo):has(.tear) {
+    isolation: isolate;
+    overflow: clip;
+    padding: 21px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    filter: drop-shadow(0 1px 1px rgb(15 42 31 / 10%))
+      drop-shadow(0 3px 5px rgb(15 42 31 / 9%));
+  }
+  .ticket:not(.ticket-wide, .todo) .tear {
+    margin-inline: -21px;
+    background:
+      repeating-linear-gradient(
+          90deg,
+          var(--border) 0 7px,
+          transparent 7px 12px
+        )
+        center / calc(100% - 42px) 2px no-repeat,
+      radial-gradient(circle at 0, transparent 9.5px, var(--surface) 10px)
+        left / 51% 100% no-repeat,
+      radial-gradient(circle at 100%, transparent 9.5px, var(--surface) 10px)
+        right / 51% 100% no-repeat;
+  }
+  .ticket:not(.ticket-wide, .todo) .tear::before,
+  .ticket:not(.ticket-wide, .todo) .tear::after {
+    z-index: -1;
+    inset: auto 0;
+    width: auto;
+    height: 200vmax;
+    border-radius: 0;
+    background: var(--surface);
+  }
+  .ticket:not(.ticket-wide, .todo) .tear::before {
+    bottom: 100%;
+  }
+  .ticket:not(.ticket-wide, .todo) .tear::after {
+    top: 100%;
+  }
 }
 
 .facts {
@@ -493,6 +577,10 @@ h2 {
   position: relative;
   display: grid;
   gap: 12px;
+}
+/* The sign of a declined proposal is red wherever it stands */
+:is(.corner, .dark .corner, .moment) .lucide-circle-x {
+  color: var(--danger);
 }
 .stub .corner {
   position: static;
@@ -1080,6 +1168,16 @@ legend {
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17.5 8 10.5 15.5 7 12'/%3E%3C/svg%3E")
     center / 24px;
 }
+:is(.stages, .steps) .no::before {
+  border-color: var(--danger);
+  background: var(--danger)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='m8.5 8.5 7 7m0-7-7 7'/%3E%3C/svg%3E")
+    center / 24px;
+}
+.stages .no {
+  font-weight: 600;
+  color: var(--danger);
+}
 .stages .mine::before {
   border: 7px solid var(--primary);
 }
@@ -1337,6 +1435,41 @@ main > .pair {
 .ticket .preview .facts {
   padding: 4px 0;
 }
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 44px;
+  margin-top: 16px;
+}
+.pager nav {
+  display: flex;
+  gap: 4px;
+}
+.pager :is(a, span:not(.sr)) {
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+.pager a:hover {
+  background: var(--page);
+  color: var(--text);
+}
+.pager a[aria-current] {
+  background: var(--primary-soft);
+  font-weight: 600;
+  color: var(--primary);
+}
+.pager .is-off {
+  opacity: 0.35;
+}
 @media (max-width: 1023px) {
   .work > .beside {
     position: relative;
@@ -1387,6 +1520,15 @@ main > .pair {
   }
 }
 @media (max-width: 639px) {
+  .pager {
+    justify-content: center;
+  }
+  .pager nav {
+    gap: 0;
+  }
+  .pager :is(a, span:not(.sr)) {
+    min-width: 36px;
+  }
   .grid,
   .checks,
   .details {
@@ -1432,6 +1574,7 @@ main > .pair {
   }
 }
 @media print {
+  .pager nav,
   .tabs,
   .back,
   .toast,

@@ -1,14 +1,9 @@
 import { useEffect } from 'react';
 import { Link, useNavigationType, useSearchParams } from 'react-router';
-import {
-  Avatar,
-  Button,
-  ButtonLink,
-  FilterLinks,
-  ReadState,
-} from '@/shared/ui/index.js';
+import { Avatar, Button, FilterLinks, ReadState } from '@/shared/ui/index.js';
 import { daysBetween, many } from '@/shared/lib/index.js';
 import {
+  NO_FILTERS,
   SORTS,
   STAGES,
   isClosed,
@@ -19,14 +14,30 @@ import {
   waitingFor,
 } from '../model.js';
 import { useProposals } from '../hooks/useProposals.js';
+import { openedFrom } from '../queueReturn.js';
 import { DateTile, StatusTag } from './CaseBits.jsx';
+import { ProposalTable } from './ProposalTable.jsx';
+import { QueueFilters } from './QueueFilters.jsx';
 
-function QueueRow({ proposal, renderScore }) {
+/* [title, the order it stands for, how that order runs] */
+const COLUMNS = [
+  ['Event', 'date', 'ascending'],
+  ['Status'],
+  ['AI score', 'score', 'descending'],
+  ['Waiting', 'waiting', 'descending'],
+  ['Reviewer'],
+];
+
+function QueueRow({ proposal, renderScore, onOpen }) {
   const { reviewer } = proposal;
   return (
     <tr>
       <th scope="row">
-        <Link className="event" to={nextStepPath(proposal, 'reviewer')}>
+        <Link
+          className="event"
+          to={nextStepPath(proposal, 'reviewer')}
+          onClick={onOpen}
+        >
           <DateTile date={proposal.date} />
           <span className="event-text">
             <b>{proposal.name}</b>
@@ -63,12 +74,14 @@ function QueueRow({ proposal, renderScore }) {
 /* What the reader chose last. Links to the queue bring it back, a shared address and Back stay as they are */
 let last = { mine: false, sort: 'waiting' };
 
-/* Filter, order and "Only mine" live in the address, so a view can be shared and Back returns to it */
-export function ProposalQueue({ session, renderScore }) {
+/* All filters and the order live in the address, so a view can be shared and Back returns to it.
+   scores: [value, name] of the bands to filter by */
+export function ProposalQueue({ session, scores, renderScore }) {
   const [params, setParams] = useSearchParams();
   const byLink = useNavigationType() !== 'POP';
   const query = useProposals(session);
-  const { stages, mine, sort } = readQueue(params);
+  const view = readQueue(params);
+  const { mine, sort } = view;
   const forgotten =
     byLink &&
     !params.has('mine') &&
@@ -76,35 +89,47 @@ export function ProposalQueue({ session, renderScore }) {
     (last.mine !== mine || last.sort !== sort);
   useEffect(() => {
     if (forgotten)
-      setParams(queueSearch({ stages, ...last }).slice(1), {
+      setParams(queueSearch({ ...view, ...last }).slice(1), {
         replace: true,
         preventScrollReset: true,
       });
   });
   if (!query.data) return <ReadState query={query} />;
-  const view = { stages, mine, sort };
   const { inView, shown } = queueRows(query.data, view, session.accountId);
-  const search = (change) => queueSearch({ ...view, ...change });
+  /* Another filter or order starts at the first page */
+  const search = (change) => queueSearch({ ...view, page: 1, ...change });
   const change = (next) => {
-    last = { mine, sort, ...next };
+    const all = { ...view, ...next };
+    last = { mine: all.mine, sort: all.sort };
     setParams(search(next).slice(1), {
       replace: true,
       preventScrollReset: true,
     });
   };
   const filters = ['', ...Object.keys(STAGES)];
+  const reviewers = [
+    ...new Map(
+      query.data
+        .filter((p) => p.reviewer)
+        .map(({ reviewer }) => [reviewer.id, reviewer.name]),
+    ),
+  ].sort((a, b) => a[1].localeCompare(b[1]));
+  const total = query.data.length;
   return (
     <>
       <div className="head">
         <div>
           <h1>Proposals</h1>
-          <p role="status">{many(shown.length, 'proposal')}</p>
+          <p role="status">
+            {shown.length < total && `${shown.length} of `}
+            {many(total, 'proposal')}
+          </p>
         </div>
         <div className="specs">
           <Button
             icon={view.mine ? 'check' : 'user-round'}
             aria-pressed={view.mine}
-            onClick={() => change({ mine: !view.mine })}
+            onClick={() => change({ mine: !view.mine, reviewer: '' })}
           >
             Only mine
           </Button>
@@ -137,50 +162,39 @@ export function ProposalQueue({ session, renderScore }) {
           current: stage ? view.stages.includes(stage) : !view.stages.length,
         }))}
       />
-      <section className="card">
-        {shown.length ? (
-          <table className="table">
-            <caption className="sr">
-              {view.stages
-                .map((stage) => STAGES[stage].reviewer[0])
-                .join(' and ') || 'All proposals'}
-              , {SORTS[view.sort][0].toLowerCase()} first
-            </caption>
-            <thead>
-              <tr>
-                {['Event', 'Status', 'AI score', 'Waiting', 'Reviewer'].map(
-                  (name) => (
-                    <th key={name} scope="col">
-                      {name}
-                    </th>
-                  ),
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((proposal) => (
-                <QueueRow
-                  key={proposal.id}
-                  proposal={proposal}
-                  renderScore={renderScore}
-                />
-              ))}
-            </tbody>
-          </table>
-        ) : (
-          <div className="empty">
-            <h2 className="big-name">Nothing here</h2>
-            <p>
-              {view.mine
-                ? 'You have no proposals at this stage'
-                : 'No proposal is at this stage'}
-            </p>
-            <ButtonLink to={search({ stages: [] })}>
-              Show all {inView.length}
-            </ButtonLink>
-          </div>
+      <QueueFilters
+        view={view}
+        scores={scores}
+        reviewers={reviewers}
+        onChange={change}
+      />
+      <ProposalTable
+        className="card"
+        title="Proposals"
+        caption={`${
+          view.stages.map((stage) => STAGES[stage].reviewer[0]).join(' and ') ||
+          'All proposals'
+        }, ${SORTS[sort][0].toLowerCase()} first`}
+        columns={COLUMNS}
+        view={view}
+        shown={shown}
+        inView={inView.length}
+        total={total}
+        search={search}
+        onSort={(order) => {
+          last = { mine, sort: order };
+        }}
+        onAllStages={() => change({ stages: [] })}
+        onClear={() => change(NO_FILTERS)}
+        renderRow={(proposal, here) => (
+          <QueueRow
+            key={proposal.id}
+            proposal={proposal}
+            renderScore={renderScore}
+            onOpen={() => openedFrom(proposal.id, here)}
+          />
         )}
-      </section>
+      />
     </>
   );
 }

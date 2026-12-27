@@ -29,8 +29,8 @@ export const STAGES = {
     organizer: ['Accepted', 'ok', 'circle-check'],
   },
   declined: {
-    reviewer: ['Declined', '', 'circle-minus'],
-    organizer: ['Declined', '', 'circle-minus'],
+    reviewer: ['Declined', 'no', 'circle-x'],
+    organizer: ['Declined', 'no', 'circle-x'],
   },
 };
 /* The entries that move a proposal to another stage. All others leave it where it is */
@@ -337,30 +337,152 @@ export const SORTS = {
 /* Ahead, then without a date, then past */
 const dateRank = ({ date }) => (!date ? 1 : date >= today() ? 0 : 2);
 
-/* The queue as its address says: ?stage=replied,asked&mine=1&sort=score */
-export function readQueue(params) {
+/* What an organizer has to answer first, then what Grab has, then what is finished */
+const TURNS = [
+  'offer',
+  'asked',
+  'changes',
+  'replied',
+  'new',
+  'accepted',
+  'declined',
+];
+export const OWN_SORTS = {
+  turn: [
+    'Your turn',
+    (a, b) =>
+      TURNS.indexOf(a.stage) - TURNS.indexOf(b.stage) ||
+      a.date.localeCompare(b.date),
+  ],
+  updated: ['Last update', (a, b) => b.updatedAt.localeCompare(a.updatedAt)],
+  date: SORTS.date,
+};
+/* Organizers see one name for some stages: [name, stages] */
+export const OWN_STAGES = Object.entries(
+  Object.groupBy(Object.keys(STAGES), (stage) => STAGES[stage].organizer[0]),
+);
+
+/* Which event dates to show. custom takes a first and a last day, and either may be open */
+export const WHEN = {
+  30: 'Next 30 days',
+  90: 'Next 90 days',
+  past: 'Past events',
+  none: 'No date yet',
+  custom: 'Choose dates',
+};
+const isDay = (text) => /^\d{4}-\d\d-\d\d$/.test(text ?? '');
+const onDate = ({ date }, { when, from, to }) => {
+  if (!when) return true;
+  if (when === 'none') return !date;
+  if (when === 'custom') {
+    if (!from && !to) return true;
+    /* Days in the wrong order still mean the time between them */
+    const [first, last] = from && to ? [from, to].sort() : [from, to];
+    return !!date && (!first || date >= first) && (!last || date <= last);
+  }
+  if (!date) return false;
+  if (when === 'past') return date < today();
+  return date >= today() && date <= addDays(today(), Number(when));
+};
+/* score: none, or the lowest and the highest points, such as 60-79. Zero is a score */
+const inScore = ({ analysis }, score) => {
+  if (!score) return true;
+  if (score === 'none') return analysis.score == null;
+  const [low, high] = score.split('-').map(Number);
+  return (
+    analysis.score != null && analysis.score >= low && analysis.score <= high
+  );
+};
+/* Every word has to be somewhere in the proposal, in any order */
+const matches = ({ name, org, ref, contact }, q) => {
+  const text = [name, org, ref, contact?.name, contact?.email]
+    .join(' ')
+    .toLowerCase();
+  return q
+    .toLowerCase()
+    .split(/\s+/)
+    .every((word) => text.includes(word));
+};
+
+export const NO_FILTERS = {
+  stages: [],
+  mine: false,
+  q: '',
+  when: '',
+  from: '',
+  to: '',
+  score: '',
+  reviewer: '',
+};
+/* The first order is the one without a name in the address */
+const firstOf = (sorts) => Object.keys(sorts)[0];
+/* The queue as its address says: ?stage=replied,asked&mine=1&q=food&when=30&score=60-79&reviewer=none&sort=score&page=2 */
+export function readQueue(params, sorts = SORTS) {
+  const get = (key) => params.get(key) ?? '';
+  const when = Object.hasOwn(WHEN, get('when')) ? get('when') : '';
+  const day = (key) =>
+    when === 'custom' && isDay(params.get(key)) ? params.get(key) : '';
   return {
-    stages: (params.get('stage') ?? '')
+    stages: get('stage')
       .split(',')
       .filter((stage) => STAGES[stage]),
-    mine: params.get('mine') === '1',
-    sort: SORTS[params.get('sort')] ? params.get('sort') : 'waiting',
+    mine: get('mine') === '1',
+    q: get('q'),
+    when,
+    from: day('from'),
+    to: day('to'),
+    score: /^(none|\d+-\d+)$/.test(get('score')) ? get('score') : '',
+    reviewer: get('reviewer'),
+    sort: Object.hasOwn(sorts, get('sort')) ? get('sort') : firstOf(sorts),
+    page: /^[1-9]\d{0,5}$/.test(get('page')) ? Number(get('page')) : 1,
   };
 }
-export function queueSearch({ stages, mine, sort }) {
+export function queueSearch(
+  { stages, mine, sort, page, ...view },
+  sorts = SORTS,
+) {
+  const own = (key) =>
+    view[key] && `${key}=${encodeURIComponent(view[key].trim())}`;
   const parts = [
     stages.length && `stage=${stages.join(',')}`,
     mine && 'mine=1',
-    sort !== 'waiting' && `sort=${sort}`,
+    own('q'),
+    own('when'),
+    view.when === 'custom' && own('from'),
+    view.when === 'custom' && own('to'),
+    own('score'),
+    own('reviewer'),
+    sort !== firstOf(sorts) && `sort=${sort}`,
+    page > 1 && `page=${page}`,
   ].filter(Boolean);
   return parts.length ? `?${parts.join('&')}` : '?';
 }
-export function queueRows(proposals, { stages, mine, sort }, accountId) {
-  const inView = proposals.filter((p) => !mine || p.reviewer?.id === accountId);
+export const PAGE_SIZE = 10;
+/* One page of the rows. A page after the last one shows the last one */
+export function pageOf(rows, wanted) {
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const page = Math.min(wanted, pages);
+  const first = (page - 1) * PAGE_SIZE;
+  return { page, pages, first, rows: rows.slice(first, first + PAGE_SIZE) };
+}
+/* inView: everything but the stage, for the numbers on the stages */
+export function queueRows(proposals, view, accountId, sorts = SORTS) {
+  const { stages, mine, q, score, reviewer, sort } = {
+    ...NO_FILTERS,
+    ...view,
+  };
+  const inView = proposals.filter(
+    (p) =>
+      (!mine || p.reviewer?.id === accountId) &&
+      (!reviewer || (p.reviewer?.id ?? 'none') === reviewer) &&
+      (!q.trim() || matches(p, q.trim())) &&
+      onDate(p, view) &&
+      inScore(p, score),
+  );
   return {
     inView,
     shown: inView
       .filter((p) => !stages.length || stages.includes(p.stage))
-      .sort(SORTS[sort][1]),
+      .sort(sorts[sort][1]),
   };
 }

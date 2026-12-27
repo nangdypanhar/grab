@@ -179,7 +179,7 @@ function Stub({ proposal, isOld, onOpen }) {
     case 'declined':
       return (
         <StubNote
-          icon="circle-minus"
+          icon="circle-x"
           title={`Declined on ${on}`}
           note="You can send a new proposal for another event"
         >

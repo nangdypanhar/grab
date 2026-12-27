@@ -93,6 +93,37 @@ test('choosing and removing a PDF keeps the keyboard focus', async ({
   await expect(field).toBeFocused();
 });
 
+test('an attached PDF can be viewed without leaving the form', async ({
+  page,
+}) => {
+  const problems = watch(page);
+  const look = async (name) => {
+    const eye = page.getByRole('button', { name: `View ${name}` });
+    await eye.click();
+    const dialog = page.getByRole('dialog', { name });
+    /* Some browsers have no PDF viewer: they offer the download */
+    await expect(
+      dialog
+        .locator('iframe')
+        .or(dialog.getByRole('button', { name: 'Download the PDF' })),
+    ).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(eye).toBeFocused();
+  };
+  await enter(page, 'organizer', '/organizer/proposals/new');
+  await page.getByLabel('Phone').fill('012 345 678');
+  await page.locator('#pdf').setInputFiles(pdf('Lantern_Walk.pdf'));
+  await look('Lantern_Walk.pdf');
+  await expect(page.getByLabel('Phone')).toHaveValue('012 345 678');
+  await page.goto(`${ORG}/discussion`);
+  await page.locator('#file').setInputFiles(pdf('My_Revised.pdf'));
+  await look('My_Revised.pdf');
+  await page.getByRole('button', { name: 'Remove My_Revised.pdf' }).click();
+  await expect(page.getByText('Add a PDF')).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
 test('two tabs hold two roles', async ({ context, page }) => {
   await enter(page, 'organizer');
   const other = await context.newPage();
