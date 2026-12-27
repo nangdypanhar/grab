@@ -1,0 +1,231 @@
+.ask {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 8px 24px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border);
+}
+.ask label {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.ask .field {
+  margin: 0;
+}
+.sent-questions {
+  margin-top: 12px;
+}
+@media (max-width: 639px) {
+  .ask {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 7px 14px 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  font-weight: 500;
+  text-align: left;
+  transition:
+    background-color 0.16s,
+    border-color 0.16s;
+}
+.chip .icon {
+  width: 16px;
+  height: 16px;
+  color: var(--primary);
+}
+.chip:hover {
+  border-color: var(--green-300);
+  background: var(--primary-soft);
+}
+.answers dt {
+  display: block;
+  font-weight: 600;
+}
+.answers {
+  display: grid;
+  gap: 16px;
+  margin-top: 12px;
+  font-size: 16px;
+  line-height: 24px;
+}
+.answers dd {
+  color: var(--text-secondary);
+}
+
+/* ---------- Discussion ---------- */
+.thread {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: 20px;
+  list-style: none;
+  margin: 16px 0 4px;
+  padding: 0;
+}
+.thread li:not(.moment, .asked li) {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.thread .own {
+  flex-direction: row-reverse;
+}
+.bubble {
+  max-width: 560px;
+  min-width: 0;
+  padding: 12px 16px;
+  border-radius: 4px 16px 16px 16px;
+  background: var(--sunken);
+  font-size: 16px;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.own .bubble {
+  border-radius: 16px 4px 16px 16px;
+  background: var(--primary-soft);
+}
+.bubble > .who {
+  flex-wrap: wrap;
+  gap: 0 12px;
+  margin-bottom: 2px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.bubble .who b {
+  font-weight: 600;
+}
+.bubble > p + p,
+.asked + p {
+  margin-top: 4px;
+}
+.asked {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+}
+.asked li::marker {
+  font-weight: 600;
+  color: var(--primary);
+}
+.moment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-weight: 500;
+}
+.moment > .icon {
+  color: var(--primary);
+}
+.moment .file {
+  margin: 0 0 0 auto;
+}
+.compose .actions,
+.write .actions,
+.private .actions {
+  margin-top: 12px;
+}
+.compose {
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+  margin-top: 20px;
+}
+.write {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.write .compose {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.write .compose .field {
+  margin-top: 12px;
+}
+.write form > .muted {
+  margin-top: 12px;
+}
+.write .field {
+  margin-top: 12px;
+}
+.write .label {
+  margin-top: 20px;
+}
+.tabs.small {
+  width: max-content;
+}
+.tabs.small a {
+  padding: 0 16px;
+}
+.talk > .slim {
+  align-self: start;
+}
+/* A different surface, so that nobody mistakes a note for a message */
+.private {
+  background: var(--sunken);
+}
+.private h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.notes {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+.notes li {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.notes .muted {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+}
+.talk {
+  flex: 0 1 auto;
+}
+
+@media (max-width: 1279px) {
+  .work:is(.talk, .build, .proposal-work) {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .work:is(.talk, .build, .proposal-work) > .wide {
+    grid-column: span 7;
+  }
+  .work:is(.talk, .build, .proposal-work) > .slim {
+    grid-column: span 5;
+  }
+}
+@media (max-width: 1023px) {
+  .work:is(.talk, .build, .proposal-work) > :is(.wide, .slim) {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 639px) {
+  .bubble {
+    max-width: none;
+  }
+  .thread li > .avatar {
+    width: 32px;
+    height: 32px;
+    font-size: 12px;
+  }
+  .moment .file {
+    margin-left: 30px;
+  }
+}

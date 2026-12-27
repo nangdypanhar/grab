@@ -1,0 +1,70 @@
+/* Inter by The Inter Project Authors, SIL Open Font License 1.1 */
+@font-face {
+  font-family: 'Inter';
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('./inter-latin.woff2') format('woff2');
+}
+
+/* ---------- Tokens: names and values from the design brief, section 4 ---------- */
+:root {
+  --surface: #ffffff;
+  --page: #f6f8f7;
+  --sunken: #eef2f0;
+  --text: #17211c;
+  --text-secondary: #4a5750;
+  --text-muted: #5f6c65;
+  --border: #dce3df;
+  --border-strong: #7c8a83;
+  --focus: #0b5cc4;
+  --shadow-surface:
+    0 1px 3px rgb(15 42 31 / 7%), 0 5px 14px -5px rgb(15 42 31 / 14%);
+  --shadow-raised:
+    0 2px 6px rgb(15 42 31 / 8%), 0 10px 24px -6px rgb(15 42 31 / 18%);
+
+  --primary: #007a3d;
+  --primary-hover: #006633;
+  --primary-active: #005229;
+  --primary-soft: #e5f5ec;
+  --green-900: #003b20;
+  --green-400: #4db380;
+  --green-300: #a6e0be;
+  --on-dark-soft: #d9f0e3;
+
+  --gradient-dark: linear-gradient(135deg, #003b20, #007a3d);
+  /* Dark panels: deep green with a soft light from the top right corner */
+  --panel:
+    radial-gradient(
+      110% 150% at 100% 0,
+      #007a3d 0,
+      rgba(0, 122, 61, 0.45) 42%,
+      rgba(0, 122, 61, 0) 78%
+    ),
+    linear-gradient(160deg, #004a28, #002d17);
+  --gradient-button: linear-gradient(135deg, #005229, #007a3d);
+  /* Always means "waiting for someone else" */
+  --hatch: repeating-linear-gradient(-45deg, #7c8a83 0 2px, #ffffff 2px 7px);
+
+  --neutral-text: #3d4a43;
+  --neutral-bg: #eef2f0;
+  --info-text: #1f4fa3;
+  --info-bg: #e8f0fc;
+  --warning-text: #7a4b00;
+  --warning-bg: #fff3d6;
+  --success-text: #00622f;
+  --success-bg: #e0f4e8;
+  --offer-text: #5b35b0;
+  --offer-bg: #f0ebfc;
+  --danger: #b42318;
+  --danger-hover: #912018;
+  --error-text: #a8261a;
+
+  --gap: 20px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* Phones: no sidebar, everything moves into the menu */
+@media (max-width: 639px) {
+  :root {
+    --gap: 16px;
+  }
+}

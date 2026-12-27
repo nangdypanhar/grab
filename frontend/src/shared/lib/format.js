@@ -1,0 +1,48 @@
+import { isMock } from '../api/mode.js';
+
+/* The sample proposals are written around this day. A fixed day keeps "waiting 3 days" and "in 15 days" true */
+const DEMO_DAY = '2026-12-26';
+export const now = () => {
+  const real = new Date().toISOString();
+  return isMock ? `${DEMO_DAY}${real.slice(10)}` : real;
+};
+export const today = () => now().slice(0, 10);
+
+const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+const DAY = 864e5;
+const dateOf = (value) => value.slice(0, 10);
+
+export function dateParts(value) {
+  const [year, month, date] = dateOf(value).split('-').map(Number);
+  return { year, month: MONTHS[month - 1], date };
+}
+export function day(value) {
+  const { year, month, date } = dateParts(value);
+  return `${date}\u00a0${month}\u00a0${year}`;
+}
+export const daysBetween = (from, to = today()) =>
+  Math.round((Date.parse(dateOf(to)) - Date.parse(dateOf(from))) / DAY);
+export const addDays = (value, n) =>
+  new Date(Date.parse(dateOf(value)) + n * DAY).toISOString().slice(0, 10);
+
+export const num = (n) => Number(n).toLocaleString('en-US');
+export const usd = (n) => `$${num(n)}`;
+export const many = (n, one, more = `${one}s`) =>
+  `${num(n)}\u00a0${n === 1 ? one : more}`;
+export const listOf = (items) =>
+  items.length < 2
+    ? items.join('')
+    : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
+export const sum = (items) => items.reduce((a, b) => a + b, 0);
+export const capitalize = (text) =>
+  text.charAt(0).toUpperCase() + text.slice(1);
+export const initials = (name) =>
+  name
+    .trim()
+    .split(/\s+/)
+    .map((word) => word[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+export const megabytes = (bytes) =>
+  bytes < 1e5 ? 'Under 0.1 MB' : `${(bytes / 1e6).toFixed(1)} MB`;

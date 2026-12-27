@@ -1,0 +1,245 @@
+import { expect, test } from '@playwright/test';
+import { enter, watch } from './helpers.js';
+
+const PAGES = {
+  organizer: [
+    '/organizer/proposals',
+    '/organizer/proposals/new',
+    '/organizer/proposals/national-youth-festival',
+    '/organizer/proposals/national-youth-festival/offer',
+    '/organizer/proposals/riverside-music-weekend/discussion',
+    '/organizer/account',
+    '/organizer/how-it-works',
+  ],
+  reviewer: [
+    '/reviewer',
+    '/reviewer/proposals',
+    '/reviewer/proposals/tech-startup-summit',
+    '/reviewer/proposals/tech-startup-summit/analysis',
+    '/reviewer/proposals/tech-startup-summit/offer',
+    '/reviewer/proposals/tech-startup-summit/discussion?write=questions',
+    '/reviewer/proposals/tech-startup-summit/decline',
+    '/reviewer/people',
+    '/reviewer/help',
+    '/reviewer/account',
+  ],
+};
+
+for (const role of ['organizer', 'reviewer']) {
+  test(`${role}: every page opens from its own address and fits 320 px`, async ({
+    page,
+  }) => {
+    const problems = watch(page);
+    await page.setViewportSize({ width: 320, height: 700 });
+    await enter(page, role);
+    for (const path of PAGES[role]) {
+      await page.goto(path);
+      await expect(page.locator('h1')).toBeVisible();
+      await expect(page).toHaveURL(path);
+      const extra = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      );
+      expect(extra, path).toBe(0);
+    }
+    expect(problems).toEqual([]);
+  });
+}
+
+test('a direct link asks for the sign-in first and then opens', async ({
+  page,
+}) => {
+  const path = '/reviewer/proposals/tech-startup-summit/analysis';
+  await page.goto(path);
+  await expect(page).toHaveURL(/\/sign-in/);
+  await page.getByLabel('Email').fill('dara.k@example.com');
+  await page.getByLabel('Password').fill('anything');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(path);
+});
+
+test('other roles, other owners and wrong addresses get no case', async ({
+  page,
+}) => {
+  await enter(page, 'organizer', '/reviewer/proposals/tech-startup-summit');
+  await expect(
+    page.getByRole('heading', { name: /for reviewers/i }),
+  ).toBeVisible();
+  await expect(page.locator('.gauge, .decide')).toHaveCount(0);
+  await expect(page.locator('body')).not.toContainText('Tech Startup Summit');
+  for (const path of [
+    '/organizer/proposals/street-food-evening',
+    '/organizer/proposals/nothing-here',
+  ]) {
+    await page.goto(path);
+    await expect(page.getByText(/not found/i).first()).toBeVisible();
+  }
+});
+
+test('the filters of the queue live in the address', async ({ page }) => {
+  await enter(page, 'reviewer', '/reviewer/proposals');
+  const rows = page.locator('tbody tr');
+  await expect(rows).toHaveCount(46);
+  await page.goto('/reviewer/proposals?stage=new');
+  await expect(rows).toHaveCount(12);
+  await page.reload();
+  await expect(rows).toHaveCount(12);
+  await page.goto('/reviewer/proposals?stage=new&mine=1');
+  expect(await rows.count()).toBeLessThan(12);
+  await page.goBack();
+  await expect(rows).toHaveCount(12);
+});
+
+test('keyboard: skip link, tabs with arrow keys, dialog gives the focus back', async ({
+  page,
+}) => {
+  await enter(
+    page,
+    'reviewer',
+    '/reviewer/proposals/tech-startup-summit/analysis',
+  );
+  await expect(page.locator('.gauge')).toContainText('65');
+  await page.keyboard.press('Tab');
+  await expect(page.locator(':focus')).toHaveText(/skip/i);
+  await page.getByRole('tab', { name: 'Score breakdown' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('tab', { name: 'Risks' })).toBeFocused();
+  await expect(page.getByRole('tab', { name: 'Risks' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  expect(
+    await page
+      .locator(':focus')
+      .evaluate((node) => getComputedStyle(node).outlineStyle),
+  ).not.toBe('none');
+  await page.keyboard.press('End');
+  await expect(
+    page.getByRole('tab', { name: 'Suggested offer' }),
+  ).toBeFocused();
+
+  await page.goto('/reviewer/proposals/tech-startup-summit/offer');
+  const check = page.getByRole('button', { name: 'Check and send' });
+  await check.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(check).toBeFocused();
+});
+
+test('phone: the PDF is folded away and a quote opens it', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await enter(
+    page,
+    'reviewer',
+    '/reviewer/proposals/tech-startup-summit/analysis',
+  );
+  const viewer = page.locator('.analysis-document');
+  await expect(viewer).not.toHaveAttribute('open');
+  await page.locator('.reasons .src').first().click();
+  await expect(viewer).toHaveAttribute('open');
+  await expect(page.locator('mark.on')).toBeInViewport();
+});
+
+test('the gauge moves, and with reduced motion it does not', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.started = [];
+    addEventListener(
+      'animationstart',
+      (event) => window.started.push(event.animationName),
+      true,
+    );
+  });
+  await enter(
+    page,
+    'reviewer',
+    '/reviewer/proposals/tech-startup-summit/analysis',
+  );
+  await expect(page.locator('.gauge')).toContainText('65');
+  await expect
+    .poll(() => page.evaluate(() => window.started.length))
+    .toBeGreaterThan(0);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await expect(page.locator('.gauge')).toContainText('65');
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => window.started)).toEqual([]);
+});
+
+test('paper gets the letter only', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.print = () => {
+      window.printed = true;
+    };
+  });
+  await enter(
+    page,
+    'organizer',
+    '/organizer/proposals/national-youth-festival/offer',
+  );
+  await page.emulateMedia({ media: 'print' });
+  await page.emulateMedia({ media: null });
+  await page.getByRole('button', { name: 'Print or save' }).click();
+  await expect.poll(() => page.evaluate(() => window.printed)).toBe(true);
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.on-paper')).toBeVisible();
+  await expect(page.locator('.on-paper')).toContainText('Dear Sari Vong');
+  await expect(page.locator('.sidebar')).toBeHidden();
+  await expect(page.locator('.answer')).toBeHidden();
+});
+
+test('start over brings the sample data back', async ({ page }) => {
+  await enter(
+    page,
+    'organizer',
+    '/organizer/proposals/national-youth-festival/offer',
+  );
+  await page.getByRole('button', { name: 'Accept offer' }).click();
+  await page.waitForTimeout(450);
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Accept offer' })
+    .click();
+  await expect(page.getByText(/Accepted on/).first()).toBeVisible();
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start over' }).click();
+  await expect(page.getByText('Everything is back to the start')).toBeVisible();
+  await enter(
+    page,
+    'organizer',
+    '/organizer/proposals/national-youth-festival/offer',
+  );
+  await expect(
+    page.getByRole('button', { name: 'Accept offer' }),
+  ).toBeVisible();
+});
+
+test('the phone menu closes with every navigation', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await enter(page, 'reviewer');
+  const main = page.locator('#main');
+  const menu = page.getByRole('button', { name: /menu/i });
+  await menu.click();
+  await expect(main).toHaveAttribute('inert');
+  await page.getByRole('link', { name: 'People' }).click();
+  await expect(page).toHaveURL('/reviewer/people');
+  await expect(main).not.toHaveAttribute('inert');
+  await page.goBack();
+  await expect(page).toHaveURL('/reviewer');
+  await expect(main).not.toHaveAttribute('inert');
+});
+
+test('links to the queue keep the order and Only mine', async ({ page }) => {
+  await enter(page, 'reviewer', '/reviewer/proposals');
+  await page.getByRole('button', { name: 'Only mine' }).click();
+  await page.getByLabel('Order').selectOption('score');
+  await page.locator('tbody a').first().click();
+  await page.locator('a.back').click();
+  await expect(page).toHaveURL('/reviewer/proposals?mine=1&sort=score');
+  await page.getByRole('button', { name: 'Only mine' }).click();
+  await expect(page).toHaveURL('/reviewer/proposals?sort=score');
+});

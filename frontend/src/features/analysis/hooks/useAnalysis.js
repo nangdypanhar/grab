@@ -1,0 +1,36 @@
+import { useEffect, useState } from 'react';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import * as api from '../api.js';
+
+/* state: the analysis of the proposal, as the case knows it. Without a score there is nothing to read.
+   A recorded result never changes, a new run gets a new id */
+export function useAnalysis(session, state) {
+  const enabled = state.score != null && !!state.id;
+  return useQuery({
+    queryKey: ['analysis', session.accountId, state.id],
+    queryFn: () => api.getAnalysis(session, state.id),
+    enabled,
+    staleTime: Infinity,
+  });
+}
+
+export const useRunAnalysis = (session) =>
+  useMutation({ mutationFn: (input) => api.runAnalysis(session, input) });
+
+export const RUN_STEPS = [
+  'Reading the answers',
+  'Finding the facts',
+  'Scoring',
+];
+/* Which step to show. It starts when the running view opens */
+export function useRunStep() {
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(
+      () => setStep((now) => Math.min(now + 1, RUN_STEPS.length - 1)),
+      650,
+    );
+    return () => clearInterval(timer);
+  }, []);
+  return step;
+}
