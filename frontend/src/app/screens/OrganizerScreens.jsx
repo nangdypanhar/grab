@@ -1,0 +1,125 @@
+import { useOutletContext, useSearchParams } from 'react-router';
+import { ButtonLink, Icon, ReadState, Tear, useToast } from '@/shared/ui/index.js';
+import { focusResult, paths, usePageTitle } from '@/shared/lib/index.js';
+import { OrganizerCase, OrganizerHome, ProposalHeader, ProposalSent, TaskCard, nextStepOf, useCaseCommand } from '@/features/proposals/index.js';
+import { AttachButton, FileLink, useAttachment, useSaveSample } from '@/features/documents/index.js';
+import { AnswerForm, Composer, Thread, ThreadClosed, useAnswerDraft, useSaveAnswerDraft } from '@/features/discussion/index.js';
+import { OrganizerOffer } from '@/features/offers/index.js';
+import { useSession } from '../session.js';
+
+export function OrganizerHomeScreen() {
+  usePageTitle('My proposals');
+  return <OrganizerHome session={useSession()} />;
+}
+
+export function OrganizerCaseScreen() {
+  const { proposal, session } = useOutletContext();
+  usePageTitle(`Proposal, ${proposal.name}`);
+  return <OrganizerCase proposal={proposal} renderFile={(document) => <FileLink session={session} document={document} />} />;
+}
+
+export function ProposalSentScreen() {
+  const { proposal } = useOutletContext();
+  usePageTitle(`Proposal sent, ${proposal.name}`);
+  return <ProposalSent proposal={proposal} />;
+}
+
+export function OrganizerOfferScreen() {
+  const { proposal, session } = useOutletContext();
+  const [params] = useSearchParams();
+  const command = useCaseCommand(session, proposal.id);
+  usePageTitle(`Offer, ${proposal.name}`);
+  const answer = async (type, data) => { await command.mutateAsync({ type, data }); focusResult(); };
+  return (
+    <OrganizerOffer
+      proposal={proposal} version={Number(params.get('version'))} command={command} onAnswer={answer}
+      header={<ProposalHeader proposal={proposal} role="organizer" tab="offer" />}
+      tasks={<TaskCard proposal={proposal} session={session} />}
+    />
+  );
+}
+
+function NextStep({ proposal }) {
+  const { icon, title, text, link, action } = nextStepOf(proposal);
+  return (
+    <section className="card slim ticket next" aria-label="Next step">
+      <span className="corner"><Icon name={icon} /></span>
+      <h2 className="big-name" tabIndex={-1} data-result>{title}</h2><p className="muted">{text}</p>
+      {link && <><Tear /><ButtonLink kind="main" after="arrow-right" to={link}>{action}</ButtonLink></>}
+    </section>
+  );
+}
+
+/* The answers and the PDF are one draft until they are sent */
+function AnswerQuestions({ proposal, session }) {
+  const say = useToast();
+  const command = useCaseCommand(session, proposal.id);
+  const sample = useSaveSample(session);
+  const draft = useAnswerDraft(session, proposal.id, proposal.askedId);
+  const save = useSaveAnswerDraft(session, proposal.id, proposal.askedId);
+  const attachment = useAttachment(session, null, { document: draft.data?.document ?? null, onChange: (document) => save.mutateAsync({ document }) });
+  if (!draft.isSuccess) return <ReadState query={draft} />;
+  const answer = async ({ answers, sampleFile }) => {
+    try {
+      const document = attachment.document ?? (sampleFile ? await sample.mutateAsync(sampleFile) : null);
+      await command.mutateAsync({ type: 'replied', data: { answers, document } });
+    } catch {
+      return; /* the error is shown, and the answers stay */
+    }
+    save.mutate(null);
+    say('Answers sent to Grab');
+    focusResult();
+  };
+  return (
+    <AnswerForm
+      questions={proposal.questions} draft={draft.data} wantsFile={proposal.wantsFile} hasFile={!!attachment.document} attach={<AttachButton attachment={attachment} />}
+      onSave={(answers) => save.mutate({ answers })} onAnswer={answer}
+      busy={command.isPending || sample.isPending || attachment.isSaving} error={sample.error ?? command.error ?? save.error}
+    />
+  );
+}
+
+export function OrganizerDiscussionScreen() {
+  const { proposal, session } = useOutletContext();
+  const say = useToast();
+  const command = useCaseCommand(session, proposal.id);
+  const attachment = useAttachment(session);
+  usePageTitle(`Discussion, ${proposal.name}`);
+  const thread = (
+    <Thread
+      events={proposal.events} documents={proposal.documents} role="organizer"
+      renderFile={(document) => <FileLink session={session} document={document} chip />}
+      offerPath={(version) => paths.organizer.proposal(proposal.id, 'offer', `?version=${version}`)}
+    />
+  );
+  const header = <ProposalHeader proposal={proposal} role="organizer" tab="discussion" />;
+
+  if (proposal.stage === 'asked') {
+    return (
+      <>
+        {header}
+        <div className="work">
+          <AnswerQuestions key={proposal.askedId} proposal={proposal} session={session} />
+          <section className="card slim"><h2>Discussion</h2>{thread}</section>
+        </div>
+      </>
+    );
+  }
+  const send = async (text) => {
+    await command.mutateAsync({ type: 'message', data: { text, document: attachment.document } });
+    attachment.sent();
+    say('Message sent');
+  };
+  return (
+    <>
+      {header}
+      <div className="work talk">
+        <section className="card wide">
+          <h2>Discussion</h2>{thread}
+          {proposal.stage === 'declined' ? <ThreadClosed /> : <Composer label="Message to Grab" onSend={send} busy={command.isPending || attachment.isSaving} error={command.error} attach={<AttachButton attachment={attachment} />} />}
+        </section>
+        <NextStep proposal={proposal} />
+      </div>
+    </>
+  );
+}

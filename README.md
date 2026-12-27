@@ -1,8 +1,8 @@
 # Grab Partnership Portal
 
-A prototype web application for managing external partnership proposals submitted to **Grab Cambodia**. Built as a functional demo to showcase how organizers submit event sponsorship requests and how Grab admins review, analyze, and respond using AI-assisted tools.
+A prototype web application for managing external partnership proposals submitted to **Grab Cambodia**. Built as a functional demo to showcase how organizers submit event sponsorship requests and how Grab reviewers review, analyze, and respond using AI-assisted tools.
 
-> **Status**: Prototype / Demo — uses mock data and simulated AI. The NestJS backend is set up, but the frontend does not use it yet.
+> **Status**: Prototype / Demo — uses sample data and simulated AI. The frontend runs on its own and keeps its data in the browser. The NestJS backend is set up, but the frontend does not use it yet.
 
 ---
 
@@ -35,149 +35,72 @@ See [`agent.md`](agent.md) for how the database and migrations work.
 | Layer     | Technology                        |
 | --------- | --------------------------------- |
 | Framework | React 19 + Vite 8                 |
-| Styling   | Tailwind CSS 3, shadcn/ui         |
+| Styling   | Plain CSS with design tokens      |
+| Routing   | React Router 7                    |
 | Language  | JavaScript (JSX) in the frontend, TypeScript in the backend |
-| State     | React `useState` (no external lib)|
+| Data      | TanStack Query, zod; demo data in localStorage and IndexedDB |
 | Backend   | NestJS 12, TypeORM, PostgreSQL (not connected to the frontend yet) |
 
 ---
 
 ## What This Portal Does
 
-### Two User Roles
+The start page (`/`) is the entry to the demo. It signs you in as a sample person of either role, and it can lead you through one proposal from both sides. Open two browser tabs to have both roles next to each other.
 
-The app has a **split-screen demo mode** showing both roles side by side, or can be viewed as individual panels.
+#### Organizer (external partner)
+- Sends a proposal: contact details and one PDF, up to 10 MB
+- Follows the state of each proposal
+- Answers questions from Grab, and can add an updated PDF
+- Accepts an offer, asks for changes or declines
 
-#### 1. Organizer (External Partner)
-- Submits a partnership/sponsorship proposal via a multi-step form
-- Tracks application status (Under Review, In Discussion, Offer Sent, etc.)
-- Responds to admin questions and uploads additional documents
-- Accepts or declines partnership offers from Grab
+#### Reviewer (Grab)
+- Sees all proposals in a queue with filters
+- Reads the AI analysis next to the PDF, with a link from each claim to its page
+- Asks questions, writes an offer or declines
+- Keeps internal notes that the organizer never sees
 
-#### 2. Admin (Grab Internal)
-- Views all submitted proposals in a dashboard with status filters
-- Reviews detailed proposal information (event details, budget, sponsorship type)
-- Reads AI-generated analysis with scoring across 4 criteria
-- Takes action: Reject, Request Discussion, or Provide Offer
-- Uses **AI Draft Proposal** to generate partnership offers with promo scheme recommendations
+### AI score
+The score (0 to 100) counts four criteria: audience fit (30), mobility demand (25), measurable value (20) and brand visibility (25). These are starting weights, defined in [`frontend/src/features/analysis/model.js`](frontend/src/features/analysis/model.js). Check them against past partnerships before you rely on them.
 
----
+| Score | Name |
+| --- | --- |
+| 80 to 100 | Excellent |
+| 60 to 79 | Good |
+| 40 to 59 | Fair |
+| 0 to 39 | Low |
 
-## Key Features
+A score of 0 is a score. Without enough evidence there is no score, and the page says so.
 
-### AI Scoring System
-Every submitted proposal receives an automated score (0-100) based on 4 criteria:
-- **Audience Fit** (max 30) — How closely attendees match Grab's target users
-- **Mobility Demand** (max 25) — How likely the event is to drive rides and deliveries
-- **Measurable Value** (max 20) — How easily results can be tracked (promo redemptions, sign-ups, attendance)
-- **Brand Visibility** (max 25) — Logo placement and digital exposure opportunities
+### Offers
+An offer has parts (cash, GrabRide, GrabFood, GrabExpress, In-App Visibility), duties for the organizer and a note. Each sent offer is a version that stays readable. The score limits the cash that a reviewer may offer alone. Above the limit, or when the event budget can reach $50,000, leadership approves the offer first (simulated in the demo). Rules: [`docs/partnership-schemes.md`](docs/partnership-schemes.md) and [`frontend/src/features/offers/model.js`](frontend/src/features/offers/model.js).
 
-These are starting weights, defined in `frontend/src/data/scoring.js`. They should be validated against past partnership outcomes rather than treated as a formal model.
-
-Scores determine the event's potential rating: High (70+), Medium (45-69), Low (<45).
-
-### AI Draft Proposal (Provide Offer Flow)
-When an admin clicks "Provide Offer", the system:
-1. Shows an AI generating animation
-2. Produces a full draft proposal including:
-   - **Partnership level** (Premium / Standard / Basic) based on AI score
-   - **What Grab provides** vs **What the organizer provides**
-   - **Promo scheme recommendations** — toggleable cards for:
-     - GrabRide discount codes (caps, redemption limits)
-     - GrabFood vouchers (order discounts)
-     - GrabExpress delivery fee waivers (large events)
-     - In-App Visibility (geo-targeted banners, push notifications)
-   - Estimated total value that updates as schemes are toggled
-   - Optional notes field
-3. Admin reviews, customizes, then sends the offer
-
-Promo recommendations scale based on event size, AI score, and sponsorship type.
-
-#### Within scheme vs. special cases
-Not every request fits the standard schemes. The draft proposal sorts the organizer's asks into two groups:
-- **Within scheme**: ride/food/delivery promos, in-app visibility, and cash **up to the level's cap** (Premium $5,000 · Standard $3,000 · Basic none). These appear as toggleable promo cards.
-- **Special cases**: cash above the cap, co-branded merchandise, recruitment booths, venue/training/catering, logistics, merchant/vendor partnerships, and budgets of $50,000+. These appear in the collapsible **Outside Standard Schemes** card with an AI suggestion each.
-
-Full rules and how each sample application is classified: [`docs/partnership-schemes.md`](docs/partnership-schemes.md). The rules are defined in [`frontend/src/data/partnershipSchemes.js`](frontend/src/data/partnershipSchemes.js).
-
-### Admin Review Tabs
-- **Overview** — Proposal metadata, full detail table, what organizer offers vs wants
-- **AI Analysis** — Score breakdown with expandable criteria, AI brief with strengths/concerns/recommendation
-
-### Discussion Flow
-Every exchange between Grab and the organizer lives in one **Discussion** thread, shown the same way on both sides:
-- **Questions**: admin sends custom questions (optionally requesting updated documents); the organizer replies with text and file attachments.
-- **Offer**: when the admin sends an offer, a summary of it is posted to the thread. The organizer can **Accept**, **Request Changes**, or **Decline**.
-- **Negotiation**: "Request Changes" posts the organizer's message to the thread and moves the application back to review, marked **Action required** for the admin, who can send a revised offer or ask follow-up questions.
-- **Decline**: the admin picks reasons (AI pre-selects them from weak scores) and writes a message; the organizer sees both in the thread and on their status page.
-
-Offers also include a **partnership duration** and **next steps**, both editable in the AI draft.
-
-### Lifecycle Stages
+### Life of a proposal
 ```
-review → waiting (discussion) → decision (offer sent) → closed (success/declined)
+new -> asked -> replied -> offer -> accepted
+                             |  ^
+                             v  |
+                           changes
 ```
+Reviewers can also send an offer straight from `new`, and both sides can decline. Every action is one entry in the history of the proposal. The thread, the state, the queue and the notifications all follow from these entries.
 
 ---
 
 ## Project Structure
 
-`backend/` holds the NestJS API. The React app is in `frontend/`:
+`backend/` holds the NestJS API. The React app is in `frontend/`. See [`agent.md`](agent.md) for its structure and import rules, and [`docs/frontend-migration.md`](docs/frontend-migration.md) for the move to this version.
 
-```
-frontend/src/
-  App.jsx                    # Root app, demo mode, mock data, routing
-  main.jsx                   # Entry point
-  index.css                  # Global styles, Tailwind, animations
-  components/
-    Navbar.jsx               # Top navigation bar with Grab logo
-    Dashboard.jsx            # Admin + Organizer dashboard views
-    AdminReview.jsx          # Proposal review, AI analysis, draft proposal
-    EventForm.jsx            # Multi-step proposal submission form
-    EventStatus.jsx          # Organizer's proposal tracking view
-    EventSubmitted.jsx       # Submission confirmation screen
-    GrabLogo.jsx             # Reusable Grab SVG logo
-    NotificationBell.jsx     # Bell icon with notification dropdown
-    Toast.jsx                # Toast notification component
-docs/
-  flow.jpg                   # User flow diagram
-```
+## Demo data and configuration
 
-### Key Components in AdminReview.jsx
+The frontend needs no configuration. These optional variables go in `frontend/.env.local`:
 
-| Component              | Purpose                                              |
-| ---------------------- | ---------------------------------------------------- |
-| `AdminReview`          | Main review page with hero header, tabs, action bar  |
-| `AiDraftProposal`      | AI-generated offer with promo scheme cards            |
-| `AiBriefInline`        | AI analysis grid (strengths, concerns, recommendation)|
-| `AskMoreForm`          | Discussion question builder                          |
-| `AcceptedScreen`       | Offer sent confirmation with promo summary            |
-| `RejectedScreen`       | Decline confirmation                                 |
-| `generatePromoSchemes` | Generates promo recommendations based on event data   |
-| `generateBrief`        | Creates AI analysis text from scoring criteria         |
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `VITE_DATA_MODE` | `mock` | `live` sends every request to the backend. The backend does not have these endpoints yet, so live mode shows errors |
+| `VITE_API_URL` | `/api` | Address of the backend in live mode |
 
----
+In the demo, records are in localStorage (keys that start with `grab-demo/`) and PDFs are in IndexedDB (`grab-demo-files`). They stay in one browser. "Start over" on the start page brings back the sample data. The demo day is always 26 December 2026, so that the sample dates stay true.
 
-## Mock Data
-
-All data lives in `App.jsx` as `INITIAL_SUBMISSIONS` — 9 sample proposals with varying:
-- Sponsorship types (In-kind Only, In-kind + Cash)
-- Budget ranges (Under $1K to $50K)
-- Lifecycle stages (review, waiting, decision, closed)
-- AI scores (28 to 89)
-- Event sizes (32 to 2,000 attendees)
-
-No backend is called. The AI scoring and analysis are deterministic functions that run client-side.
-
----
-
-## Design Conventions
-
-- **Layout**: All pages use `max-w-6xl mx-auto px-4 sm:px-6 py-8` to align content under the navbar's Grab logo
-- **Colors**: Grab green (`#00B14F`, `#00875A`) for primary actions; standard gray/emerald/amber/red for states
-- **Border radius**: `rounded-grab-md` / `rounded-grab-lg` custom classes (defined in `index.css`)
-- **Responsive**: Mobile-first with `sm:` breakpoints. Tables hide less-important columns on small screens
-- **Animations**: `animate-fade-in`, `fade-slide-up`, collapsible sections with CSS transitions
+Sign-in, approval and AI are simulated. Any password works, and anyone who can open the page can use either role. Do not put confidential proposals in the demo.
 
 ---
 
@@ -209,28 +132,24 @@ These real proposals shaped:
 
 ## Future Roadmap
 
-Based on stakeholder feedback, planned features include:
-1. **Agreement Drafting** — Generate standard partnership agreements after offer acceptance
-2. **Real AI Integration** — Connect to LLM API for actual proposal analysis
-3. **Document Upload** — Full file upload/preview for proposal attachments
-4. **Multi-reviewer Workflow** — Assign proposals to specific team members
-5. **Analytics Dashboard** — Partnership metrics, conversion rates, promo code usage
+1. **Backend** — Endpoints for the contracts in `frontend/src/features/*/api.js`, with verified sign-in and access checks
+2. **Real AI** — Analysis of the submitted PDF
+3. **Agreement drafting** — Partnership agreements after an offer is accepted
+4. **Reports** — Results of partnerships and use of promo codes
 
 ---
 
-## Contributing
+## Build, checks and hosting
 
-This is a prototype built for internal demonstration. To run locally:
+Run these in `frontend/` (Node 24 or newer):
 
 ```bash
-git clone <repo-url>
-cd grab/frontend
-npm install
-npm run dev
+npm run dev            # development server
+npm run build          # static files in dist/
+npm run preview        # serve dist/ on http://localhost:4173
+npm run lint           # oxlint and the import-boundary check
+npm test               # unit tests of the rules and the demo data
+npm run test:e2e       # browser tests against the build (first time: npx playwright install chromium)
 ```
 
-Build the frontend for production (from `frontend/`):
-```bash
-npm run build
-npm run preview
-```
+Both roles are one app and one static deployment. The host must serve `index.html` for every address that is not a file, or direct links such as `/reviewer/proposals/tech-startup-summit` give a 404. The app expects to be at the root of its domain.

@@ -1,6 +1,6 @@
 # Grab Partnership Portal
 
-A prototype for Grab Cambodia's event partnership workflow. Organizers submit proposals, and Grab admins review, score, and respond — all in one portal. This is a **demo/ideation prototype**. The React app in `frontend/` still keeps all its data in React state. The NestJS API in `backend/` is set up with a database and migrations, but has no feature endpoints yet and is not connected to the frontend.
+A prototype for Grab Cambodia's event partnership workflow. Organizers submit proposals, and Grab admins review, score, and respond — all in one portal. This is a **demo/ideation prototype**. The React app in `frontend/` runs a complete demo on its own and keeps its data in the browser. The NestJS API in `backend/` is set up with a database and migrations, but has no feature endpoints yet and is not connected to the frontend.
 
 ## Quick start
 
@@ -11,7 +11,9 @@ cd frontend
 npm install
 npm run dev      # Vite dev server → http://localhost:5173
 npm run build    # production build → dist/
-npm run lint     # oxlint
+npm run lint     # oxlint and the import-boundary check
+npm test         # unit tests (node --test)
+npm run test:e2e # browser tests against the build (Playwright)
 npm run preview  # preview production build
 ```
 
@@ -28,7 +30,7 @@ npm run test:e2e       # e2e tests, need the database running
 npm run db:down        # stop PostgreSQL, data is kept
 ```
 
-Requires Node 24+ (`.tool-versions` pins 26). The frontend needs no env vars. The backend needs `.env`, plus Docker when using the local database.
+Requires Node 24+ (`.tool-versions` pins 26). The frontend needs no env vars; `VITE_DATA_MODE` and `VITE_API_URL` are optional (see `README.md`). The backend needs `.env`, plus Docker when using the local database.
 
 ## Tech stack
 
@@ -38,11 +40,12 @@ Requires Node 24+ (`.tool-versions` pins 26). The frontend needs no env vars. Th
 |-------------|-----------------------------------|
 | Framework   | React 19 (JSX, no TypeScript)     |
 | Bundler     | Vite 8                            |
-| Styling     | Tailwind CSS 3 + custom theme     |
-| UI components | shadcn/ui (Tailwind 3 version, themed with Grab colors) |
+| Routing     | React Router 7 (`src/app/routes.jsx`) |
+| Data        | TanStack Query 5, zod 4           |
+| Styling     | Plain CSS with tokens (`src/shared/styles/tokens.css`) |
 | Linter      | oxlint                            |
-| Icons       | Inline SVGs; `lucide-react` only with shadcn/ui |
-| Rich text   | TipTap 3 (`@tiptap/react`, StarterKit, Highlight) |
+| Icons       | `lucide-react` through `Icon` in `src/shared/ui` |
+| Tests       | `node --test`, Playwright         |
 
 ### Backend
 
@@ -57,7 +60,7 @@ Requires Node 24+ (`.tool-versions` pins 26). The frontend needs no env vars. Th
 
 ### Frontend state and navigation
 
-No router — navigation is managed via a `view` state string in `App.jsx`. No state management library — plain `useState` / `useCallback`.
+React Router gives every page an address, and proposals keep theirs by ID. The filters of the queue are in the address too. TanStack Query holds what the features read. Forms use local `useState`.
 
 ## Folder structure
 
@@ -89,42 +92,30 @@ Frontend (inside `frontend/`; other `src/...` paths in this guide are relative t
 
 ```
 src/
-├── main.jsx                  # Entry point, renders <App />
-├── App.jsx                   # Root component: all state, role switching, demo mode, navigation
-├── index.css                 # Tailwind directives + custom animations
-├── components/
-│   ├── admin/                # Grab admin-only components
-│   │   ├── AdminReview.jsx       # Admin detail view: AI scoring, discussion, offer builder, approve/decline
-│   │   └── AdminOverview.jsx     # Admin dashboard overview with pipeline stats
-│   ├── organizer/            # Event organizer-only components
-│   │   ├── EventForm.jsx         # 2-step form: (1) Contact info + Upload document → (2) Review & Submit
-│   │   ├── EventSubmitted.jsx    # Confirmation screen after submission with progress tracker
-│   │   └── EventStatus.jsx       # Organizer view of a single submission's status and discussion
-│   ├── ui/                   # shadcn/ui components, added with its CLI
-│   └── shared/               # Components used by both roles
-│       ├── Navbar.jsx            # Top nav bar with logo, role switcher, notifications, demo toggle
-│       ├── Dashboard.jsx         # Home view: stat tiles, submission table, admin overview toggle
-│       ├── DiscussionThread.jsx  # Chat-style discussion thread between organizer and admin
-│       ├── DocumentList.jsx      # File list display with preview modal
-│       ├── PartnershipFlow.jsx   # Visual partnership lifecycle flowchart
-│       ├── GrabLogo.jsx          # SVG Grab logo + GrabPartnership lockup
-│       ├── Ticket.jsx            # Reusable ticket-card UI (header, sections, tear line, fields)
-│       ├── Toast.jsx             # Toast notification system (SplitToast for demo mode)
-│       ├── NotificationBell.jsx  # Bell icon with notification dropdown
-│       ├── StatTile.jsx          # Stat card used in dashboard
-│       ├── CollapsibleText.jsx   # Expandable text block
-│       ├── RichTextEditor.jsx    # TipTap editor with toolbar (offer letters)
-│       └── RichText.jsx          # Sanitized read-only renderer for editor HTML
-├── lib/
-│   └── utils.js              # cn(): merges Tailwind classes, used by shadcn/ui
-├── data/
-│   ├── discussion.js         # Discussion thread helpers, default clarification questions
-│   ├── scoring.js            # AI scoring criteria and weights (4 dimensions, total 100)
-│   ├── partnershipSchemes.js # Partnership levels (Basic/Standard/Premium), budget rules
-│   └── ticketFormat.js       # Date formatting utility for ticket-style display
-public/
-├── favicon.svg
+├── main.jsx            # Entry point
+├── app/                # Routes, layouts, screens that combine features, demo start page
+├── features/           # One folder per part of the product
+│   ├── identity/       # Session, account, people
+│   ├── proposals/      # The case: its history, stages, queue, both dashboards, intake
+│   ├── documents/      # PDF field, storage, viewer
+│   ├── analysis/       # Score, criteria, evidence
+│   ├── offers/         # Offer rules, builder, letter
+│   ├── discussion/     # Thread, questions, answers, internal notes
+│   └── notifications/  # Bell and read state
+└── shared/             # api (client, errors, mode), ui, lib, styles
+scripts/check-boundaries.mjs
+tests/unit, tests/e2e
+public/                 # Logo, favicon, sample PDFs
 ```
+
+Import rules, checked by `npm run lint`:
+
+- `app` may import `shared` and the `index.js` of a feature, nothing deeper.
+- A feature may import `shared` and itself. Two features meet in `app/screens`.
+- `shared` imports only `shared` and packages.
+- `@/` points to `src/`. Files that run in the unit tests (`model.js`, `mock.js` and what they use) import with relative paths.
+
+Inside a feature: components call hooks, hooks call `api.js`, and `api.js` alone decides between `mock.js` and the backend. `model.js` holds the rules without React, `types.js` the data contracts as JSDoc.
 
 Docs (at the project root):
 
@@ -209,130 +200,56 @@ The task is not finished while an entity change has no migration. Supabase is th
 - Relative imports in the backend end in `.js` (ESM), even for `.ts` files.
 - There are no entities or migrations yet; `Submission` above is only an example.
 
-## Design system / color codes
+## Design system
 
-Defined in `frontend/tailwind.config.js` under `theme.extend.colors.grab`:
+The approved design is `design-prototype-v2/` (open its `index.html`). The app follows it. All colors, shadows and spacing are variables in `src/shared/styles/tokens.css`:
 
-| Token                | Hex       | Usage                                    |
-|----------------------|-----------|------------------------------------------|
-| `grab-green`         | `#00B14F` | Primary brand green, buttons, links       |
-| `grab-green-hover`   | `#009E47` | Button hover state                        |
-| `grab-green-active`  | `#00873D` | Button active/pressed state               |
-| `grab-green-dark`    | `#006C31` | Dark green accents                        |
-| `grab-green-darker`  | `#005339` | Admin header background (`#00875A` also used) |
-| `grab-green-50`      | `#E5F7ED` | Light green backgrounds                   |
-| `grab-dark`          | `#1C1C1C` | Primary text color                        |
-| `grab-neutral-700`   | `#6E6E6E` | Secondary text                            |
-| `grab-neutral-500`   | `#9A9A9A` | Placeholder text                          |
-| `grab-neutral-200`   | `#E5E5E5` | Borders                                   |
-| `grab-neutral-50`    | `#F7F7F7` | Page background                           |
-| `grab-error`         | `#D93A2B` | Error states                              |
-| `grab-warning`       | `#9A6A00` | Warning states                            |
-| `grab-info`          | `#1A6ED8` | Info states                               |
-| `grab-success`       | `#00873D` | Success states                            |
-| `grab-yellow`        | `#FFD84D` | Accent yellow                             |
+| Token | Value | Use |
+|---|---|---|
+| `--primary`, `--primary-hover`, `--primary-active` | `#007a3d`, `#006633`, `#005229` | Buttons, links, active items |
+| `--primary-soft`, `--green-300` | `#e5f5ec`, `#a6e0be` | Soft green areas |
+| `--page`, `--surface`, `--sunken` | `#f6f8f7`, `#ffffff`, `#eef2f0` | Page, cards, inner areas |
+| `--text`, `--text-secondary`, `--text-muted` | `#17211c`, `#4a5750`, `#5f6c65` | Text |
+| `--border`, `--border-strong`, `--focus` | `#dce3df`, `#7c8a83`, `#0b5cc4` | Lines, fields, focus ring |
+| `--info-*`, `--warning-*`, `--success-*`, `--offer-*`, `--danger` | see the file | States |
 
-Additional hardcoded colors used in components:
-- Admin header green: `#00875A`
-- Potential badges: High `#10b981`, Medium `#f59e0b`, Low `#ef4444`
-- Purple accent (sponsorship): `#8b5cf6`
-
-**Border radius tokens**: `grab-sm` (4px), `grab-md` (8px), `grab-lg` (12px), `grab-xl` (16px).
-
-**Font**: Inter (via system fallback stack). The GrabPartnership logo uses Poppins for the word mark.
-
-## UI components (shadcn/ui)
-
-shadcn/ui is the UI component library for the frontend. Its components are copied into `frontend/src/components/ui/`, so they are our code and can be edited.
-
-Add a component (run in `frontend/`):
-
-```bash
-yes '' | npx shadcn@2.3.0 add dialog --yes
-```
-
-`yes ''` answers the CLI's React 19 question, which otherwise waits for a key press.
-
-Use it:
-
-```jsx
-import { Button } from '@/components/ui/button';
-
-<Button onClick={onSave}>Save</Button>
-<Button variant="outline" size="sm">Cancel</Button>
-```
-
-Rules:
-
-- Always use `shadcn@2.3.0`. `shadcn@latest` is for Tailwind 4 and this project uses Tailwind 3. Do not run `shadcn init`; it is already set up (`components.json`).
-- Before building a standard control by hand, check `components/ui/` first, then add it from shadcn/ui. Do not add another UI library (MUI, Ant Design, Chakra).
-- Keep `Ticket` for summary/review cards. Do not rewrite existing screens to shadcn/ui unless the user asks.
-- Colors come from the variables in `src/index.css`, set to the Grab palette (`primary` is Grab green). Use `bg-primary`, `text-muted-foreground` and so on, not new hex values. If a Grab color changes in `tailwind.config.js`, change the variable too.
-- Pass extra classes through `className`; components merge them with `cn()` from `@/lib/utils`.
-- `@/` points to `frontend/src/`.
-- After adding a component, check `git diff` for unexpected changes to `tailwind.config.js` and `src/index.css`, then run `npm run build`.
+- Score bands: Low 0 to 39, Fair 40 to 59, Good 60 to 79, Excellent 80 to 100 (`BANDS` in `src/features/analysis/model.js`). The striped gauge means that there is no score. A color never stands alone, the name of the band is always next to it.
+- Dark green is for small areas such as the stub of a ticket. Cards are white.
+- The font is Inter, served from `src/shared/styles/`.
+- Reuse the parts in `src/shared/ui` (Button, Field, Form, Dialog, WideTicket, Tag, Notice and more) before you write a new one. Do not add a UI library.
 
 ## Key features
 
-### Dual-role system
-The app has two roles toggled via the navbar dropdown:
-- **Organizer**: submits proposals, views status, responds to questions, accepts/declines offers
-- **Grab Admin**: reviews submissions, sends clarification questions, builds offers, approves/declines
+### Roles and access
+Organizers see their own proposals only. Reviewers see all. `viewFor` in `src/features/proposals/model.js` removes notes, unsent offers, the reviewer and the analysis from everything an organizer reads. The session account owns a proposal; the contact in the form is only whom Grab writes to. Demo sign-in is simulated.
 
-### Submission lifecycle
-Submissions move through states: `review` → `waiting` → `decision` → `closed` (success/declined). State transitions are managed in `App.jsx` via `handleUpdateLifecycle`.
+### One history per proposal
+A case is a record with a list of entries (`sent`, `asked`, `replied`, `analysis`, `approval`, `offer`, `changes`, `accepted`, `declined`, `message`, `note`, `assign`, `task`). `commitCaseEvent` is the only way to add one. `ALLOWED` says who may do what at which stage, and a `commandId` makes a double click or a retry count once. `deriveCase` works out the stage, the offers, the score state and the tasks from the entries. Never store these separately.
 
-### EventForm (organizer)
-Two-step form:
-1. Upload proposal document (PDF/DOC/DOCX/PPTX) + Contact information (name, phone, email)
-2. Review & Submit — ticket-style preview of uploaded document and contact details
+### Analysis
+The demo plays back recorded results (`src/features/analysis/fixtures.json`). An analysis can be pending, missing (no score), scored (0 included) or stale (new answers or a new PDF arrived after it).
 
-### AI scoring (admin)
-Each submission gets an AI score (0–100) based on four criteria defined in `src/data/scoring.js`:
-- Audience fit (max 30)
-- Mobility demand (max 25)
-- Measurable value (max 20)
-- Brand visibility (max 25)
+### Offers
+`prepareOffer` in `src/features/offers/model.js` decides whether an offer goes out or waits for approval. The terms that were checked are the terms that are sent. Older versions stay readable.
 
-Scores are generated client-side based on attendee count (see `assignPotential` in `App.jsx`).
-
-### Partnership offers (admin)
-Partnership levels (Premium/Standard/Basic) are not shown in the UI. The score only sets an internal cash limit (`levelForScore().cashCap` in `src/data/partnershipSchemes.js`: $5,000 at score ≥ 75, $3,000 at ≥ 55, none below).
-- **Overview tab**: plain application summary (event details, contact, budget, audience, offer/ask) + documents. No analysis.
-- **AI Analysis tab** (read-only): recommendation (partner / negotiate / decline) with cost and reach numbers, the AI's recommended deal, negotiation plan, conditions, risks, score breakdown. All "AI" output is rule-based (`buildRecommendation` in `AdminReview.jsx`).
-- **Decision bar**: pinned to the bottom of the review; the AI's recommended action is the primary button.
-- **AI Draft Offer**: rich-text letter (TipTap) on the left; on the right the editable package (sponsorship type, editable cash amount, promo scheme toggles, starting from the AI deal; the letter is rewritten automatically on package changes until the admin edits it by hand), items needing approval, terms and a note; send bar pinned to the bottom. The chosen sponsorship type is saved on the submission when the offer is sent.
-
-### Discussion thread
-Every AI suggestion (decision bar, recommendation, sponsorship type, cash amount, each scheme) is wrapped in `AiWhy`: tapping it opens a popover with the reasons (`buildRecommendation().why` or the scheme's `reason`). Discussion tabs show real unread counts per viewer (`unreadCount` / `markSeen` in `src/data/discussion.js`, stored as `event.seen`); offers and offer accept/decline (`kind: 'offer-response'`) are logged in the thread. Both sides can chat freely (`MessageComposer` in `DiscussionThread.jsx`, `kind: 'message'`; does not change the stage). The admin's structured question list is still available and moves the application to `waiting`.
-Chat-style thread between organizer and admin, stored per submission. Supports clarification questions, replies with file attachments, offer messages, and negotiation.
-
-### Demo / split-screen mode
-Toggle from the navbar — shows organizer and admin panels side by side so you can demo the full flow in one screen. Cross-panel notifications (toast + bell) show real-time interaction.
-
-### Notification system
-- **Toast**: appears on the sender's side confirming an action
-- **Bell**: appears on the receiver's side as a notification to act on
+### Demo tools
+The start page `/` signs in as a sample person, leads through one proposal and resets the data.
 
 ## Conventions
 
 Frontend:
 
-- All components are function components with hooks
-- No TypeScript — plain `.jsx` files
-- Styling is Tailwind utility classes inline, no CSS modules or styled-components
-- Use shadcn/ui for new standard UI (buttons, inputs, dialogs, dropdowns, tabs); see "UI components (shadcn/ui)"
-- Icons are inline SVGs. `lucide-react` is allowed inside shadcn/ui components and next to them
-- No comments unless explaining a non-obvious "why"
-- `useCallback` is used for event handlers passed as props
-- Form state uses a single `useState` object updated via a generic `update(field, value)` helper
-- The `Ticket` component system (`Ticket`, `TicketHeader`, `TicketSection`, `TicketField`, `TicketTear`) is the standard card pattern — use it for any summary/review UI
+- Function components with hooks, plain `.jsx` files, no TypeScript
+- Each feature has one CSS file. Use the tokens, not new hex values
+- Icons through `Icon`; add new ones in `src/shared/ui/Icon.jsx`
+- No comments unless they explain a "why" that the code does not show
+- Links for pages, buttons for actions
+- Errors of an action appear next to it (`ActionError`), and what the person entered stays
+- Files that export components export nothing else (the linter checks this)
 
 ## What is NOT built yet
 
-- No feature endpoints, entities or migrations in the backend; the frontend does not call it and keeps all data in React state
-- No authentication or user accounts
-- No real file upload — files are captured client-side only (name + size)
-- No PDF parsing — the form collects only the document file reference and contact info
-- No persistence in the frontend — refreshing the page resets everything
-- No routing library — view state is a string
+- No feature endpoints, entities or migrations in the backend. The contracts that the frontend expects are in `src/features/*/api.js` and `schema.js`
+- No real accounts, passwords, email or access checks: everything in the demo runs in the browser of the visitor
+- No AI and no PDF parsing. A newly submitted PDF gets no score
+- No approval by leadership, only a simulated one
