@@ -1,6 +1,7 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import DocumentList from '../shared/DocumentList';
 import { Ticket, TicketHeader, TicketStatus, TicketSection, TicketField, TicketTear } from '../shared/Ticket';
+import { checkPdf, trimContact, validateSubmission } from '../../data/submissionForm';
 
 const EMPTY = {
   contactName: '',
@@ -19,30 +20,69 @@ export default function EventForm({ onBack, onSubmitted }) {
   const [file, setFile] = useState(null); // { name, size, url? }
   const [currentStep, setCurrentStep] = useState(1);
 
-  const isFilled = form.contactName !== '';
+  const [errors, setErrors] = useState({});
+  const formRef = useRef(null);
+  const latestPick = useRef(0); // ignores a file check that finishes after a newer choice
+
+  const isFilled = Object.values(form).some(Boolean) || file !== null;
+
+  const setError = useCallback((field, message) => {
+    setErrors(prev => ({ ...prev, [field]: message }));
+  }, []);
 
   const update = useCallback((field, value) => {
     setForm(prev => ({ ...prev, [field]: value }));
-  }, []);
+    setError(field, undefined);
+  }, [setError]);
+
+  const replaceFile = useCallback(next => {
+    latestPick.current += 1;
+    setFile(next);
+    setError('document', undefined);
+  }, [setError]);
+
+  const handleFileChange = useCallback(async e => {
+    const picked = e.target.files?.[0];
+    e.target.value = ''; // lets the same file be chosen again after removing it
+    if (!picked) return;
+    replaceFile(null);
+    const pick = latestPick.current;
+    const error = await checkPdf(picked);
+    if (pick !== latestPick.current) return;
+    setError('document', error);
+    if (!error) setFile({ name: picked.name, size: picked.size, url: URL.createObjectURL(picked) });
+  }, [replaceFile, setError]);
 
   const fillSample = useCallback(() => {
     setForm(SAMPLE);
-    setFile({ name: 'Partnership_Proposal_Youth_Festival.pdf', size: 2_400_000 });
-  }, []);
+    replaceFile({ name: 'Partnership_Proposal_Youth_Festival.pdf', size: 2_400_000 });
+    setErrors({});
+  }, [replaceFile]);
 
   const clearForm = useCallback(() => {
     setForm(EMPTY);
-    setFile(null);
+    replaceFile(null);
+    setErrors({});
     setCurrentStep(1);
-  }, []);
+  }, [replaceFile]);
 
-  const handleSubmit = useCallback(e => {
+  const goToReview = () => {
+    const found = validateSubmission(form, file);
+    setErrors(found);
+    const firstInvalid = Object.keys(found)[0];
+    if (firstInvalid) {
+      formRef.current?.querySelector(`#${firstInvalid}`)?.focus();
+      return;
+    }
+    setForm(trimContact(form));
+    setCurrentStep(2);
+  };
+
+  const handleSubmit = e => {
     e.preventDefault();
-    onSubmitted({ ...form, documents: file ? [file] : [] });
-  }, [form, file, onSubmitted]);
-
-  const goNext = () => setCurrentStep(s => Math.min(2, s + 1));
-  const goPrev = () => setCurrentStep(s => Math.max(1, s - 1));
+    if (currentStep === 1) goToReview();
+    else onSubmitted({ ...form, documents: [file] });
+  };
 
   const STEPS = [
     { num: 1, label: 'Information' },
@@ -79,7 +119,7 @@ export default function EventForm({ onBack, onSubmitted }) {
             <div key={step.num} className="contents">
               <button
                 type="button"
-                onClick={() => setCurrentStep(step.num)}
+                onClick={() => { if (step.num === 1) setCurrentStep(1); else if (currentStep === 1) goToReview(); }}
                 className="flex items-center gap-2.5 bg-transparent border-none cursor-pointer group"
               >
                 <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shrink-0 transition-all ${
@@ -106,28 +146,37 @@ export default function EventForm({ onBack, onSubmitted }) {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit}>
+      <form ref={formRef} onSubmit={handleSubmit} noValidate>
         {/* Step 1: Upload Document & Contact Info */}
         {currentStep === 1 && (
           <div className="space-y-4">
-            <Section title="Contact Information" icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>} defaultOpen>
+            <Section title="Contact Information" icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>}>
               <div className="grid sm:grid-cols-3 gap-4">
-                <Field id="contactName" label="Full Name" placeholder="Your full name" value={form.contactName} onChange={v => update('contactName', v)} />
-                <Field id="contactPhone" label="Phone" type="tel" placeholder="+855 12 345 678" value={form.contactPhone} onChange={v => update('contactPhone', v)} />
-                <Field id="contactEmail" label="Email" type="email" placeholder="you@example.com" value={form.contactEmail} onChange={v => update('contactEmail', v)} />
+                <Field id="contactName" label="Full Name" autoComplete="name" placeholder="Your full name" value={form.contactName} error={errors.contactName} onChange={v => update('contactName', v)} />
+                <Field id="contactPhone" label="Phone" type="tel" autoComplete="tel" placeholder="+855 12 345 678" value={form.contactPhone} error={errors.contactPhone} onChange={v => update('contactPhone', v)} />
+                <Field id="contactEmail" label="Email" type="email" autoComplete="email" placeholder="you@example.com" value={form.contactEmail} error={errors.contactEmail} onChange={v => update('contactEmail', v)} />
               </div>
             </Section>
 
-            <Section title="Upload Proposal Document" icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" /><path d="M14 2v6h6" /></svg>} defaultOpen>
-              <label className="flex flex-col items-center justify-center border border-dashed border-gray-300 rounded-lg py-6 cursor-pointer hover:border-[#00B14F] hover:bg-green-50/30 transition-colors">
+            <Section title="Upload Proposal Document" icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" /><path d="M14 2v6h6" /></svg>}>
+              <label className={`relative flex flex-col items-center justify-center border border-dashed rounded-lg py-6 cursor-pointer hover:border-[#00B14F] hover:bg-green-50/30 focus-within:border-[#00B14F] focus-within:ring-2 focus-within:ring-[#00B14F]/15 transition-colors ${errors.document ? 'border-grab-error' : 'border-gray-300'}`}>
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="1.5" strokeLinecap="round" className="mb-2">
                   <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
                   <path d="M14 2v6h6M12 18v-6M9 15l3-3 3 3" />
                 </svg>
                 <span className="text-sm font-medium text-gray-600">Upload your proposal document</span>
-                <span className="text-xs text-gray-400 mt-0.5">PDF, DOC, DOCX, or PPTX (max 10MB)</span>
-                <input type="file" className="hidden" accept=".pdf,.doc,.docx,.pptx" onChange={e => { const f = e.target.files?.[0]; setFile(f ? { name: f.name, size: f.size, url: URL.createObjectURL(f) } : null); }} />
+                <span className="text-xs text-gray-400 mt-0.5">PDF only (max 10MB)</span>
+                <input
+                  id="document"
+                  type="file"
+                  className="sr-only"
+                  accept=".pdf,application/pdf"
+                  aria-invalid={!!errors.document}
+                  aria-describedby={errors.document ? 'document-error' : undefined}
+                  onChange={handleFileChange}
+                />
               </label>
+              <FieldError id="document" message={errors.document} />
               {file && (
                 <div className="flex items-center gap-2 bg-green-50 px-3 py-2 rounded-lg text-sm text-green-700">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -135,7 +184,7 @@ export default function EventForm({ onBack, onSubmitted }) {
                     <path d="M14 2v6h6" />
                   </svg>
                   {file.name}
-                  <button type="button" onClick={() => setFile(null)} className="ml-auto text-green-400 hover:text-green-600 bg-transparent border-none cursor-pointer p-0">
+                  <button type="button" aria-label="Remove document" onClick={() => replaceFile(null)} className="ml-auto text-green-400 hover:text-green-600 bg-transparent border-none cursor-pointer p-0">
                     <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 4l8 8M12 4l-8 8" /></svg>
                   </button>
                 </div>
@@ -147,7 +196,7 @@ export default function EventForm({ onBack, onSubmitted }) {
                 <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M10 4l-4 4 4 4" /></svg>
                 Cancel
               </button>
-              <button type="button" onClick={goNext} className="h-12 bg-[#00B14F] text-white px-8 rounded-grab-md text-sm font-bold hover:bg-[#009E47] active:bg-[#00873D] transition-colors cursor-pointer border-none flex items-center gap-2">
+              <button type="submit" className="h-12 bg-[#00B14F] text-white px-8 rounded-grab-md text-sm font-bold hover:bg-[#009E47] active:bg-[#00873D] transition-colors cursor-pointer border-none flex items-center gap-2">
                 Next: Review & Submit
                 <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 4l4 4-4 4" /></svg>
               </button>
@@ -192,7 +241,7 @@ export default function EventForm({ onBack, onSubmitted }) {
             </Ticket>
 
             <div className="flex justify-between pt-2">
-              <button type="button" onClick={goPrev} className="h-12 px-6 rounded-grab-md text-sm font-bold border border-[#E5E5E5] text-[#6E6E6E] hover:bg-[#F7F7F7] transition-colors cursor-pointer bg-white flex items-center gap-2">
+              <button type="button" onClick={() => setCurrentStep(1)} className="h-12 px-6 rounded-grab-md text-sm font-bold border border-[#E5E5E5] text-[#6E6E6E] hover:bg-[#F7F7F7] transition-colors cursor-pointer bg-white flex items-center gap-2">
                 <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M10 4l-4 4 4 4" /></svg>
                 Back
               </button>
@@ -208,33 +257,28 @@ export default function EventForm({ onBack, onSubmitted }) {
   );
 }
 
-function Section({ title, icon, defaultOpen = false, children }) {
-  const [open, setOpen] = useState(defaultOpen);
+function Section({ title, icon, children }) {
   return (
     <div className="bg-white border border-gray-200 rounded-grab-md">
-      <button
-        type="button"
-        onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center gap-3 px-5 py-3.5 bg-transparent border-none cursor-pointer text-left hover:bg-gray-50/50 transition-colors"
-      >
+      <div className="flex items-center gap-3 px-5 py-3.5">
         <span className="w-7 h-7 rounded-lg bg-gray-100 flex items-center justify-center shrink-0 text-gray-400">{icon}</span>
-        <span className="text-sm font-semibold text-gray-900 flex-1">{title}</span>
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" className={`transition-transform ${open ? 'rotate-180' : ''}`}>
-          <path d="M4 6l4 4 4-4" />
-        </svg>
-      </button>
-      {open && (
-        <div className="px-4 sm:px-6 pb-6 pt-2 space-y-4 border-t border-gray-100">
-          {children}
-        </div>
-      )}
+        <h2 className="text-sm font-semibold text-gray-900">{title}</h2>
+      </div>
+      <div className="px-4 sm:px-6 pb-6 pt-4 space-y-4 border-t border-gray-100">
+        {children}
+      </div>
     </div>
   );
 }
 
-const inputClass = 'w-full h-12 px-4 rounded-grab-md border border-[#E5E5E5] text-sm text-[#1C1C1C] placeholder:text-[#9A9A9A] bg-[#F7F7F7] focus:outline-none focus:bg-white focus:border-[#00B14F] focus:ring-2 focus:ring-[#00B14F]/15 transition';
+function FieldError({ id, message }) {
+  if (!message) return null;
+  return <p id={`${id}-error`} role="alert" className="text-xs text-grab-error">{message}</p>;
+}
 
-function Field({ id, label, type = 'text', value, onChange, placeholder }) {
+const inputClass = 'w-full h-12 px-4 rounded-grab-md border text-sm text-[#1C1C1C] placeholder:text-[#9A9A9A] bg-[#F7F7F7] focus:outline-none focus:bg-white focus:ring-2 transition';
+
+function Field({ id, label, type = 'text', value, onChange, placeholder, autoComplete, error }) {
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-xs font-medium text-gray-600">{label}</label>
@@ -243,18 +287,14 @@ function Field({ id, label, type = 'text', value, onChange, placeholder }) {
         type={type}
         value={value}
         placeholder={placeholder}
+        autoComplete={autoComplete}
         required
-        className={inputClass}
-        {...(type === 'number' && {
-          min: 0,
-          step: 1,
-          inputMode: 'numeric',
-          onKeyDown: e => { if (['-', '+', 'e', 'E', '.'].includes(e.key)) e.preventDefault(); },
-          onWheel: e => e.currentTarget.blur(),
-        })}
-        onChange={e => onChange(type === 'number' ? e.target.value.replace(/[^\d]/g, '') : e.target.value)}
+        aria-invalid={!!error}
+        aria-describedby={error ? `${id}-error` : undefined}
+        className={`${inputClass} ${error ? 'border-grab-error focus:border-grab-error focus:ring-grab-error/15' : 'border-[#E5E5E5] focus:border-[#00B14F] focus:ring-[#00B14F]/15'}`}
+        onChange={e => onChange(e.target.value)}
       />
+      <FieldError id={id} message={error} />
     </div>
   );
 }
-

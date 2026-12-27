@@ -119,6 +119,7 @@ src/
 │   └── utils.js              # cn(): merges Tailwind classes, used by shadcn/ui
 ├── data/
 │   ├── discussion.js         # Discussion thread helpers, default clarification questions
+│   ├── submissionForm.js     # Submission form rules: required fields, phone/email format, PDF check
 │   ├── scoring.js            # AI scoring criteria and weights (4 dimensions, total 100)
 │   ├── partnershipSchemes.js # Partnership levels (Basic/Standard/Premium), budget rules
 │   └── ticketFormat.js       # Date formatting utility for ticket-style display
@@ -284,7 +285,7 @@ Submissions move through states: `review` → `waiting` → `decision` → `clos
 
 ### EventForm (organizer)
 Two-step form:
-1. Upload proposal document (PDF/DOC/DOCX/PPTX) + Contact information (name, phone, email)
+1. Contact information (name, phone, email) + proposal document (PDF only, max 10MB). All fields are required; step 2 cannot be opened until they are valid. The rules are in `src/data/submissionForm.js`, which also checks the file's content so a renamed non-PDF is rejected
 2. Review & Submit — ticket-style preview of uploaded document and contact details
 
 ### AI scoring (admin)
