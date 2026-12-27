@@ -2,7 +2,7 @@
 
 A prototype web application for managing external partnership proposals submitted to **Grab Cambodia**. Built as a functional demo to showcase how organizers submit event sponsorship requests and how Grab admins review, analyze, and respond using AI-assisted tools.
 
-> **Status**: Prototype / Demo — uses mock data and simulated AI. The NestJS backend is set up, but the frontend does not use it yet.
+> **Status**: Prototype / Demo — uses mock data and simulated AI. The NestJS backend can evaluate real proposals with AI, but the frontend does not use it yet.
 
 ---
 
@@ -28,7 +28,17 @@ npm run migration:run
 npm run start:dev      # http://localhost:3001
 ```
 
-See [`agent.md`](agent.md) for how the database and migrations work.
+To evaluate proposals, also run the AI engine (Python 3.12):
+
+```bash
+cd ai-engine
+python3.12 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+cp .env.example .env   # then set GEMINI_API_KEY
+.venv/bin/python -m uvicorn api:app --port 8000
+```
+
+See [`agent.md`](agent.md) for the API endpoints, database and migrations, and [`ai-engine/README.md`](ai-engine/README.md) for how scoring works.
 
 ## Tech Stack
 
@@ -39,6 +49,7 @@ See [`agent.md`](agent.md) for how the database and migrations work.
 | Language  | JavaScript (JSX) in the frontend, TypeScript in the backend |
 | State     | React `useState` (no external lib)|
 | Backend   | NestJS 12, TypeORM, PostgreSQL (not connected to the frontend yet) |
+| AI engine | Python, FastAPI, Docling, Gemini |
 
 ---
 
@@ -122,7 +133,7 @@ review → waiting (discussion) → decision (offer sent) → closed (success/de
 
 ## Project Structure
 
-`backend/` holds the NestJS API. The React app is in `frontend/`:
+`backend/` holds the NestJS API and `ai-engine/` the Python service it uses. The React app is in `frontend/`:
 
 ```
 frontend/src/

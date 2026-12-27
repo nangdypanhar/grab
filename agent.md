@@ -1,10 +1,10 @@
 # Grab Partnership Portal
 
-A prototype for Grab Cambodia's event partnership workflow. Organizers submit proposals, and Grab admins review, score, and respond — all in one portal. This is a **demo/ideation prototype**. The React app in `frontend/` still keeps all its data in React state. The NestJS API in `backend/` is set up with a database and migrations, but has no feature endpoints yet and is not connected to the frontend.
+A prototype for Grab Cambodia's event partnership workflow. Organizers submit proposals, and Grab admins review, score, and respond — all in one portal. This is a **demo/ideation prototype**. The React app in `frontend/` still keeps all its data in React state. The NestJS API in `backend/` has one feature, AI proposal evaluation, which uses the Python service in `ai-engine/`. The frontend is not connected to it yet.
 
 ## Quick start
 
-`frontend/` and `backend/` are separate npm projects. Run npm commands inside the one you are working on; there is no root `package.json`.
+`frontend/` and `backend/` are separate npm projects, and `ai-engine/` is a Python project. Run commands inside the one you are working on; there is no root `package.json`.
 
 ```bash
 cd frontend
@@ -26,6 +26,16 @@ npm run lint           # oxlint
 npm test               # unit tests (Vitest)
 npm run test:e2e       # e2e tests, need the database running
 npm run db:down        # stop PostgreSQL, data is kept
+```
+
+The backend needs the AI engine running to evaluate proposals (everything else works without it):
+
+```bash
+cd ai-engine
+python3.12 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+cp .env.example .env   # then set GEMINI_API_KEY
+.venv/bin/python -m uvicorn api:app --port 8000   # http://127.0.0.1:8000
 ```
 
 Requires Node 24+ (`.tool-versions` pins 26). The frontend needs no env vars. The backend needs `.env`, plus Docker when using the local database.
@@ -55,6 +65,10 @@ Requires Node 24+ (`.tool-versions` pins 26). The frontend needs no env vars. Th
 | Tests      | Vitest                                      |
 | Linter     | oxlint                                      |
 
+### AI engine
+
+Python 3.12, FastAPI, Docling with RapidOCR (reads documents), Gemini via `google-genai` (extracts and checks). See `ai-engine/README.md`.
+
 ### Frontend state and navigation
 
 No router — navigation is managed via a `view` state string in `App.jsx`. No state management library — plain `useState` / `useCallback`.
@@ -66,6 +80,7 @@ Top level:
 ```
 frontend/      # React app
 backend/       # NestJS API
+ai-engine/     # Python service that reads and scores proposals
 docs/          # Project docs, sample proposals
 agent.md       # This guide
 ```
@@ -79,6 +94,7 @@ backend/
 └── src/
     ├── main.ts               # Starts the API on PORT
     ├── app.module.ts         # Root module: config + database connection
+    ├── proposal-evaluations/ # Upload a proposal, evaluate it with the AI engine, read the result
     └── database/
         ├── database.options.ts   # Connection settings shared by the app and the CLI
         ├── data-source.ts        # Used only by the TypeORM CLI
@@ -133,6 +149,20 @@ docs/
 ├── flow.jpg                  # User flow diagram
 ├── partnership-schemes.md    # Non-technical partnership scheme documentation
 ```
+
+## Backend: AI proposal evaluation
+
+| Endpoint | What it does |
+|---|---|
+| `POST /proposal-evaluations` | Multipart upload, field `file` (PDF, DOCX or PPTX, up to 50 MB). Answers `202` at once with an `id` and `status: "processing"` |
+| `GET /proposal-evaluations/:id` | The evaluation. Poll it until `status` is `completed` or `failed` |
+
+- `AiEngineClient` sends the file to `POST /evaluate` on the engine (`AI_ENGINE_URL`). Its `EngineResult` type mirrors the engine's response, so change both together. Fields inside `information` and `evaluation` keep the engine's snake_case names.
+- `information` holds what was extracted (organizer, budget, timeline...) with page evidence and missing fields. `evaluation` holds the score out of 100, recommendation, and the reason and quotes for each check.
+- `error` says why an evaluation failed and is safe to show to users.
+- Documents are evaluated one at a time from an in-memory queue. Unfinished ones are marked `failed` when the API restarts, so run a single API instance. The uploaded file itself is not stored.
+- The engine scores how complete a proposal is (7 criteria in `ai-engine/proposal_evaluator/criteria.py`). This is not the frontend's score, which rates fit with Grab (4 criteria in `scoring.js`) and sets the cash limit. Do not swap one for the other.
+- The proposal text is sent to Google's Gemini API.
 
 ## Backend: database and migrations
 
@@ -207,7 +237,7 @@ The task is not finished while an entity change has no migration. Supabase is th
 - Never edit a migration that is already shared or deployed. Add a new one.
 - Entity files must end in `.entity.ts`, or the CLI will not find them.
 - Relative imports in the backend end in `.js` (ESM), even for `.ts` files.
-- There are no entities or migrations yet; `Submission` above is only an example.
+- `Submission` above is only an example; it does not exist.
 
 ## Design system / color codes
 
@@ -294,7 +324,7 @@ Each submission gets an AI score (0–100) based on four criteria defined in `sr
 - Measurable value (max 20)
 - Brand visibility (max 25)
 
-Scores are generated client-side based on attendee count (see `assignPotential` in `App.jsx`).
+New submissions get a random score from 50 to 89 (`addEventSubmission` in `App.jsx`). It does not use the backend's AI evaluation yet.
 
 ### Partnership offers (admin)
 Partnership levels (Premium/Standard/Basic) are not shown in the UI. The score only sets an internal cash limit (`levelForScore().cashCap` in `src/data/partnershipSchemes.js`: $5,000 at score ≥ 75, $3,000 at ≥ 55, none below).
@@ -330,9 +360,9 @@ Frontend:
 
 ## What is NOT built yet
 
-- No feature endpoints, entities or migrations in the backend; the frontend does not call it and keeps all data in React state
-- No authentication or user accounts
+- The backend only evaluates proposals; it does not store submissions, offers or discussions. The frontend does not call it and keeps all data in React state
+- No authentication or user accounts, in the frontend or the API
 - No real file upload — files are captured client-side only (name + size)
-- No PDF parsing — the form collects only the document file reference and contact info
+- No PDF parsing in the frontend — the form collects only the document file reference and contact info
 - No persistence in the frontend — refreshing the page resets everything
 - No routing library — view state is a string
