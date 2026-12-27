@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
+import { dayTime } from '../../src/shared/lib/format.js';
 import { dara, sari, sophea } from './setup.js';
 import {
   commitCaseEvent,
@@ -13,6 +14,8 @@ import {
 } from '../../src/features/discussion/mock.js';
 import {
   newsFor,
+  NO_FILTERS,
+  pageOf,
   queueRows,
   queueSearch,
   readQueue,
@@ -238,13 +241,91 @@ test('news shows the actions of the other side, newest first', () => {
 });
 
 test('the filters of the queue survive a round trip through the address', () => {
-  const query = { stages: ['replied', 'asked'], mine: true, sort: 'score' };
+  const query = {
+    stages: ['replied', 'asked'],
+    mine: true,
+    q: 'food & music',
+    when: 'custom',
+    from: '2027-01-01',
+    to: '2027-02-28',
+    score: '60-79',
+    reviewer: 'acc-maly',
+    sort: 'score',
+    page: 3,
+  };
   assert.deepEqual(readQueue(new URLSearchParams(queueSearch(query))), query);
-  assert.deepEqual(readQueue(new URLSearchParams('stage=nonsense&sort=x')), {
-    stages: [],
-    mine: false,
-    sort: 'waiting',
+  assert.deepEqual(
+    readQueue(
+      new URLSearchParams('stage=nonsense&sort=x&when=soon&score=high&from=x'),
+    ),
+    {
+      ...NO_FILTERS,
+      sort: 'waiting',
+      page: 1,
+    },
+  );
+});
+
+test('the queue filters by text, event date, score and reviewer', () => {
+  const all = listProposals(dara);
+  const rows = (view) =>
+    queueRows(all, { ...NO_FILTERS, sort: 'waiting', ...view }, 'acc-dara')
+      .shown;
+  const every = (view, check) => {
+    const found = rows(view);
+    assert.ok(
+      found.length > 0 && found.length < all.length,
+      JSON.stringify(view),
+    );
+    assert.ok(found.every(check), JSON.stringify(view));
+    assert.equal(found.length, all.filter(check).length);
+  };
+  assert.deepEqual(
+    rows({ q: ' SUMMIT  tech ' }).map(({ name }) => name),
+    ['Tech Startup Summit'],
+  );
+  assert.equal(rows({ q: 'no such event' }).length, 0);
+  every(
+    { when: '30' },
+    (p) => p.date >= '2026-12-26' && p.date <= '2027-01-25',
+  );
+  every({ when: 'past' }, (p) => !!p.date && p.date < '2026-12-26');
+  const january = (p) => p.date >= '2027-01-01' && p.date <= '2027-01-31';
+  every({ when: 'custom', from: '2027-01-01', to: '2027-01-31' }, january);
+  every({ when: 'custom', from: '2027-01-31', to: '2027-01-01' }, january);
+  every({ when: 'custom', from: '2027-02-01' }, (p) => p.date >= '2027-02-01');
+  assert.equal(rows({ when: 'custom' }).length, all.length);
+  every(
+    { score: '60-79' },
+    ({ analysis: { score } }) => score != null && score >= 60 && score <= 79,
+  );
+  every({ score: 'none' }, ({ analysis }) => analysis.score == null);
+  every({ reviewer: 'acc-maly' }, (p) => p.reviewer?.id === 'acc-maly');
+  assert.equal(rows({ reviewer: 'none' }).length, 0);
+});
+
+test('a date and time is written for the reader, a date alone stays a date', () => {
+  const plain = (value) => dayTime(value).replaceAll('\u00a0', ' ');
+  /* Without a zone these are local times, so the test holds in every time zone */
+  assert.equal(plain('2026-12-11T04:00:00'), '11 Dec 2026, 04:00AM');
+  assert.equal(plain('2026-12-11T00:05:00'), '11 Dec 2026, 12:05AM');
+  assert.equal(plain('2026-12-11T12:00:00'), '11 Dec 2026, 12:00PM');
+  assert.equal(plain('2026-12-01T16:30:00'), '1 Dec 2026, 04:30PM');
+  assert.equal(plain('2026-12-11'), '11 Dec 2026');
+});
+
+test('the pages hold every row once, and a page after the last shows the last', () => {
+  const rows = Array.from({ length: 23 }, (_, i) => i);
+  const pages = [1, 2, 3].flatMap((page) => pageOf(rows, page).rows);
+  assert.deepEqual(pages, rows);
+  assert.deepEqual(pageOf(rows, 9), {
+    page: 3,
+    pages: 3,
+    first: 20,
+    rows: [20, 21, 22],
   });
+  assert.deepEqual(pageOf([], 1), { page: 1, pages: 1, first: 0, rows: [] });
+  assert.equal(pageOf(rows.slice(0, 20), 1).pages, 2);
 });
 
 test('evidence that arrives during a run makes the result stale', () => {

@@ -18,6 +18,7 @@ import {
 } from '@/features/proposals/index.js';
 import {
   AttachButton,
+  FileCard,
   FileLink,
   useAttachment,
   useSaveSample,
@@ -45,7 +46,7 @@ export function OrganizerCaseScreen() {
     <OrganizerCase
       proposal={proposal}
       renderFile={(document) => (
-        <FileLink session={session} document={document} />
+        <FileCard session={session} document={document} />
       )}
     />
   );
@@ -137,7 +138,7 @@ function AnswerQuestions({ proposal, session }) {
       draft={draft.data}
       wantsFile={proposal.wantsFile}
       hasFile={!!attachment.document}
-      attach={<AttachButton attachment={attachment} />}
+      attach={<AttachButton session={session} attachment={attachment} />}
       onSave={(answers) => save.mutate({ answers })}
       onAnswer={answer}
       busy={command.isPending || sample.isPending || attachment.isSaving}
@@ -210,7 +211,9 @@ export function OrganizerDiscussionScreen() {
               onSend={send}
               busy={command.isPending || attachment.isSaving}
               error={command.error}
-              attach={<AttachButton attachment={attachment} />}
+              attach={
+                <AttachButton session={session} attachment={attachment} />
+              }
             />
           )}
         </section>

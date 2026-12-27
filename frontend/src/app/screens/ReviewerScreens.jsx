@@ -19,6 +19,7 @@ import {
   useCaseCommand,
 } from '@/features/proposals/index.js';
 import {
+  BANDS,
   ScoreCell,
   declineReasons,
   scoreText,
@@ -44,11 +45,18 @@ export function ReviewerHomeScreen() {
   return <ReviewerHome session={useSession()} scoreText={scoreText} />;
 }
 
+/* 60-79, Good, 60 to 79 */
+const SCORES = BANDS.map(([name, from], i) => {
+  const to = (BANDS[i + 1]?.[1] ?? 101) - 1;
+  return [`${from}-${to}`, `${name}, ${from} to ${to}`];
+}).reverse();
+
 export function QueueScreen() {
   usePageTitle('Proposals');
   return (
     <ProposalQueue
       session={useSession()}
+      scores={SCORES}
       renderScore={(analysis) => <ScoreCell analysis={analysis} />}
     />
   );
@@ -227,7 +235,7 @@ export function ReviewerDiscussionScreen() {
             onSend={send}
             busy={command.isPending || attachment.isSaving}
             error={command.error}
-            attach={<AttachButton attachment={attachment} />}
+            attach={<AttachButton session={session} attachment={attachment} />}
           />
         </div>
       </div>

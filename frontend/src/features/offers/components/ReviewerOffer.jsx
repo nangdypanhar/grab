@@ -150,7 +150,7 @@ function SentOffer({
     ),
     declined: (
       <StubNote
-        icon="circle-minus"
+        icon="circle-x"
         title={
           declined?.by === 'organizer'
             ? `Declined by ${who}`

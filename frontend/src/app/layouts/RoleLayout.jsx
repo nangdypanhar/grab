@@ -47,7 +47,7 @@ function Frame({ role, session }) {
       className={`app ${role}${compact ? ' narrow' : ''}${menuOpen ? ' menu-open' : ''}`}
     >
       <a
-        className="skip"
+        className="skip-link"
         href="#main"
         onClick={(event) => {
           event.preventDefault();

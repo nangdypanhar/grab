@@ -1,7 +1,13 @@
 import { AppError } from '../../shared/api/errors.js';
 import { createStore } from '../../shared/lib/storage.js';
 import { now } from '../../shared/lib/format.js';
-import { deriveCase, mayCommit, nameFromFile, slug, viewFor } from './model.js';
+import {
+  deriveCase,
+  mayCommit,
+  nameFromFile,
+  slug,
+  viewFor as viewOf,
+} from './model.js';
 import fixtures from './fixtures.json' with { type: 'json' };
 
 /* The one record of every case in the demo. Drafts belong to an account and are not cases yet */
@@ -10,6 +16,23 @@ const store = createStore('proposals', 1, () => ({
   records: fixtures,
   drafts: {},
 }));
+
+/* The sample entries only have a date. They get a time in the working hours of Phnom Penh, one after the other */
+const withTimes = (record) => {
+  const start = 60 + ((Number(record.ref.replace(/\D/g, '')) * 37) % 180);
+  return {
+    ...record,
+    events: record.events.map((event, i) => {
+      if (event.at.length > 10) return event;
+      const minutes = start + i * 43;
+      const time = [Math.floor(minutes / 60), minutes % 60]
+        .map((n) => String(n).padStart(2, '0'))
+        .join(':');
+      return { ...event, at: `${event.at}T${time}:00.000Z` };
+    }),
+  };
+};
+const viewFor = (session, record) => viewOf(session, withTimes(record));
 
 const conflict = (message) => new AppError('conflict', message);
 const requireRole = (session, role) => {

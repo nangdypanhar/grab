@@ -1,0 +1,183 @@
+/* All motion of the app, apart from the gauge. It is short, plays once and shows where something came from.
+   People who ask for less motion get none, and paper never catches a half visible card.
+   The individual properties (translate, scale) leave the transforms of the layout alone */
+@media screen and (prefers-reduced-motion: no-preference) {
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 10px;
+    }
+  }
+  @keyframes drop {
+    from {
+      opacity: 0;
+      translate: 0 -8px;
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      scale: 0.5;
+    }
+  }
+  @keyframes grow {
+    from {
+      scale: 0 1;
+    }
+  }
+
+  /* ---------- A new page: the parts rise one after the other ---------- */
+  /* :where keeps this weaker than any other animation, such as the one of a loading text */
+  :where(main:not(.door) > :not(.work, .head, .decide, dialog), .work > *) {
+    animation: rise 0.36s var(--ease) backwards;
+  }
+  :where(main > :nth-child(2), .work > :nth-child(2)) {
+    animation-delay: 0.04s;
+  }
+  :where(main > :nth-child(3), .work > :nth-child(3)) {
+    animation-delay: 0.08s;
+  }
+  :where(main > :nth-child(n + 4), .work > :nth-child(n + 4)) {
+    animation-delay: 0.12s;
+  }
+  /* The title and the tabs of a proposal and its decision bar stay still, so that changing the tab
+     moves the content only */
+  :where(main > .head:not(:has(.tabs))) {
+    animation: appear 0.24s backwards;
+  }
+  /* Sign in, forgot password, create an account */
+  .door-form > div {
+    animation: rise 0.36s var(--ease) backwards;
+  }
+
+  /* ---------- Buttons and links ---------- */
+  .btn {
+    transition:
+      box-shadow 0.16s,
+      background-color 0.16s,
+      border-color 0.16s,
+      color 0.16s,
+      filter 0.16s,
+      scale 0.16s var(--ease);
+  }
+  .icon-btn {
+    transition:
+      background-color 0.16s,
+      border-color 0.16s,
+      scale 0.16s var(--ease);
+  }
+  :is(.btn, .icon-btn):active:not(:disabled) {
+    scale: 0.97;
+  }
+  .btn .lucide-arrow-right,
+  .start .lucide-arrow-right {
+    transition: translate 0.2s var(--ease);
+  }
+  .btn:hover .lucide-arrow-right,
+  .start > ul button:hover .lucide-arrow-right {
+    translate: 4px 0;
+  }
+  /* main: stronger than the rule in app.css, which comes later */
+  main.start > ul button {
+    transition:
+      box-shadow 0.2s,
+      translate 0.2s var(--ease);
+  }
+  .start > ul button:hover {
+    translate: 0 -3px;
+  }
+  .table tbody tr {
+    transition: background-color 0.16s;
+  }
+
+  /* The name of an icon waits a moment, so that it does not flash when the pointer passes by */
+  [data-tip]::after {
+    translate: 0 4px;
+    transition:
+      opacity 0.14s,
+      translate 0.2s var(--ease),
+      visibility 0.14s;
+  }
+  [data-tip]:is(:hover, :focus-visible, :has(:focus-visible))::after {
+    translate: none;
+    transition-delay: 0.15s;
+  }
+
+  /* ---------- Dialogs and the bell: they open and close softly ---------- */
+  .dialog,
+  .pop {
+    opacity: 0;
+    transition:
+      opacity 0.16s,
+      translate 0.24s var(--ease),
+      scale 0.24s var(--ease),
+      overlay 0.16s allow-discrete,
+      display 0.16s allow-discrete;
+  }
+  .dialog {
+    translate: 0 12px;
+    scale: 0.98;
+  }
+  .pop {
+    translate: 0 -8px;
+  }
+  .dialog[open],
+  .pop:popover-open {
+    opacity: 1;
+    translate: none;
+    scale: none;
+  }
+  .dialog::backdrop {
+    opacity: 0;
+    transition:
+      opacity 0.16s,
+      overlay 0.16s allow-discrete,
+      display 0.16s allow-discrete;
+  }
+  .dialog[open]::backdrop {
+    opacity: 1;
+  }
+  @starting-style {
+    .dialog[open] {
+      opacity: 0;
+      translate: 0 12px;
+      scale: 0.98;
+    }
+    .pop:popover-open {
+      opacity: 0;
+      translate: 0 -8px;
+    }
+    .dialog[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  /* ---------- Things that turn up ---------- */
+  .toast:not(:empty) {
+    animation: drop 0.28s var(--ease);
+  }
+  .results {
+    animation: drop 0.2s var(--ease);
+  }
+  .thread > li:last-child {
+    animation: rise 0.32s var(--ease) backwards;
+  }
+  .error {
+    animation: drop 0.2s var(--ease);
+  }
+  .badge {
+    animation: pop 0.28s var(--ease) backwards;
+  }
+  details.fold[open]::details-content {
+    animation: appear 0.24s;
+  }
+  .track span {
+    transform-origin: left;
+    animation: grow 0.6s 0.12s var(--ease) backwards;
+  }
+}
+@media screen and (max-width: 639px) and (prefers-reduced-motion: no-preference) {
+  .menu-open .sidebar {
+    animation: drop 0.24s var(--ease);
+  }
+}

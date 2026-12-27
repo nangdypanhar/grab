@@ -59,7 +59,7 @@ export function NewProposalScreen() {
     <NewProposal
       session={session}
       files={files}
-      renderPdfField={(field) => <PdfField {...field} />}
+      renderPdfField={(field) => <PdfField session={session} {...field} />}
       onSent={({ id }) =>
         navigate(paths.organizer.proposal(id, 'sent'), { replace: true })
       }

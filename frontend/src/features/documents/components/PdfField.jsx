@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Button, Icon } from '@/shared/ui/index.js';
+import { Icon } from '@/shared/ui/index.js';
 import { megabytes } from '@/shared/lib/index.js';
+import { PdfPreview } from './PdfPreview.jsx';
 import '../documents.css';
 
 function useDrop(onFile) {
@@ -16,9 +17,10 @@ function useDrop(onFile) {
   ];
 }
 
-/* Choose, drop, replace and remove one PDF. error is text, so that the form can add its own.
+/* Choose, drop, view, replace and remove one PDF. error is text, so that the form can add its own.
    The input stays in the page in both states, so it keeps the keyboard focus */
 export function PdfField({
+  session,
   document,
   busy,
   locked,
@@ -62,12 +64,21 @@ export function PdfField({
             </span>
           </div>
           <div className="upload-actions">
-            <label className="btn btn-quiet pick" htmlFor="pdf">
-              <span>Replace</span>
+            <PdfPreview session={session} document={document} disabled={busy} />
+            <label className="icon-btn pick" htmlFor="pdf" data-tip="Replace">
+              <Icon name="refresh-cw" />
+              <span className="sr">Replace {document.name}</span>
             </label>
-            <Button kind="quiet" onClick={onRemove} disabled={busy || locked}>
-              Remove
-            </Button>
+            <button
+              className="icon-btn is-danger"
+              type="button"
+              data-tip="Remove"
+              onClick={onRemove}
+              disabled={busy || locked}
+            >
+              <Icon name="trash" />
+              <span className="sr">Remove {document.name}</span>
+            </button>
           </div>
         </div>
       ) : (

@@ -67,11 +67,17 @@ export function EmptyCard({ title, level: Title = 'h2', children, action }) {
   );
 }
 
-export function FilterLinks({ label, items }) {
+/* stay: the page does not scroll to its top, for filters further down */
+export function FilterLinks({ label, items, stay }) {
   return (
     <nav className="filters" aria-label={label}>
       {items.map(({ to, name, count, current }) => (
-        <Link key={name} to={to} aria-current={current ? 'true' : undefined}>
+        <Link
+          key={name}
+          to={to}
+          preventScrollReset={stay}
+          aria-current={current ? 'true' : undefined}
+        >
           {name}
           <b>{count}</b>
         </Link>

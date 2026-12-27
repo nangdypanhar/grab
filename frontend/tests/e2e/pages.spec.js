@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { enter, watch } from './helpers.js';
+import { enter, pdf, watch } from './helpers.js';
 
 const PAGES = {
   organizer: [
@@ -79,16 +79,125 @@ test('other roles, other owners and wrong addresses get no case', async ({
 
 test('the filters of the queue live in the address', async ({ page }) => {
   await enter(page, 'reviewer', '/reviewer/proposals');
-  const rows = page.locator('tbody tr');
-  await expect(rows).toHaveCount(46);
+  const count = page.locator('.pager p');
+  await expect(count).toHaveText(/of 46\sproposals/);
   await page.goto('/reviewer/proposals?stage=new');
-  await expect(rows).toHaveCount(12);
+  await expect(count).toHaveText(/of 12\sproposals/);
   await page.reload();
-  await expect(rows).toHaveCount(12);
+  await expect(count).toHaveText(/of 12\sproposals/);
   await page.goto('/reviewer/proposals?stage=new&mine=1');
-  expect(await rows.count()).toBeLessThan(12);
+  await expect(count).toBeVisible();
+  await expect(count).not.toHaveText(/of 12\sproposals/);
   await page.goBack();
-  await expect(rows).toHaveCount(12);
+  await expect(count).toHaveText(/of 12\sproposals/);
+});
+
+test('the table has pages, and a new filter starts at the first', async ({
+  page,
+}) => {
+  await enter(page, 'reviewer', '/reviewer/proposals');
+  const rows = page.locator('tbody tr');
+  const pages = page.getByRole('navigation', { name: 'Pages' });
+  await expect(rows).toHaveCount(10);
+  const first = await rows.first().textContent();
+  await pages.getByRole('link', { name: 'Next page' }).click();
+  await expect(page).toHaveURL('/reviewer/proposals?page=2');
+  await expect(rows.first()).not.toHaveText(first);
+  await expect(rows.first()).toBeInViewport();
+  await expect(page.locator('.queue')).toBeFocused();
+  await rows.first().getByRole('link').click();
+  await page.locator('a.back').click();
+  await expect(page).toHaveURL('/reviewer/proposals?page=2');
+  await pages.getByRole('link', { name: 'Page 5' }).click();
+  await expect(rows).toHaveCount(6);
+  await expect(pages.getByRole('link', { name: 'Next page' })).toHaveCount(0);
+  await page.getByLabel('Event date').selectOption('90');
+  await expect(page).toHaveURL('/reviewer/proposals?when=90');
+  await page.goto('/reviewer/proposals?page=99');
+  await expect(rows).toHaveCount(6);
+});
+
+test('the table of an organizer has the same filters, and keeps its place', async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await enter(page, 'organizer', '/organizer/proposals');
+  const rows = page.locator('tbody tr');
+  await expect(rows).toHaveCount(6);
+  await page.getByLabel('Search in the table').fill('startup');
+  await expect(rows).toHaveCount(1);
+  await expect(page).toHaveURL('/organizer/proposals?q=startup');
+  await expect(page.getByLabel('AI score')).toHaveCount(0);
+  await rows.first().getByRole('link').click();
+  await page.locator('a.back').click();
+  await expect(page).toHaveURL('/organizer/proposals?q=startup');
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await page
+    .getByRole('navigation', { name: 'Status' })
+    .getByRole('link', { name: /In review/ })
+    .click();
+  await expect(page).toHaveURL('/organizer/proposals?stage=new,replied');
+  for (const row of await rows.all())
+    await expect(row).toContainText('In review');
+  expect(problems).toEqual([]);
+});
+
+test('a draft is the first row of the table until a filter is on', async ({
+  page,
+}) => {
+  await enter(page, 'organizer', '/organizer/proposals/new');
+  await page.locator('#pdf').setInputFiles(pdf('River_Fair.pdf'));
+  await expect(page.locator('.upload')).toContainText('River_Fair.pdf');
+  await page.goto('/organizer/proposals');
+  const rows = page.locator('tbody tr');
+  await expect(rows).toHaveCount(7);
+  await expect(rows.first()).toContainText('River Fair');
+  await expect(rows.first()).toContainText('Draft');
+  await page.getByLabel('Search in the table').fill('summit');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('Tech Startup Summit');
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await rows.first().getByRole('link').click();
+  await expect(page).toHaveURL('/organizer/proposals/new');
+});
+
+test('a skipped step stays in line with the others', async ({ page }) => {
+  await enter(page, 'organizer', '/organizer/proposals/night-market-festival');
+  const steps = page.locator('.stages li');
+  await expect(steps).toHaveCount(4);
+  await expect(steps.nth(2)).toContainText('skipped');
+  const tops = await steps.evaluateAll((all) =>
+    all.map((step) => step.getBoundingClientRect().top),
+  );
+  expect(new Set(tops).size).toBe(1);
+  await expect(steps.nth(2)).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(steps.nth(3)).toHaveCSS('color', 'rgb(180, 35, 24)');
+  await expect(page.locator('.stub .corner svg')).toHaveCSS(
+    'color',
+    'rgb(180, 35, 24)',
+  );
+  await expect(page.locator('.title .tag')).toHaveCSS(
+    'color',
+    'rgb(180, 35, 24)',
+  );
+  await page.goto('/organizer/proposals/night-market-festival/discussion');
+  const signs = page.locator('main :is(.corner, .moment) .lucide-circle-x');
+  await expect(signs).toHaveCount(2);
+  for (const sign of await signs.all())
+    await expect(sign).toHaveCSS('color', 'rgb(180, 35, 24)');
+});
+
+test('an organizer can view the PDF of a sent proposal', async ({ page }) => {
+  const problems = watch(page);
+  await enter(page, 'organizer', '/organizer/proposals/tech-startup-summit');
+  await page
+    .getByRole('button', { name: 'View Tech_Startup_Summit.pdf' })
+    .click();
+  const dialog = page.getByRole('dialog', { name: 'Tech_Startup_Summit.pdf' });
+  await expect(dialog.locator('.page').first()).toBeVisible();
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(dialog).toBeHidden();
+  expect(problems).toEqual([]);
 });
 
 test('keyboard: skip link, tabs with arrow keys, dialog gives the focus back', async ({
@@ -231,6 +340,38 @@ test('the phone menu closes with every navigation', async ({ page }) => {
   await page.goBack();
   await expect(page).toHaveURL('/reviewer');
   await expect(main).not.toHaveAttribute('inert');
+});
+
+test('the table can be searched and filtered, and the filters can be cleared', async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await enter(page, 'reviewer', '/reviewer/proposals');
+  const rows = page.locator('tbody tr');
+  const count = page.locator('.pager p');
+  const search = page.getByLabel('Search in the table');
+  await search.pressSequentially('tech startup');
+  await expect(rows).toHaveCount(1);
+  await expect(search).toHaveValue('tech startup');
+  await expect(page).toHaveURL(/q=tech(\+|%20)startup/);
+  await page.reload();
+  await expect(search).toHaveValue('tech startup');
+  await expect(rows).toHaveCount(1);
+  await page.getByLabel('AI score', { exact: true }).selectOption('none');
+  await expect(page.getByText('No proposal matches the filters')).toBeVisible();
+  await page.getByRole('button', { name: 'Clear filters' }).last().click();
+  await expect(count).toHaveText(/of 46\sproposals/);
+  await expect(search).toHaveValue('');
+  await page.getByLabel('Event date').selectOption('custom');
+  await page.getByLabel('From').fill('2027-01-01');
+  await page.getByLabel('To', { exact: true }).fill('2027-01-31');
+  await expect(page).toHaveURL(/from=2027-01-01&to=2027-01-31/);
+  await expect(count).not.toHaveText(/of 46\sproposals/);
+  const found = await count.textContent();
+  await page.getByRole('link', { name: 'AI score' }).click();
+  await expect(page.locator('th[aria-sort]')).toHaveText('AI score');
+  await expect(count).toHaveText(found);
+  expect(problems).toEqual([]);
 });
 
 test('links to the queue keep the order and Only mine', async ({ page }) => {

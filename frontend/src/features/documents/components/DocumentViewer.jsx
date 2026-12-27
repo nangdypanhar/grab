@@ -1,102 +1,9 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
-import { Button, ErrorText, Lines } from '@/shared/ui/index.js';
-import { messageOf } from '@/shared/api/index.js';
+import { useEffect, useRef, useState } from 'react';
 import { day } from '@/shared/lib/index.js';
-import { passages } from '../model.js';
-import { useDownload, useFile, useSampleText } from '../hooks/useDocuments.js';
+import { useSampleText } from '../hooks/useDocuments.js';
+import { PdfFrame } from './PdfFrame.jsx';
+import { SamplePage } from './SamplePage.jsx';
 import '../documents.css';
-
-const Marked = ({ text, active }) =>
-  passages(text).map(([part, key], i) =>
-    key ? (
-      <mark
-        key={i}
-        data-passage={key}
-        tabIndex={-1}
-        className={key === active ? 'on' : undefined}
-      >
-        <Lines text={part} />
-      </mark>
-    ) : (
-      <Fragment key={i}>
-        <Lines text={part} />
-      </Fragment>
-    ),
-  );
-
-function Block({ block, active }) {
-  if (Array.isArray(block))
-    return (
-      <ul>
-        {block.map((text) => (
-          <li key={text}>
-            <Marked text={text} active={active} />
-          </li>
-        ))}
-      </ul>
-    );
-  if (block.startsWith('# '))
-    return (
-      <p className="page-big">
-        <Marked text={block.slice(2)} active={active} />
-      </p>
-    );
-  if (block.startsWith('## '))
-    return (
-      <h3>
-        <Marked text={block.slice(3)} active={active} />
-      </h3>
-    );
-  return (
-    <p>
-      <Marked text={block} active={active} />
-    </p>
-  );
-}
-
-function PdfFrame({ session, document, page }) {
-  const { data: blob, error } = useFile(session, document.id);
-  const download = useDownload(session);
-  const frame = useRef(null);
-  const canShow = navigator.pdfViewerEnabled !== false;
-  useEffect(() => {
-    if (!blob || !frame.current) return undefined;
-    const url = URL.createObjectURL(blob);
-    frame.current.src = `${url}#page=${page}`;
-    return () => URL.revokeObjectURL(url);
-  }, [blob, page]);
-  if (error)
-    return (
-      <div className="pdf-note">
-        <ErrorText>{messageOf(error)}</ErrorText>
-      </div>
-    );
-  if (!blob)
-    return (
-      <p className="pdf-note muted" role="status">
-        Loading the PDF
-      </p>
-    );
-  /* Most phones cannot show a PDF inside a page */
-  if (!canShow) {
-    return (
-      <div className="pdf-note">
-        <p>This browser cannot show a PDF inside the page</p>
-        <Button kind="main" icon="download" onClick={() => download(document)}>
-          Download the PDF
-        </Button>
-      </div>
-    );
-  }
-  return (
-    <iframe
-      ref={frame}
-      key={page}
-      className="pdf-frame"
-      title={`${document.name}, page ${page}`}
-    />
-  );
-}
 
 /* Brings the quoted passage into view: inside the list of pages on wide screens, in the window on small ones */
 function reveal(pages, passage) {
@@ -225,15 +132,11 @@ export function DocumentViewer({ session, versions, answers = [], target }) {
           />
         )}
         {pages.map((page, i) => (
-          <article key={i} className="page">
-            {page.map((block, n) => (
-              <Block
-                key={n}
-                block={block}
-                active={onThisVersion ? target.key : null}
-              />
-            ))}
-          </article>
+          <SamplePage
+            key={i}
+            blocks={page}
+            active={onThisVersion ? target.key : null}
+          />
         ))}
       </div>
     </section>

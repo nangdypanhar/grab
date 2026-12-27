@@ -178,7 +178,9 @@ export function DeclineProposal({ proposal, session, weak, cashTooHigh }) {
           <div className="preview">
             <p className="big-name">{proposal.name}</p>
             <p>
-              <Tag icon="circle-minus">Declined</Tag>
+              <Tag kind="no" icon="circle-x">
+                Declined
+              </Tag>
             </p>
             <ul className="bullets">
               {picked.map((reason) => (

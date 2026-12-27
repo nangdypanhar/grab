@@ -1,0 +1,65 @@
+import { useId, useState } from 'react';
+import { Dialog, DialogHead, Icon } from '@/shared/ui/index.js';
+import { useSampleText } from '../hooks/useDocuments.js';
+import { PdfFrame } from './PdfFrame.jsx';
+import { SamplePage } from './SamplePage.jsx';
+
+/* A sample has no file behind it, only the text of its pages */
+function SampleText({ document }) {
+  const { data, isPending } = useSampleText(document.id, true);
+  if (!data?.length)
+    return (
+      <p className="pdf-note muted" role="status">
+        {isPending ? 'Loading the PDF' : 'This sample PDF has no pages to show'}
+      </p>
+    );
+  return (
+    <div
+      className="pages"
+      tabIndex={0}
+      role="region"
+      aria-label={`${document.name}, sample text`}
+    >
+      {data.map((blocks, i) => (
+        <SamplePage key={i} blocks={blocks} />
+      ))}
+    </div>
+  );
+}
+
+/* The eye next to a PDF. It opens over the page, so a form that is being filled in stays as it is */
+export function PdfPreview({ session, document, disabled }) {
+  const [open, setOpen] = useState(false);
+  const title = useId();
+  const close = () => setOpen(false);
+  return (
+    <>
+      <button
+        className="icon-btn"
+        type="button"
+        data-tip="View"
+        disabled={disabled}
+        onClick={() => setOpen(true)}
+      >
+        <Icon name="eye" />
+        <span className="sr">View {document.name}</span>
+      </button>
+      <Dialog
+        open={open}
+        onClose={close}
+        labelledBy={title}
+        className="pdf-dialog"
+      >
+        <DialogHead id={title} title={document.name} onClose={close} />
+        <div className="pdf-body">
+          {open &&
+            (document.sample ? (
+              <SampleText document={document} />
+            ) : (
+              <PdfFrame session={session} document={document} />
+            ))}
+        </div>
+      </Dialog>
+    </>
+  );
+}

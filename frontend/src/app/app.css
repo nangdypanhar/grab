@@ -1,4 +1,4 @@
-.skip {
+.skip-link {
   position: fixed;
   left: 16px;
   top: -60px;
@@ -9,7 +9,7 @@
   color: #fff;
   font-weight: 600;
 }
-.skip:focus {
+.skip-link:focus {
   top: 16px;
 }
 
@@ -494,7 +494,7 @@
 @media print {
   .sidebar,
   .topbar,
-  .skip {
+  .skip-link {
     display: none !important;
   }
   .app {
