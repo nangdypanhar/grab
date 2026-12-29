@@ -88,9 +88,9 @@ test('submit, review, offer and accept with AI disabled; nobody else gets in', a
   const organizer = await person(browser, problems);
   const reviewer = await person(browser, problems);
   /* The API through the proxy of the frontend: JSON, never the page */
-  const health = await organizer.request.get('/api/health');
+  const health = await organizer.request.get('/api/v1/health');
   expect(await health.json()).toEqual({ status: 'ok' });
-  const unknown = await organizer.request.get('/api/nothing-here');
+  const unknown = await organizer.request.get('/api/v1/nothing-here');
   expect([unknown.status(), await unknown.json()]).toEqual([
     404,
     { message: 'Not found' },
@@ -181,7 +181,7 @@ test('submit, review, offer and accept with AI disabled; nobody else gets in', a
   await signIn(nita, 'nita@riverlight.example', `${RIVERLIGHT}/reviewer`);
   const documents = await reviewer.evaluate(
     async (url) => (await (await fetch(url)).json()).documents,
-    `/api/proposals/${id}`,
+    `/api/v1/proposals/${id}`,
   );
   for (const [page, address] of [
     [stranger, `/organizer/proposals/${id}`],
@@ -192,8 +192,8 @@ test('submit, review, offer and accept with AI disabled; nobody else gets in', a
       page.getByRole('heading', { name: 'Proposal not found' }),
     ).toBeVisible();
     for (const path of [
-      `/api/proposals/${id}`,
-      `/api/documents/${documents[0].id}/content`,
+      `/api/v1/proposals/${id}`,
+      `/api/v1/documents/${documents[0].id}/content`,
     ]) {
       /* From inside the page, so the request carries this portal's Host and cookie */
       expect(
@@ -252,7 +252,7 @@ test('the offer preview follows the company settings, and typing does not pile u
 
   /* The organizer's form holds back the same way */
   let patches = 0;
-  await organizer.route('**/api/proposal-draft', async (route) => {
+  await organizer.route('**/api/v1/proposal-draft', async (route) => {
     if (route.request().method() === 'PATCH') {
       patches += 1;
       await new Promise((done) => setTimeout(done, 300));
@@ -269,7 +269,7 @@ test('the offer preview follows the company settings, and typing does not pile u
   await expect(organizer.getByLabel('Organization')).toHaveValue(venue);
   await signIn(reviewer, 'maly.s@example.com', '/reviewer');
   /* A company with its own names and maximum, and a slow network */
-  await reviewer.route('**/api/company/config', async (route) => {
+  await reviewer.route('**/api/v1/company/config', async (route) => {
     const response = await route.fetch();
     const config = await response.json();
     config.products.find((p) => p.key === 'ride').name = 'Night Rides';

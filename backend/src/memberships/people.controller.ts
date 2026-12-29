@@ -23,7 +23,7 @@ import { PeopleService } from './people.service.js';
 const inviteSchema = z.strictObject({ name, email });
 const accessSchema = z.strictObject({ allowed: z.boolean() });
 
-@Controller('people')
+@Controller({ path: 'people', version: '1' })
 export class PeopleController {
   constructor(
     private readonly people: PeopleService,

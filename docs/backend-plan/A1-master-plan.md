@@ -105,7 +105,7 @@ Next eligible step |
 
 - **Checkout:** branch `refactor/refactor-code-base`. Nothing is committed. The user's own change in the root `README.md` is kept.
 - **Tools:** Node 24.22.0, npm 11.21.1, PostgreSQL 17 (Docker on port 5433). `.tool-versions` asks for Node 26.0.0, which was not used.
-- **Ports:** API 3001 with `.env.example` (3000 without `PORT`), live browser suite 3101 and 4175. API at `/api`, description at `/api/openapi.json` outside production.
+- **Ports:** API 3001 with `.env.example` (3000 without `PORT`), live browser suite 3101 and 4175. API at `/api/v1`, description at `/api/v1/openapi.json` outside production.
 - **Baseline before changes:** backend build, lint, unit 1/1, e2e 1/1. Frontend after `npm ci`: lint, unit 20/20, build, mock browser 23/23.
 - **Final results:** backend build, lint, unit 10/10, e2e 48/48 (also in shuffled file order). Frontend lint and import boundaries, unit 21/21, build, mock browser 23/23, live browser 4/4.
 - **Clean setup:** a copy without `node_modules` and `.env` installed, built, migrated an empty database, seeded, passed unit and e2e tests and answered a sign-in. Run it from a short folder path on Windows: in a very long one the nested `npm run` overflows `PATH`.
@@ -116,10 +116,10 @@ Next eligible step |
 
 ```text
 Step and date | 01 API baseline · 2026-12-27
-Changed files and interfaces | backend/src/app.setup.ts, main.ts, common/, config/; frontend/vite.config.js (/api proxy, API_PROXY_TARGET). GET /api/health, errors as { message }, OpenAPI outside production.
+Changed files and interfaces | backend/src/app.setup.ts, main.ts, common/, config/; frontend/vite.config.js (/api proxy, API_PROXY_TARGET). GET /api/v1/health, errors as { message }, OpenAPI outside production.
 Migration names and migration:show result, or none | none
 Tests and live evidence | test/app.e2e-spec.ts, exit-checks.e2e-spec.ts (error shape, OpenAPI routes snapshot, no credentials); live suite: health and unknown path through the proxy return JSON; mock suite runs without Nest.
-Decisions, remaining limits or exact blocker | GET / kept outside the /api prefix. No production /api routing: no target exists. NestJS Observe is not linked (npx @nestjs/observe link).
+Decisions, remaining limits or exact blocker | GET / moved to /api/v1 with the rest. No production /api routing: no target exists. NestJS Observe is not linked (npx @nestjs/observe link).
 Next eligible step | 02
 ```
 

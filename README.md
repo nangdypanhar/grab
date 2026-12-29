@@ -111,7 +111,7 @@ The frontend needs no configuration. These optional variables go in `frontend/.e
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `VITE_DATA_MODE` | `mock` | `live` sends every request to the backend. Discussion, clarification questions, tasks and AI analysis are hidden there: the backend does not have them |
-| `VITE_API_URL` | `/api` | Address of the backend in live mode |
+| `VITE_API_URL` | `/api/v1` | Address of the backend in live mode |
 
 In the demo, records are in localStorage (keys that start with `grab-demo/`) and PDFs are in IndexedDB (`grab-demo-files`). They stay in one browser. "Start over" on the start page brings back the sample data. The demo day is always 26 December 2026, so that the sample dates stay true.
 

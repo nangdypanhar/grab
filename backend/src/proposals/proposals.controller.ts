@@ -50,7 +50,7 @@ const DRAFT_EXAMPLE = {
   document: { id: '7d0e…', name: 'Food_Night.pdf', size: 48213 },
 };
 
-@Controller()
+@Controller({ version: '1' })
 export class ProposalsController {
   constructor(
     private readonly cases: CasesService,

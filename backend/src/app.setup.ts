@@ -1,5 +1,4 @@
 import {
-  RequestMethod,
   StandardSchemaValidationPipe,
   BadRequestException,
   VersioningType,
@@ -16,10 +15,8 @@ export function configureApp(app: NestExpressApplication) {
   app.set('trust proxy', config.trustProxy || false);
   app.disable('x-powered-by');
   app.use(guardRequests(config));
-  app.setGlobalPrefix('api', {
-    exclude: [{ path: '/', method: RequestMethod.GET }],
-  });
-  // Only a controller that names a version gets one: /api/v1/proposal-evaluations
+  // Every controller names its version: { path: 'session', version: '1' } is /api/v1/session
+  app.setGlobalPrefix('api');
   app.enableVersioning({ type: VersioningType.URI });
   app.useGlobalPipes(
     new StandardSchemaValidationPipe({
@@ -55,8 +52,8 @@ export function configureApp(app: NestExpressApplication) {
           })
           .build(),
       );
-    SwaggerModule.setup('api/docs', app, document, {
-      jsonDocumentUrl: 'api/openapi.json',
+    SwaggerModule.setup('api/v1/docs', app, document, {
+      jsonDocumentUrl: 'api/v1/openapi.json',
       ui: false,
       raw: ['json'],
     });

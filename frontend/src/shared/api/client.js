@@ -1,6 +1,6 @@
 import { AppError } from './errors.js';
 
-const BASE = import.meta.env?.VITE_API_URL ?? '/api';
+const BASE = import.meta.env?.VITE_API_URL ?? '/api/v1';
 
 /* Every live call goes through here. A failure always surfaces, there is no fallback to sample data */
 export async function request(

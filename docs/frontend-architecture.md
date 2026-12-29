@@ -157,7 +157,7 @@ Put these in `.env.development.local`. Only `npm run dev` reads that file, so bu
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `VITE_DATA_MODE` | `mock` | `live` sends every action to the backend |
-| `VITE_API_URL` | `/api` | Address of the backend |
+| `VITE_API_URL` | `/api/v1` | Address of the backend |
 
 The switch is for the whole app. There is none for a single feature. The values end up in the public files, so never put a secret in a `VITE_` variable.
 
@@ -344,7 +344,7 @@ Live mode switches all features at once. Build `GET`, `POST` and `DELETE /sessio
 1. Agree on the endpoint and the answer. The expected ones are in each `api.js`, the general contract is in section 5.
 2. Compare the answer with the schema, `types.js` **and the function in `mock.js`**. The order of a list, empty values and date formats are part of the contract. Write what is missing in `types.js`.
 3. The backend checks the session, the owner, the stage and the approval limits again. It treats a repeated `Idempotency-Key` as one command.
-4. Connect the development server: add a `server.proxy` for `/api` to `vite.config.js`, with the address of the backend (`http://localhost:3001` with the `.env.example` of the backend). The backend has no `/api` prefix today, so add one there or remove it in the proxy. Without a proxy Vite answers with `index.html`, and the app says that it cannot read the answer.
+4. Connect the development server: add a `server.proxy` for `/api` to `vite.config.js`, with the address of the backend (`http://localhost:3001` with the `.env.example` of the backend). Every endpoint of the backend is under `/api/v1`, and the proxy keeps that path. Without a proxy Vite answers with `index.html`, and the app says that it cannot read the answer.
 5. Set `VITE_DATA_MODE=live` in `.env.development.local` and test success, no access, an error and no connection.
 6. Keep the mock working. The tests always run on it.
 

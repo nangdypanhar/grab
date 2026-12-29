@@ -89,7 +89,7 @@ In development the mails are files in `MAIL_OUTBOX_DIR`. Each link opens on the 
 
 ## Company configuration
 
-`POST /api/company/config-versions` takes `{ "baseVersion": n, "config": … }`. Products are chosen from `cash`, `ride`, `food`, `express`, `app`, duties from `logo`, `social`, `booth`, `mc`, `only`, `codes`, `report`. Criterion weights add up to 100. The two seeded configurations are in `src/company-config/defaults.ts`.
+`POST /api/v1/company/config-versions` takes `{ "baseVersion": n, "config": … }`. Products are chosen from `cash`, `ride`, `food`, `express`, `app`, duties from `logo`, `social`, `booth`, `mc`, `only`, `codes`, `report`. Criterion weights add up to 100. The two seeded configurations are in `src/company-config/defaults.ts`.
 
 Accepted: a company that gives rides only.
 
@@ -155,7 +155,7 @@ Then point `DATABASE_RUNTIME_URL` and `DATABASE_WORKER_URL` at `grab_api_login` 
 | `npm run documents:cleanup` | Remove uploads that failed or were deleted half way |
 | `npm run worker` | The evaluation worker (see below) |
 
-The API description is at `/api/openapi.json` outside production.
+The API description is at `/api/v1/openapi.json` outside production.
 
 ## Tests
 

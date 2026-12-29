@@ -8,7 +8,7 @@ Settings are described in [backend/README.md](../backend/README.md#settings). Th
 
 | Problem | Effect | What to do |
 | --- | --- | --- |
-| `/api/v1/proposal-evaluations` asks for no sign-in | Anyone can upload files and spend the Gemini quota | Block `/api/v1/` at the proxy, or add a guard first |
+| `/api/v1/proposal-evaluations` asks for no sign-in | Anyone can upload files and spend the Gemini quota | Block `/api/v1/proposal-evaluations` at the proxy, or add a guard first |
 | Swagger UI at `/docs` is on in production | The API description is public | Block `/docs`, `/docs-json` and `/docs-yaml` at the proxy |
 | No mail provider | Invitations and password links are not sent | Choose one, or use the workaround in step 4 |
 | The Supabase database holds development accounts with a weak shared password, two of them administrators | Anyone who knows the addresses can sign in as administrator | Before deploying on this database, set new passwords for them or deactivate them, or use a fresh project |
@@ -98,13 +98,13 @@ npm ci && npm run build
 npm run start:prod
 ```
 
-Keep it under a supervisor that restarts it. The health check is `GET /api/health`. When it has started, the log names the database in use.
+Keep it under a supervisor that restarts it. The health check is `GET /api/v1/health`. When it has started, the log names the database in use.
 
 **Frontend.** Set these build variables, or the site is the demo with sample data:
 
 ```
 VITE_DATA_MODE=live
-VITE_API_URL=/api
+VITE_API_URL=/api/v1
 ```
 
 Add the API to `vercel.json`, **above** the catch-all:
@@ -118,7 +118,7 @@ Add the API to `vercel.json`, **above** the catch-all:
 
 ## 6. Check after deploying
 
-- [ ] `https://your.domain/api/health` answers `{"status":"ok"}`, not the page of the app.
+- [ ] `https://your.domain/api/v1/health` answers `{"status":"ok"}`, not the page of the app.
 - [ ] Sign in works and survives a reload. A `404` or `403` on sign-in means `PORTALS` or `TRUST_PROXY` does not match what the API receives.
 - [ ] An organizer uploads a PDF of nearly 10 MB, and a reviewer opens it.
 - [ ] A reviewer sends an offer and the organizer accepts it.

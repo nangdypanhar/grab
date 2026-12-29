@@ -71,7 +71,7 @@ export async function signedIn(
 ) {
   const agent = browser(test, host);
   await agent
-    .post('/api/session')
+    .post('/api/v1/session')
     .send({ email, password: PASSWORD })
     .expect(200);
   return agent;
@@ -83,7 +83,7 @@ export async function organizer(test: TestApp, host = 'grab.test') {
   const agent = browser(test, host);
   const email = `organizer-${process.pid}-${Date.now()}-${++registered}@example.com`;
   const { body } = await agent
-    .post('/api/accounts')
+    .post('/api/v1/accounts')
     .send({
       name: 'Test Organizer',
       org: 'Test Events',
@@ -98,12 +98,12 @@ export const upload = (
   agent: Browser,
   file = pdf(),
   name = 'Night_Market.pdf',
-) => agent.post('/api/documents').attach('file', file, name);
+) => agent.post('/api/v1/documents').attach('file', file, name);
 
 export async function submit(agent: Browser, name = 'Night_Market.pdf') {
   const { body: document } = await upload(agent, pdf(), name).expect(201);
   const { body: draft } = await agent
-    .patch('/api/proposal-draft')
+    .patch('/api/v1/proposal-draft')
     .send({ document })
     .expect(200);
   const submission = {
@@ -117,7 +117,7 @@ export async function submit(agent: Browser, name = 'Night_Market.pdf') {
     document,
   };
   const { body } = await agent
-    .post('/api/proposals')
+    .post('/api/v1/proposals')
     .set('Idempotency-Key', draft.submissionId)
     .send(submission)
     .expect(201);
@@ -132,7 +132,7 @@ export const command = (
   key: string = crypto.randomUUID(),
 ) =>
   agent
-    .post(`/api/proposals/${id}/events`)
+    .post(`/api/v1/proposals/${id}/events`)
     .set('Idempotency-Key', key)
     .send({ type, data });
 

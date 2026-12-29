@@ -51,15 +51,15 @@ describe('proposal journey with AI disabled', () => {
     ).expect(201);
 
     // Nothing is shared before it is submitted
-    await reviewer.get(`/api/documents/${document.id}/content`).expect(404);
+    await reviewer.get(`/api/v1/documents/${document.id}/content`).expect(404);
 
-    expect((await sari.get('/api/proposal-draft').expect(200)).body).toBeNull();
+    expect((await sari.get('/api/v1/proposal-draft').expect(200)).body).toBeNull();
     const first = await sari
-      .patch('/api/proposal-draft')
+      .patch('/api/v1/proposal-draft')
       .send({ contact: { phone: '+855 12 1' } })
       .expect(200);
     const second = await sari
-      .patch('/api/proposal-draft')
+      .patch('/api/v1/proposal-draft')
       .send({ document })
       .expect(200);
     expect(second.body).toEqual({
@@ -67,7 +67,7 @@ describe('proposal journey with AI disabled', () => {
       contact: { phone: '+855 12 1' },
       document,
     });
-    await sari.delete(`/api/documents/${document.id}`).expect(409);
+    await sari.delete(`/api/v1/documents/${document.id}`).expect(409);
 
     const submission = {
       submissionId: first.body.submissionId,
@@ -81,7 +81,7 @@ describe('proposal journey with AI disabled', () => {
     };
     const send = () =>
       sari
-        .post('/api/proposals')
+        .post('/api/v1/proposals')
         .set('Idempotency-Key', submission.submissionId)
         .send(submission);
     const [a, b] = await Promise.all([send(), send()]);
@@ -96,11 +96,11 @@ describe('proposal journey with AI disabled', () => {
       })
       .expect(409);
     await sari
-      .post('/api/proposals')
+      .post('/api/v1/proposals')
       .set('Idempotency-Key', 'another')
       .send(submission)
       .expect(400);
-    expect((await sari.get('/api/proposal-draft')).body).toBeNull();
+    expect((await sari.get('/api/v1/proposal-draft')).body).toBeNull();
 
     expect(a.body).toMatchObject({
       name: 'Riverside Food Night',
@@ -115,13 +115,13 @@ describe('proposal journey with AI disabled', () => {
     expect(a.body).not.toHaveProperty('analysis');
     expect(a.body).not.toHaveProperty('reviewer');
 
-    const queued = (await reviewer.get('/api/proposals').expect(200)).body;
+    const queued = (await reviewer.get('/api/v1/proposals').expect(200)).body;
     expect(queued.find((p: { id: string }) => p.id === id)).toMatchObject({
       analysis: { status: 'pending', score: null },
       pendingApproval: null,
     });
     const bytes = await reviewer
-      .get(`/api/documents/${document.id}/content`)
+      .get(`/api/v1/documents/${document.id}/content`)
       .buffer()
       .parse(binary)
       .expect(200);
@@ -130,32 +130,32 @@ describe('proposal journey with AI disabled', () => {
     expect((bytes.body as Buffer).equals(file)).toBe(true);
 
     await command(reviewer, id, 'assign').expect(200);
-    const seen = (await reviewer.get(`/api/proposals/${id}`)).body;
+    const seen = (await reviewer.get(`/api/v1/proposals/${id}`)).body;
     expect(seen.reviewer.name).toBe('Maly S.');
 
     // The bell: only visible news of the other side is remembered
     const sent = seen.events[0].id;
     const marked = await reviewer
-      .post('/api/notifications/read')
+      .post('/api/v1/notifications/read')
       .send({
         ids: [sent, sent, seen.events[1].id, 'mock-id', crypto.randomUUID()],
       })
       .expect(200);
     expect(marked.body).toEqual({ ids: [sent], before: '1970-01-01' });
-    expect((await admin.get('/api/notifications/read')).body.ids).toEqual([]);
+    expect((await admin.get('/api/v1/notifications/read')).body.ids).toEqual([]);
     expect(
-      (await sari.post('/api/notifications/read').send({ ids: [sent] })).body
+      (await sari.post('/api/v1/notifications/read').send({ ids: [sent] })).body
         .ids,
     ).toEqual([]);
 
     // Manual offer
-    await sari.get(`/api/proposals/${id}/offer-draft`).expect(403);
+    await sari.get(`/api/v1/proposals/${id}/offer-draft`).expect(403);
     await sari
-      .put(`/api/proposals/${id}/offer-draft`)
+      .put(`/api/v1/proposals/${id}/offer-draft`)
       .send({ parts: {}, duties: [], note: '' })
       .expect(403);
     expect(
-      (await reviewer.get(`/api/proposals/${id}/offer-draft?kind=own`)).body,
+      (await reviewer.get(`/api/v1/proposals/${id}/offer-draft?kind=own`)).body,
     ).toBeNull();
     const draft = {
       parts: { ride: { value: 0, terms: '' } },
@@ -163,14 +163,14 @@ describe('proposal journey with AI disabled', () => {
       note: 'half written',
     };
     await reviewer
-      .put(`/api/proposals/${id}/offer-draft?kind=own`)
+      .put(`/api/v1/proposals/${id}/offer-draft?kind=own`)
       .send(draft)
       .expect(204);
     expect(
-      (await reviewer.get(`/api/proposals/${id}/offer-draft?kind=own`)).body,
+      (await reviewer.get(`/api/v1/proposals/${id}/offer-draft?kind=own`)).body,
     ).toEqual(draft);
     expect(
-      (await reviewer.get(`/api/proposals/${id}/offer-draft`)).body,
+      (await reviewer.get(`/api/v1/proposals/${id}/offer-draft`)).body,
     ).toBeNull();
 
     const seq = stageSeq(seen);
@@ -193,7 +193,7 @@ describe('proposal journey with AI disabled', () => {
     expect(cash.body.message).toContain('Cash cannot be sent yet');
     await offer(rideOffer(), seq + 100).expect(409);
     expect(
-      (await reviewer.get(`/api/proposals/${id}/offer-draft?kind=own`)).body,
+      (await reviewer.get(`/api/v1/proposals/${id}/offer-draft?kind=own`)).body,
     ).toEqual(draft);
 
     const key = crypto.randomUUID();
@@ -216,7 +216,7 @@ describe('proposal journey with AI disabled', () => {
       labels: { products: {} },
     });
     expect(
-      (await reviewer.get(`/api/proposals/${id}/offer-draft?kind=own`)).body,
+      (await reviewer.get(`/api/v1/proposals/${id}/offer-draft?kind=own`)).body,
     ).toBeNull();
 
     const offerId = published.body.offer.id;
@@ -232,7 +232,7 @@ describe('proposal journey with AI disabled', () => {
 
     // Both still see the decision after a reload
     for (const agent of [sari, reviewer]) {
-      const view = (await agent.get(`/api/proposals/${id}`)).body;
+      const view = (await agent.get(`/api/v1/proposals/${id}`)).body;
       expect(view).toMatchObject({
         stage: 'accepted',
         offer: { id: offerId, version: 1 },
@@ -248,7 +248,7 @@ describe('proposal journey with AI disabled', () => {
     ).toEqual([]);
 
     // Organizer JSON holds nothing internal, at any depth
-    const own = JSON.stringify((await sari.get(`/api/proposals/${id}`)).body);
+    const own = JSON.stringify((await sari.get(`/api/v1/proposals/${id}`)).body);
     for (const field of [
       'reviewer',
       'analysis',
@@ -262,25 +262,25 @@ describe('proposal journey with AI disabled', () => {
     // Other organizer, other company: the IDs tell nothing
     const other = await organizer(test);
     for (const agent of [other, riverlight]) {
-      await agent.get(`/api/proposals/${id}`).expect(404);
-      await agent.get(`/api/documents/${document.id}/content`).expect(404);
-      expect((await agent.get('/api/proposals')).body).toEqual([]);
+      await agent.get(`/api/v1/proposals/${id}`).expect(404);
+      await agent.get(`/api/v1/documents/${document.id}/content`).expect(404);
+      expect((await agent.get('/api/v1/proposals')).body).toEqual([]);
       expect(
-        (await agent.post('/api/notifications/read').send({ ids: [sent] })).body
+        (await agent.post('/api/v1/notifications/read').send({ ids: [sent] })).body
           .ids,
       ).toEqual([]);
     }
     await command(other, id, 'accepted', { offerId }).expect(404);
     await command(riverlight, id, 'assign').expect(404);
     await riverlight
-      .put(`/api/proposals/${id}/offer-draft`)
+      .put(`/api/v1/proposals/${id}/offer-draft`)
       .send(draft)
       .expect(404);
-    await other.delete(`/api/documents/${document.id}`).expect(404);
-    await other.patch('/api/proposal-draft').send({ document }).expect(404);
+    await other.delete(`/api/v1/documents/${document.id}`).expect(404);
+    await other.patch('/api/v1/proposal-draft').send({ document }).expect(404);
     // A Grab session is not a session of the other portal
     await sari
-      .get('/api/proposals')
+      .get('/api/v1/proposals')
       .set('Host', 'riverlight.test')
       .set('Origin', 'http://riverlight.test')
       .expect(401);
@@ -310,7 +310,7 @@ describe('proposal journey with AI disabled', () => {
       ),
     );
     expect(both.map((r) => r.status).sort((a, b) => a - b)).toEqual([200, 409]);
-    const view = (await owner.get(`/api/proposals/${id}`)).body;
+    const view = (await owner.get(`/api/v1/proposals/${id}`)).body;
     expect(
       view.offers.map((o: { version: number; total: number }) => [
         o.version,
@@ -359,7 +359,7 @@ describe('proposal journey with AI disabled', () => {
       reasons: ['weak-fit'],
       text: 'Not this year',
     }).expect(200);
-    const mine = (await owner.get(`/api/proposals/${one.id}`)).body;
+    const mine = (await owner.get(`/api/v1/proposals/${one.id}`)).body;
     expect(mine.events.at(-1)).toMatchObject({
       type: 'declined',
       text: 'Not this year',
@@ -387,7 +387,7 @@ describe('proposal journey with AI disabled', () => {
     }).expect(200);
     expect(refused.body.stage).toBe('declined');
     await reviewer
-      .put(`/api/proposals/${two.id}/offer-draft`)
+      .put(`/api/v1/proposals/${two.id}/offer-draft`)
       .send({ parts: {}, duties: [], note: '' })
       .expect(409);
     await command(owner, two.id, 'analysis', { score: 100 }).expect(400);
@@ -406,8 +406,8 @@ describe('proposal journey with AI disabled', () => {
     await upload(owner, Buffer.alloc(0)).expect(400);
     await upload(reviewer).expect(403);
     const { body } = await upload(owner).expect(201);
-    await owner.delete(`/api/documents/${body.id}`).expect(204);
-    await owner.get(`/api/documents/${body.id}/content`).expect(404);
+    await owner.delete(`/api/v1/documents/${body.id}`).expect(204);
+    await owner.get(`/api/v1/documents/${body.id}/content`).expect(404);
   });
 
   it.each(['before', 'after'])(
@@ -415,7 +415,7 @@ describe('proposal journey with AI disabled', () => {
     async (moment) => {
       const owner = await organizer(test);
       await owner
-        .patch('/api/proposal-draft')
+        .patch('/api/v1/proposal-draft')
         .send({ contact: { phone: '1' } })
         .expect(200);
       const sending = test.owner.createQueryRunner();
@@ -432,7 +432,7 @@ describe('proposal journey with AI disabled', () => {
           [owner.accountId],
         );
       const late = owner
-        .patch('/api/proposal-draft')
+        .patch('/api/v1/proposal-draft')
         .send({ contact: { phone: '2' } })
         .then((r) => r);
       await new Promise((done) => setTimeout(done, 1000));
@@ -440,11 +440,11 @@ describe('proposal journey with AI disabled', () => {
       await sending.commitTransaction();
       await sending.release();
       expect((await late).status).toBe(409);
-      expect((await owner.get('/api/proposal-draft')).body).toBeNull();
+      expect((await owner.get('/api/v1/proposal-draft')).body).toBeNull();
     },
   );
 
   it('asks a signed-out browser to sign in', async () => {
-    await browser(test).get('/api/proposals').expect(401);
+    await browser(test).get('/api/v1/proposals').expect(401);
   });
 });

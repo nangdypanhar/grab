@@ -26,7 +26,7 @@ const acceptSchema = z.strictObject({
   password,
 });
 
-@Controller('invitations')
+@Controller({ path: 'invitations', version: '1' })
 export class InvitationController {
   constructor(
     private readonly portals: PortalService,

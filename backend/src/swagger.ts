@@ -7,7 +7,7 @@ export function setupSwagger(app: INestApplication) {
   const config = new DocumentBuilder()
     .setTitle('Grab Partnership API')
     .setDescription(
-      'Call POST /api/session first: the browser keeps the session cookie for the locked endpoints.',
+      'Call POST /api/v1/session first: the browser keeps the session cookie for the locked endpoints.',
     )
     .setVersion('1.0')
     .addCookieAuth(SESSION_COOKIE)

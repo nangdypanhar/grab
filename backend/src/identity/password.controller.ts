@@ -22,7 +22,7 @@ import { digest, newToken } from './tokens.js';
 
 const HOUR = 3_600_000;
 
-@Controller()
+@Controller({ version: '1' })
 @UseGuards(ThrottlerGuard)
 export class PasswordController {
   constructor(

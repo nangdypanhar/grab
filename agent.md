@@ -149,7 +149,7 @@ docs/
 └── partnership-schemes.md    # Non-technical partnership scheme documentation
 ```
 
-Every endpoint is under `/api`, set in `src/app.setup.ts`. Controllers leave the prefix out: `@Controller('session')` answers on `/api/session`. Only proposal evaluations are versioned (`/api/v1/...`). E2e tests call `configureApp(app)` before `app.init()`.
+Every endpoint is under `/api/v1`, set in `src/app.setup.ts`. Every controller names its version and leaves the prefix out: `@Controller({ path: 'session', version: '1' })` answers on `/api/v1/session`. For a breaking change, add a second controller with `version: '2'` and keep the first one. E2e tests call `configureApp(app)` before `app.init()`.
 
 Interactive API docs (Swagger) are on `http://localhost:3001/docs`, set up in `src/swagger.ts`. Give every new endpoint its `@Api...` decorators.
 
@@ -159,8 +159,8 @@ There is one sign-in: a JWT in an `HttpOnly` cookie, signed with `JWT_SECRET`. E
 
 | Endpoint | What it does |
 |---|---|
-| `POST /api/accounts` | Creates an organizer account and signs it in |
-| `POST /api/session`, `GET`, `DELETE` | Signs in, says who is signed in, signs out |
+| `POST /api/v1/accounts` | Creates an organizer account and signs it in |
+| `POST /api/v1/session`, `GET`, `DELETE` | Signs in, says who is signed in, signs out |
 
 - Protect a route with `@SignedIn()` or `@SignedIn('staff')`, and read the caller with `@CurrentUser()`; both are in `src/identity/access.ts`.
 - Sessions are stored, so signing out and removing access take effect on the next request.
