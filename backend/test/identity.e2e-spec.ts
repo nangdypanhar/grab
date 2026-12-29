@@ -1,5 +1,7 @@
+import { JwtService } from '@nestjs/jwt';
 import { provisionCompany } from '../src/companies/provision.js';
 import { GRAB_CONFIG } from '../src/company-config/defaults.js';
+import { digest } from '../src/identity/tokens.js';
 import {
   browser,
   createApp,
@@ -61,6 +63,30 @@ describe('accounts, people and company configuration', () => {
       .get('/api/proposals')
       .set('Cookie', cookie.split(';')[0])
       .expect(401);
+  });
+
+  it('accepts a session cookie only with our signature', async () => {
+    const visitor = browser(test);
+    const response = await visitor
+      .post('/api/session')
+      .send({ email: 'maly.s@example.com', password: PASSWORD })
+      .expect(200);
+    const token = String(response.headers['set-cookie']).match(
+      /grab_session=([^;]+)/,
+    )![1];
+    const jwt = new JwtService();
+    expect(jwt.decode(token)).toMatchObject({ sub: response.body.accountId });
+
+    // The same claims under another key, stored as if it were a real session
+    const forged = jwt.sign(jwt.decode(token), { secret: 'some other key' });
+    await test.owner.query(
+      'UPDATE sessions SET token_digest = $1 WHERE token_digest = $2',
+      [digest(forged), digest(token)],
+    );
+    await browser(test)
+      .get('/api/session')
+      .set('Cookie', `grab_session=${forged}`)
+      .expect(200, 'null');
   });
 
   it('registers organizers only and keeps privilege fields out', async () => {

@@ -1,5 +1,4 @@
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
-import * as bcrypt from 'bcrypt';
 
 // OWASP scrypt setting: N=2^15, r=8, p=3
 const N = 32768;
@@ -40,8 +39,6 @@ let dummy: Promise<string> | undefined;
 
 /** stored: null for an unknown email. The work is done anyway, so timing tells nothing. */
 export async function verifyPassword(password: string, stored: string | null) {
-  // Accounts made through /api/v1/auth/register have a bcrypt hash
-  if (stored?.startsWith('$2')) return bcrypt.compare(password, stored);
   const hash = stored ?? (await (dummy ??= hashPassword('no such account')));
   const [, n, r, p, salt, key] = hash.split('$');
   const expected = Buffer.from(key, 'base64');

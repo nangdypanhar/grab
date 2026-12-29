@@ -31,6 +31,18 @@ The seed makes two companies, safely repeatable:
 
 and two organizers, `sari.vong@example.com` and `hello@golden-rice-events.example`.
 
+### Switch between local and Supabase
+
+Put both addresses in `backend/.env`, then change one word and restart the API:
+
+```
+DB_TARGET=local          # or supabase
+DATABASE_URL=postgresql://postgres:1234@localhost:5433/grab-db
+SUPABASE_DATABASE_URL=postgresql://...pooler.supabase.com:5432/postgres
+```
+
+The API and the CLI print the database they use. For one command only, in PowerShell: `$env:DB_TARGET='supabase'; npm run migration:show; Remove-Item Env:DB_TARGET`. The tests always stay local. Uploaded PDFs do not move with the switch: with `STORAGE_DRIVER=local` a row in Supabase points at a file on your own disk.
+
 ## Use it from the frontend
 
 ```bash
@@ -53,12 +65,12 @@ Only the database and `JWT_SECRET` are required in development. `.env.example` l
 | `DATABASE_RUNTIME_URL` | `DATABASE_URL` | Restricted login of the API |
 | `DATABASE_WORKER_URL` | the API's | Restricted login of the worker |
 | `PORT` | 3000 | |
-| `JWT_SECRET` | none | Signs the tokens of `/api/v1/auth`. The API does not start without it |
 | `AI_ENGINE_URL` | `http://127.0.0.1:8000` | The `ai-engine` service behind `/api/v1/proposal-evaluations` |
 | `PORTALS` | the localhost ports of Vite and the API | `host:port=company-slug`, comma separated. Required in production |
 | `STORAGE_DRIVER` | `local` | `local` or `s3`. Required in production |
 | `STORAGE_LOCAL_DIR` | `.storage` | Private folder for local PDFs |
 | `S3_*` | none | Endpoint, region, bucket and key pair for `s3` |
+| `JWT_SECRET` | none | Signs the session cookie, a JWT. The API and the worker do not start without it. Changing it signs everyone out |
 | `SESSION_TTL_HOURS` | 12 | |
 | `COOKIE_SECURE` | on in production | |
 | `TRUST_PROXY` | 0 | Number of reverse proxies in front of the API |
@@ -181,7 +193,7 @@ The browser routes for analysis are not built (step 07B). Connecting a service m
 
 ## Deploying: what is still open
 
-Nothing here has been deployed. Before it is:
+Nothing here has been deployed. The steps for the person who deploys are in [docs/deployment-handoff.md](../docs/deployment-handoff.md). Before it is:
 
 - Verify the database certificate (add Supabase's CA in `database.options.ts`) and use the restricted logins.
 - Set `S3_SECRET_ACCESS_KEY` and check the upload limit of the project. The S3 driver has not been run against a hosted bucket.

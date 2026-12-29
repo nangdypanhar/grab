@@ -9,8 +9,9 @@ export async function asOwner<T>(
   await source.initialize();
   const runner = source.createQueryRunner();
   try {
+    const options = source.options as { url?: string; host?: string };
     const { host, pathname } = new URL(
-      process.env.DATABASE_URL ?? `postgres://${process.env.DB_HOST}/`,
+      options.url ?? `postgres://${options.host}/`,
     );
     console.log(`Database: ${host}${pathname}`);
     await runner.startTransaction();

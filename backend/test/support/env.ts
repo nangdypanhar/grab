@@ -29,6 +29,7 @@ export const PASSWORD = 'test-only-password';
 
 export const testEnv = {
   NODE_ENV: 'test',
+  DB_TARGET: 'local',
   JWT_SECRET: 'test-only-secret',
   DATABASE_URL: url.href,
   DATABASE_RUNTIME_URL: runtime.href,

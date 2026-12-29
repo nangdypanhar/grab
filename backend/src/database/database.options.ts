@@ -1,10 +1,21 @@
 import type { DataSourceOptions } from 'typeorm';
 import { SnakeNaming } from './snake-naming.js';
 
+// The development switch. DB_TARGET=supabase takes SUPABASE_DATABASE_URL, anything else stays as it is.
+function ownerUrl() {
+  const target = process.env.DB_TARGET || 'local';
+  if (target === 'local') return process.env.DATABASE_URL;
+  if (target !== 'supabase')
+    throw new Error('DB_TARGET is "local" or "supabase"');
+  const url = process.env.SUPABASE_DATABASE_URL;
+  if (!url) throw new Error('DB_TARGET=supabase needs SUPABASE_DATABASE_URL');
+  return url;
+}
+
 // DATABASE_URL wins; the separate DB_* values are the alternative.
 function connection(url?: string) {
   const { DB_HOST, DB_PORT, DB_USERNAME, DB_PASSWORD, DB_NAME } = process.env;
-  const DATABASE_URL = url || process.env.DATABASE_URL;
+  const DATABASE_URL = url || ownerUrl();
 
   if (DATABASE_URL) {
     return { url: DATABASE_URL, host: new URL(DATABASE_URL).hostname };

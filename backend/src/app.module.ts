@@ -4,7 +4,6 @@ import { createObserveModule } from '@nestjs/observe';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
-import { AuthModule } from './auth/auth.module.js';
 import { CompaniesModule } from './companies/companies.module.js';
 import { CompanyConfigModule } from './company-config/company-config.module.js';
 import { DatabaseModule } from './database/database.module.js';
@@ -48,7 +47,6 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',
       serviceId: 'backend',
     }),
-    AuthModule,
     ProposalEvaluationsModule,
   ],
   controllers: [AppController],

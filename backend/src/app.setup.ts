@@ -19,7 +19,7 @@ export function configureApp(app: NestExpressApplication) {
   app.setGlobalPrefix('api', {
     exclude: [{ path: '/', method: RequestMethod.GET }],
   });
-  // Only the controllers that name a version get one: /api/v1/auth, /api/v1/proposal-evaluations
+  // Only a controller that names a version gets one: /api/v1/proposal-evaluations
   app.enableVersioning({ type: VersioningType.URI });
   app.useGlobalPipes(
     new StandardSchemaValidationPipe({

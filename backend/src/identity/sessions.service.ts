@@ -1,10 +1,12 @@
+import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import type { Request, Response } from 'express';
 import { readCookie, SESSION_COOKIE } from '../common/http.js';
 import { APP_CONFIG, type AppConfig } from '../config/config.js';
 import { Db, type Actor } from '../database/db.js';
 import type { Portal } from './portal.service.js';
-import { digest, newToken } from './tokens.js';
+import { digest } from './tokens.js';
 
 export interface SessionUser extends Actor {
   name: string;
@@ -42,12 +44,16 @@ export class SessionsService {
   constructor(
     private readonly db: Db,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
+    private readonly jwt: JwtService,
   ) {}
 
-  /** The signed-in person of this portal, checked against the current membership on every call. */
+  /**
+   * The signed-in person of this portal. The cookie is a JWT, but its signature is not enough:
+   * the stored session and the current membership are checked too, so sign-out and removal act at once.
+   */
   async resolve(request: Request, portal: Portal): Promise<SessionUser | null> {
     const token = readCookie(request, SESSION_COOKIE);
-    if (!token) return null;
+    if (!token || !(await this.isSigned(token))) return null;
     const [row] = await this.db.anonymous((em) =>
       em.query('SELECT * FROM app_private.session_resolve($1)', [
         digest(token),
@@ -76,8 +82,12 @@ export class SessionsService {
     kind: 'staff' | 'organizer',
   ) {
     await this.revoke(request);
-    const token = newToken();
     const maxAge = this.config.sessionHours * 3_600_000;
+    // The id keeps two sign-ins of the same second apart
+    const token = await this.jwt.signAsync(
+      { sub: userId },
+      { expiresIn: maxAge / 1000, jwtid: randomUUID() },
+    );
     await this.db.anonymous((em) =>
       em.query('SELECT app_private.session_create($1, $2, $3, $4, $5)', [
         portal.id,
@@ -115,6 +125,13 @@ export class SessionsService {
       await this.db.anonymous((em) =>
         em.query('SELECT app_private.session_revoke($1)', [digest(token)]),
       );
+  }
+
+  private isSigned(token: string) {
+    return this.jwt.verifyAsync(token).then(
+      () => true,
+      () => false,
+    );
   }
 
   private cookie() {

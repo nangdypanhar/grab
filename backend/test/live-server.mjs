@@ -40,6 +40,7 @@ async function on(database, statements) {
 const env = {
   ...process.env,
   NODE_ENV: 'test',
+  DB_TARGET: 'local',
   JWT_SECRET: 'live-only-secret',
   PORT: '3101',
   DATABASE_URL: url.href,

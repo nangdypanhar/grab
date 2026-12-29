@@ -1,6 +1,6 @@
 # Grab Partnership Portal
 
-A prototype for Grab Cambodia's event partnership workflow. Organizers submit proposals, and Grab admins review, score, and respond — all in one portal. This is a **demo/ideation prototype**. The React app in `frontend/` runs a complete demo on its own and keeps its data in the browser (mock mode, the default). In live mode (`VITE_DATA_MODE=live`) it uses the NestJS API in `backend/`: accounts, private PDFs, proposals, manual offers and decisions. See `backend/README.md`. The API also has JWT sign-up and login and AI proposal evaluation (`/api/v1/...`), which uses the Python service in `ai-engine/`; the frontend does not call these.
+A prototype for Grab Cambodia's event partnership workflow. Organizers submit proposals, and Grab admins review, score, and respond — all in one portal. This is a **demo/ideation prototype**. The React app in `frontend/` runs a complete demo on its own and keeps its data in the browser (mock mode, the default). In live mode (`VITE_DATA_MODE=live`) it uses the NestJS API in `backend/`: accounts, private PDFs, proposals, manual offers and decisions. See `backend/README.md`. The API also has AI proposal evaluation (`/api/v1/proposal-evaluations`), which uses the Python service in `ai-engine/`; the frontend does not call it.
 
 ## Quick start
 
@@ -103,7 +103,6 @@ backend/
     ├── config/, common/      # Settings and HTTP helpers
     ├── database/             # Connection, restricted-role transactions (db.ts), migrations
     ├── cli/                  # seed, provision, logins, cleanup
-    ├── auth/, users/         # JWT sign-up and login (/api/v1/auth)
     ├── proposal-evaluations/ # AI evaluation with ai-engine (/api/v1/proposal-evaluations)
     └── identity/, companies/, memberships/, company-config/, documents/,
         proposals/, notifications/, offers/, evaluation/   # one module each
@@ -150,23 +149,23 @@ docs/
 └── partnership-schemes.md    # Non-technical partnership scheme documentation
 ```
 
-Every endpoint is under `/api/v1`, set in `src/configure-app.ts`. Controllers leave the prefix out: `@Controller('auth')` answers on `/api/v1/auth`. E2e tests call `configureApp(app)` before `app.init()`.
+Every endpoint is under `/api`, set in `src/app.setup.ts`. Controllers leave the prefix out: `@Controller('session')` answers on `/api/session`. Only proposal evaluations are versioned (`/api/v1/...`). E2e tests call `configureApp(app)` before `app.init()`.
 
 Interactive API docs (Swagger) are on `http://localhost:3001/docs`, set up in `src/swagger.ts`. Give every new endpoint its `@Api...` decorators.
 
-## Backend: sign-up and login
+## Backend: sign-in
+
+There is one sign-in: a JWT in an `HttpOnly` cookie, signed with `JWT_SECRET`. Endpoints and settings are in `backend/README.md`.
 
 | Endpoint | What it does |
 |---|---|
-| `POST /api/v1/auth/register` | `name`, `email`, `password` (8 to 72 characters). Answers `201` with the account, `409` when the email is taken |
-| `POST /api/v1/auth/login` | `email`, `password`. Answers `{ access_token }`, a JWT that is valid for one day |
-| `GET /api/v1/auth/me` | The account of the token in `Authorization: Bearer <token>` |
+| `POST /api/accounts` | Creates an organizer account and signs it in |
+| `POST /api/session`, `GET`, `DELETE` | Signs in, says who is signed in, signs out |
 
-- Protect a route with `@UseGuards(JwtAuthGuard)`; `request.user` is then `{ id, email }`.
-- `JWT_SECRET` in `backend/.env` is required. Changing it signs everyone out.
-- Tokens are not stored, so the server cannot end one early: signing out means that the client forgets its token. The `sessions` table is not used.
-- Passwords are bcrypt hashes in `local_credentials`, apart from `users`.
-- Everyone who registers is an organizer. Reviewers and roles are not built yet.
+- Protect a route with `@SignedIn()` or `@SignedIn('staff')`, and read the caller with `@CurrentUser()`; both are in `src/identity/access.ts`.
+- Sessions are stored, so signing out and removing access take effect on the next request.
+- Passwords are scrypt hashes in `local_credentials`, apart from `users`.
+- A write request needs the `Origin` of a configured portal (CSRF protection).
 
 ## Backend: AI proposal evaluation
 
@@ -311,7 +310,6 @@ Frontend:
 
 - Discussion, clarification rounds, private notes, messages and post-acceptance tasks exist in the demo only
 - No AI and no PDF parsing in the frontend. Only `POST /api/v1/proposal-evaluations` reads and scores real documents, and it is open to everyone. The `evaluation/` worker has the interfaces and a queue, with no service connected (`backend/README.md`)
-- Two sign-in systems share the `users` table: cookie sessions (`/api/session`, used by the frontend) and JWT (`/api/v1/auth`). Decide which one stays
 - No mail provider and no email verification: invitation and password links are written to `backend/.outbox` in development
 - No approval by leadership. Cash offers are refused in live mode; the demo simulates the approval
 - Nothing is deployed
