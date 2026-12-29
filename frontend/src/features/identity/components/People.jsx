@@ -20,7 +20,8 @@ const SHOW = [
   ['', 'Everyone'],
   ['reviewer', 'Reviewers'],
   ['organizer', 'Organizers'],
-];
+  /* Live lists staff only: organizers are not the company's people */
+].filter(([key]) => isMock || key !== 'organizer');
 const STATUS_ICON = {
   Active: 'circle-check',
   Invited: 'mail',
@@ -59,6 +60,8 @@ function PersonRow({ person, isMe, onRemove, onRestore }) {
       <td>
         {isMe ? (
           <span className="muted">You</span>
+        ) : !isMock && person.status === 'Invited' ? (
+          <span className="muted">Not accepted yet</span>
         ) : (
           <button
             className="link"

@@ -2,7 +2,9 @@
 
 A prototype web application for managing external partnership proposals submitted to **Grab Cambodia**. Built as a functional demo to showcase how organizers submit event sponsorship requests and how Grab reviewers review, analyze, and respond using AI-assisted tools.
 
-> **Status**: Prototype / Demo — uses sample data and simulated AI. The frontend runs on its own and keeps its data in the browser. The NestJS backend can evaluate real proposals with AI, but the frontend does not use it yet.
+> **Status**: Prototype. By default the frontend is a demo with sample data and simulated AI, kept in the browser. In live mode it uses the NestJS API for accounts, private PDFs, proposals, manual offers and decisions. The API can also evaluate proposals with AI (`/api/v1/proposal-evaluations`), but the frontend does not use that yet.
+
+For backend work, start with the [A1 master plan](docs/backend-plan/A1-master-plan.md). It links the eight implementation steps, proposed database schema, REST contract and verification checklist.
 
 ---
 
@@ -38,7 +40,9 @@ cp .env.example .env   # then set GEMINI_API_KEY
 .venv/bin/python -m uvicorn api:app --port 8000
 ```
 
-See [`agent.md`](agent.md) for the API endpoints, database and migrations, and [`ai-engine/README.md`](ai-engine/README.md) for how scoring works.
+See [`ai-engine/README.md`](ai-engine/README.md) for how scoring works.
+
+To use the frontend with this API, add accounts and set `VITE_DATA_MODE=live`: see [`backend/README.md`](backend/README.md). See [`agent.md`](agent.md) for the API endpoints, database and migrations.
 
 ## Tech Stack
 
@@ -49,7 +53,7 @@ See [`agent.md`](agent.md) for the API endpoints, database and migrations, and [
 | Routing   | React Router 7                    |
 | Language  | JavaScript (JSX) in the frontend, TypeScript in the backend |
 | Data      | TanStack Query, zod; demo data in localStorage and IndexedDB |
-| Backend   | NestJS 12, TypeORM, PostgreSQL (not connected to the frontend yet) |
+| Backend   | NestJS 12, TypeORM, PostgreSQL; used in live mode |
 | AI engine | Python, FastAPI, Docling, Gemini |
 
 ---
@@ -106,7 +110,7 @@ The frontend needs no configuration. These optional variables go in `frontend/.e
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `VITE_DATA_MODE` | `mock` | `live` sends every request to the backend. The backend does not have these endpoints yet, so live mode shows errors |
+| `VITE_DATA_MODE` | `mock` | `live` sends every request to the backend. Discussion, clarification questions, tasks and AI analysis are hidden there: the backend does not have them |
 | `VITE_API_URL` | `/api` | Address of the backend in live mode |
 
 In the demo, records are in localStorage (keys that start with `grab-demo/`) and PDFs are in IndexedDB (`grab-demo-files`). They stay in one browser. "Start over" on the start page brings back the sample data. The demo day is always 26 December 2026, so that the sample dates stay true.
@@ -143,7 +147,7 @@ These real proposals shaped:
 
 ## Future Roadmap
 
-1. **Backend** — Endpoints for the contracts in `frontend/src/features/*/api.js`, with verified sign-in and access checks
+1. **Discussion** — Questions, answers, messages and tasks in the backend
 2. **Real AI** — Analysis of the submitted PDF
 3. **Agreement drafting** — Partnership agreements after an offer is accepted
 4. **Reports** — Results of partnerships and use of promo codes
@@ -161,8 +165,9 @@ npm run preview        # serve dist/ on http://localhost:4173
 npm run lint           # oxlint and the import-boundary check
 npm test               # unit tests of the rules and the demo data
 npm run test:e2e       # browser tests against the build (first time: npx playwright install chromium)
+npm run test:e2e:live  # the same journey against the real API and a local database
 ```
 
-Both roles are one app and one static deployment. The host must serve `index.html` for every address that is not a file, or direct links such as `/reviewer/proposals/tech-startup-summit` give a 404. The app expects to be at the root of its domain.
+The demo is one app and one static deployment; live mode also needs the API (see [`backend/README.md`](backend/README.md)). The host must serve `index.html` for every address that is not a file, or direct links such as `/reviewer/proposals/tech-startup-summit` give a 404. The app expects to be at the root of its domain.
 
 Vercel reads [`vercel.json`](vercel.json) in the project root: it builds `frontend/` and sets this fallback. Keep the "Root Directory" of the Vercel project empty. If it is set to `frontend`, move the file there and remove the `frontend` parts from its commands and paths.

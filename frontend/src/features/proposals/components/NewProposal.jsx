@@ -90,11 +90,14 @@ function Entry({ session, draft, files, renderPdfField, onSent }) {
   const save = useSaveDraft(session);
   const submit = useSubmitProposal(session);
   const document = draft?.document ?? null;
-  const busy = files.isSaving || save.isPending;
+  /* One file change at a time. A text save that is still on its way does not block it: the saves
+     run in order, and dropping the picked file would go unnoticed */
+  const [changing, setChanging] = useState(false);
 
   /* The old PDF goes only after the draft holds the new one */
   const replace = async (file) => {
-    if (!file || busy || sending) return;
+    if (!file || changing || sending) return;
+    setChanging(true);
     setProblem('');
     try {
       const next = await files.save(file);
@@ -107,10 +110,13 @@ function Entry({ session, draft, files, renderPdfField, onSent }) {
       if (document) files.discard(document.id);
     } catch (error) {
       setProblem(messageOf(error));
+    } finally {
+      setChanging(false);
     }
   };
   const remove = async () => {
-    if (busy || sending) return;
+    if (changing || sending) return;
+    setChanging(true);
     try {
       await save.mutateAsync({ document: null });
       files.discard(document.id);
@@ -118,6 +124,8 @@ function Entry({ session, draft, files, renderPdfField, onSent }) {
       window.document.getElementById('pdf')?.focus();
     } catch (error) {
       setProblem(messageOf(error));
+    } finally {
+      setChanging(false);
     }
   };
   const edit = ({ target }) => {

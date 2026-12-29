@@ -1,12 +1,23 @@
 import { useEffect, useState } from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  MutationCache,
+  QueryCache,
+  QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query';
 import { ToastProvider } from '@/shared/ui/index.js';
 import { isMock } from '@/shared/api/index.js';
 import { STORE_PREFIX } from '@/shared/lib/index.js';
 
 /* always: without a connection a request fails and the page says so. It does not wait in silence */
-const createClient = () =>
-  new QueryClient({
+const createClient = () => {
+  /* The session ended on the server: forget who was signed in, and the layout asks again */
+  const onError = (error) => {
+    if (error.code === 'unauthorized') client.setQueryData(['session'], null);
+  };
+  const client = new QueryClient({
+    queryCache: new QueryCache({ onError }),
+    mutationCache: new MutationCache({ onError }),
     defaultOptions: {
       queries: {
         networkMode: 'always',
@@ -15,6 +26,8 @@ const createClient = () =>
       mutations: { networkMode: 'always', retry: false },
     },
   });
+  return client;
+};
 
 /* Demo: another tab may play the other role. What it stores shows up here, a form that is being filled in stays as it is */
 function useOtherTabs(client) {

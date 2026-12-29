@@ -1,17 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { INestApplication } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
-import { getRepositoryToken } from '@nestjs/typeorm';
 import request from 'supertest';
-import { App } from 'supertest/types.js';
-import { Repository } from 'typeorm';
 import { AppModule } from './../src/app.module.js';
-import { configureApp } from './../src/configure-app.js';
-import { User } from './../src/users/user.entity.js';
+import { configureApp } from './../src/app.setup.js';
 
 describe('Auth (e2e)', () => {
-  let app: INestApplication<App>;
+  let app: NestExpressApplication;
   const email = `e2e-${randomUUID()}@example.com`;
   const password = 'password123';
   const account = { name: ' Test Person ', password };
@@ -20,16 +16,12 @@ describe('Auth (e2e)', () => {
     const module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
-    app = module.createNestApplication();
+    app = module.createNestApplication<NestExpressApplication>();
     configureApp(app);
     await app.init();
   });
 
-  afterAll(async () => {
-    // Deleting the user also deletes the password hash.
-    await app.get<Repository<User>>(getRepositoryToken(User)).delete({ email });
-    await app.close();
-  });
+  afterAll(() => app.close());
 
   const post = (path: string, body: object) =>
     request(app.getHttpServer()).post(path).send(body);
@@ -83,5 +75,30 @@ describe('Auth (e2e)', () => {
       .get(JwtService, { strict: false })
       .sign({ sub: randomUUID(), email }, { expiresIn: -1 });
     await me(expired).expect(401);
+  });
+
+  it('shares its accounts with the cookie sign-in', async () => {
+    const portal = (path: string, body: object) =>
+      post(path, body)
+        .set('Host', 'grab.test')
+        .set('Origin', 'http://grab.test');
+
+    const jwtMade = `jwt-${randomUUID()}@example.com`;
+    await post('/api/v1/auth/register', { ...account, email: jwtMade }).expect(
+      201,
+    );
+    await portal('/api/session', { email: jwtMade, password }).expect(200);
+
+    const cookieMade = `cookie-${randomUUID()}@example.com`;
+    await portal('/api/accounts', {
+      name: 'Test Person',
+      org: 'Test Events',
+      email: cookieMade,
+      password: 'a much longer password',
+    }).expect(201);
+    await post('/api/v1/auth/login', {
+      email: cookieMade,
+      password: 'a much longer password',
+    }).expect(200);
   });
 });

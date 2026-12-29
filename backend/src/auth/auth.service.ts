@@ -1,14 +1,14 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
-import type { User } from '../users/user.entity.js';
+import { verifyPassword } from '../identity/passwords.js';
+import type { User } from '../identity/user.entity.js';
 import { UsersService } from '../users/users.service.js';
 import type { LoginDto } from './dto/login.dto.js';
 import type { RegisterDto } from './dto/register.dto.js';
 import type { JwtPayload } from './jwt.strategy.js';
 
 const ROUNDS = 10;
-const UNKNOWN_USER_HASH = bcrypt.hashSync('no account uses this', ROUNDS);
 
 @Injectable()
 export class AuthService {
@@ -25,10 +25,7 @@ export class AuthService {
   async login({ email, password }: LoginDto) {
     const found = await this.users.findCredentials(email);
     // Compare even without an account: a faster answer would tell which emails are registered.
-    const valid = await bcrypt.compare(
-      password,
-      found?.passwordHash ?? UNKNOWN_USER_HASH,
-    );
+    const valid = await verifyPassword(password, found?.passwordHash ?? null);
     if (!found || !valid) {
       throw new UnauthorizedException('The email or password is wrong');
     }

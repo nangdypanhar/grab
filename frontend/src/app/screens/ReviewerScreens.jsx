@@ -145,7 +145,7 @@ export function ReviewerOfferScreen() {
       command={command}
       onSend={send}
       onApprove={approve}
-      tasks={<TaskCard proposal={proposal} session={session} />}
+      tasks={isMock && <TaskCard proposal={proposal} session={session} />}
       bar={(writing) => (
         <DecisionBar
           proposal={proposal}

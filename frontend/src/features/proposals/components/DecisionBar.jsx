@@ -1,4 +1,5 @@
 import { Button, ButtonLink } from '@/shared/ui/index.js';
+import { isMock } from '@/shared/api/index.js';
 import { paths } from '@/shared/lib/index.js';
 import { canAsk, isClosed } from '../model.js';
 
@@ -90,9 +91,47 @@ function choices({ proposal, tab, action, writing, form, onRerun, rerunning }) {
   ];
 }
 
+/* Live: a person reads the PDF and decides. No analysis, no questions, no discussion */
+function liveChoices({ proposal, tab, writing }) {
+  const to = (name) => paths.reviewer.proposal(proposal.id, name);
+  const link = (key, href, text, kind = 'line') => (
+    <ButtonLink key={key} kind={kind} to={href}>
+      {text}
+    </ButtonLink>
+  );
+  const { stage } = proposal;
+  /* Only before an offer is waiting for its answer */
+  const decline =
+    (stage === 'new' || stage === 'changes') &&
+    link('decline', to('decline'), 'Decline', 'quiet');
+  if (writing)
+    return [
+      [decline],
+      <Button key="check" kind="main" type="submit" form="terms">
+        Check and send
+      </Button>,
+    ];
+  if (stage === 'offer')
+    return [
+      [],
+      tab === 'offer'
+        ? link('change', `${to('offer')}?mode=change`, 'Change offer')
+        : link('offer', to('offer'), 'Open the offer', 'main'),
+    ];
+  return [
+    [decline],
+    link(
+      'draft',
+      to('offer'),
+      stage === 'changes' ? 'Write new offer' : 'Write offer',
+      'main',
+    ),
+  ];
+}
+
 export function DecisionBar(props) {
   if (isClosed(props.proposal)) return null;
-  const [others, first] = choices(props);
+  const [others, first] = (isMock ? choices : liveChoices)(props);
   const side = others.filter(Boolean);
   const main = first || side.pop();
   return (

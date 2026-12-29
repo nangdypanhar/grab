@@ -1,4 +1,5 @@
 import { listOf, many, paths, usd } from '@/shared/lib/index.js';
+import { isMock } from '../../shared/api/mode.js';
 import { lastEvent } from './model.js';
 
 /* What to do now, or who has the proposal. The overview and the discussion say the same */
@@ -37,9 +38,11 @@ export function nextStepOf(proposal) {
     accepted: () => [
       'circle-check',
       'Your partnership is confirmed',
-      `${proposal.tasks.filter((task) => task.done).length} of ${proposal.tasks.length} tasks are done`,
+      isMock
+        ? `${proposal.tasks.filter((task) => task.done).length} of ${proposal.tasks.length} tasks are done`
+        : 'Grab sends the partnership agreement within 3\u00a0working\u00a0days',
       to('offer'),
-      'Open tasks',
+      isMock ? 'Open tasks' : 'View offer',
     ],
     declined: () => {
       const { by, reasons } = lastEvent(proposal, 'declined');

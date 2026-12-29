@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { Icon, Tag } from '@/shared/ui/index.js';
+import { isMock } from '@/shared/api/index.js';
 import { dateParts, day, paths } from '@/shared/lib/index.js';
 import { STAGES, statusOf } from '../model.js';
 import { tableOf } from '../queueReturn.js';
@@ -67,7 +68,9 @@ export function ProposalHeader({ proposal, role, tab, children }) {
   ].filter(Boolean);
   const facts = about.length ? about : [proposal.org];
   const tabs = TABS[role].filter(
-    ([key]) => isReviewer || key !== 'offer' || proposal.offer,
+    ([key]) =>
+      (isReviewer || key !== 'offer' || proposal.offer) &&
+      (isMock || (key !== 'analysis' && key !== 'discussion')),
   );
   return (
     <div className="head">

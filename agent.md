@@ -1,6 +1,6 @@
 # Grab Partnership Portal
 
-A prototype for Grab Cambodia's event partnership workflow. Organizers submit proposals, and Grab admins review, score, and respond — all in one portal. This is a **demo/ideation prototype**. The React app in `frontend/` runs a complete demo on its own and keeps its data in the browser. The NestJS API in `backend/` has sign-up and login with JWT, and AI proposal evaluation, which uses the Python service in `ai-engine/`. The frontend is not connected to it yet.
+A prototype for Grab Cambodia's event partnership workflow. Organizers submit proposals, and Grab admins review, score, and respond — all in one portal. This is a **demo/ideation prototype**. The React app in `frontend/` runs a complete demo on its own and keeps its data in the browser (mock mode, the default). In live mode (`VITE_DATA_MODE=live`) it uses the NestJS API in `backend/`: accounts, private PDFs, proposals, manual offers and decisions. See `backend/README.md`. The API also has JWT sign-up and login and AI proposal evaluation (`/api/v1/...`), which uses the Python service in `ai-engine/`; the frontend does not call these.
 
 ## Quick start
 
@@ -26,7 +26,7 @@ npm run migration:run  # apply pending migrations
 npm run start:dev      # API with reload → http://localhost:3001
 npm run lint           # oxlint
 npm test               # unit tests (Vitest)
-npm run test:e2e       # e2e tests, need the database running
+npm run test:e2e       # e2e tests on their own local database grab_test
 npm run db:down        # stop PostgreSQL, data is kept
 ```
 
@@ -94,16 +94,19 @@ Backend:
 backend/
 ├── .env.example              # Copy to .env (never commit .env)
 ├── docker-compose.yml        # Local PostgreSQL
+├── test/                     # e2e tests, with their setup in test/support
 └── src/
     ├── main.ts               # Starts the API on PORT
-    ├── app.module.ts         # Root module: config + database connection
-    ├── auth/                 # Sign-up, login, JWT guard
-    ├── users/                # Users and their password hashes
-    ├── proposal-evaluations/ # Upload a proposal, evaluate it with the AI engine, read the result
-    └── database/
-        ├── database.options.ts   # Connection settings shared by the app and the CLI
-        ├── data-source.ts        # Used only by the TypeORM CLI
-        └── migrations/           # Migration files, committed to git
+    ├── worker.ts             # Starts the evaluation worker
+    ├── app.module.ts         # Root module
+    ├── app.setup.ts          # HTTP boundary: prefix, versioning, origin check, validation, errors, OpenAPI
+    ├── config/, common/      # Settings and HTTP helpers
+    ├── database/             # Connection, restricted-role transactions (db.ts), migrations
+    ├── cli/                  # seed, provision, logins, cleanup
+    ├── auth/, users/         # JWT sign-up and login (/api/v1/auth)
+    ├── proposal-evaluations/ # AI evaluation with ai-engine (/api/v1/proposal-evaluations)
+    └── identity/, companies/, memberships/, company-config/, documents/,
+        proposals/, notifications/, offers/, evaluation/   # one module each
 ```
 
 Frontend (inside `frontend/`; other `src/...` paths in this guide are relative to it too, except in the backend section):
@@ -183,12 +186,12 @@ Interactive API docs (Swagger) are on `http://localhost:3001/docs`, set up in `s
 
 ### Which database is used
 
-`backend/.env` decides, for the app, the e2e tests and every `migration:*` command. `DATABASE_URL` is used when it is set; otherwise the separate `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD` and `DB_NAME` values are.
+`backend/.env` decides, for the app and every `migration:*` command (the e2e tests always use their own local database). `DATABASE_URL` is used when it is set; otherwise the separate `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD` and `DB_NAME` values are.
 
 - **Supabase**: the URL from the Supabase dashboard (host `aws-1-ap-southeast-1.pooler.supabase.com`). The `db.<ref>.supabase.co` host needs IPv6. SSL is turned on automatically, without verifying the server certificate (add Supabase's CA in `database.options.ts` before production); do not add `?sslmode=...`.
 - **Local Docker** (`npm run db:up`): `postgresql://postgres:1234@localhost:5433/grab-db`, the default in `.env.example`, which also lists the same connection as `DB_*` values.
 
-Supabase gives its public API roles (`anon`, `authenticated`) access to new tables in `public`. Every migration that creates a table must also run `ALTER TABLE "<table>" ENABLE ROW LEVEL SECURITY`, added by hand to the generated `up`. The backend still has full access because it owns the tables. On a new Supabase project, do the same once for TypeORM's own `migrations` table after the first `migration:run`.
+Supabase gives its public API roles (`anon`, `authenticated`) access to new tables in `public`. Every migration that creates a table must also run `ALTER TABLE "<table>" ENABLE ROW LEVEL SECURITY`, revoke those two roles, and give `grab_api` or `grab_worker` the grants and policies it needs, all added by hand to the generated `up` (see any of the existing migrations). Without a grant and a policy the application cannot read the new table: it works as those restricted roles, through `Db.as` in `src/database/db.ts`. On a new Supabase project, do the same once for TypeORM's own `migrations` table after the first `migration:run`.
 
 ### Required for AI agents
 
@@ -253,7 +256,6 @@ The task is not finished while an entity change has no migration. Supabase is th
 - Entity files must end in `.entity.ts`, or the CLI will not find them.
 - Relative imports in the backend end in `.js` (ESM), even for `.ts` files.
 - `Submission` above is only an example; it does not exist.
-- The Supabase database has tables whose migrations are not in this repo (`CreateIdentity` to `CreateEvaluation`), `users` and `local_credentials` among them. A new local database does not get them, so sign-up and login do not work there yet.
 
 ## Design system
 
@@ -307,7 +309,9 @@ Frontend:
 
 ## What is NOT built yet
 
-- The backend only signs people in and evaluates proposals; it does not store submissions, offers or discussions. The frontend does not call it. The contracts that the frontend expects are in `src/features/*/api.js` and `schema.js`
-- The frontend has no real accounts, passwords or access checks yet: everything in the demo runs in the browser of the visitor. The API has accounts, but no roles, email or password reset, and `/api/v1/proposal-evaluations` is open to everyone
-- No AI and no PDF parsing in the frontend. A newly submitted PDF gets no score there; only the backend's `POST /api/v1/proposal-evaluations` reads and scores real documents
-- No approval by leadership, only a simulated one
+- Discussion, clarification rounds, private notes, messages and post-acceptance tasks exist in the demo only
+- No AI and no PDF parsing in the frontend. Only `POST /api/v1/proposal-evaluations` reads and scores real documents, and it is open to everyone. The `evaluation/` worker has the interfaces and a queue, with no service connected (`backend/README.md`)
+- Two sign-in systems share the `users` table: cookie sessions (`/api/session`, used by the frontend) and JWT (`/api/v1/auth`). Decide which one stays
+- No mail provider and no email verification: invitation and password links are written to `backend/.outbox` in development
+- No approval by leadership. Cash offers are refused in live mode; the demo simulates the approval
+- Nothing is deployed

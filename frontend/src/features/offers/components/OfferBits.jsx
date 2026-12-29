@@ -1,6 +1,6 @@
 import { IconList, Lines } from '@/shared/ui/index.js';
 import { day, listOf, num, usd } from '@/shared/lib/index.js';
-import { DUTIES, partsOf } from '../model.js';
+import { dutyOf, partsOf } from '../model.js';
 import '../offers.css';
 
 export const Split = ({ offer }) => (
@@ -50,7 +50,7 @@ export function OfferTerms({ offer, title, forOrganizer, links }) {
 
 export const DutyList = ({ offer }) => (
   <IconList
-    items={offer.duties.map((key) => DUTIES[key])}
+    items={offer.duties.map((key) => dutyOf(offer, key))}
     empty="Nothing in return"
   />
 );
@@ -104,7 +104,7 @@ export function Letter({ proposal, offer }) {
           <h3>What we ask in return</h3>
           <ul className="bullets">
             {offer.duties.map((key) => (
-              <li key={key}>{DUTIES[key][1]}</li>
+              <li key={key}>{dutyOf(offer, key)[1]}</li>
             ))}
           </ul>
         </>

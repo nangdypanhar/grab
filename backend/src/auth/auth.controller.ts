@@ -6,7 +6,10 @@ import {
   Post,
   Req,
   UseGuards,
+  UsePipes,
+  ValidationPipe,
 } from '@nestjs/common';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -25,11 +28,13 @@ import { JwtAuthGuard } from './jwt-auth.guard.js';
 import type { AuthUser } from './jwt.strategy.js';
 
 @ApiTags('Auth')
-@Controller('auth')
+@Controller({ path: 'auth', version: '1' })
+@UsePipes(new ValidationPipe({ whitelist: true, transform: true }))
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
   @Post('register')
+  @UseGuards(ThrottlerGuard)
   @ApiOperation({ summary: 'Create an organizer account' })
   @ApiCreatedResponse({ type: ProfileDto })
   @ApiBadRequestResponse({ description: 'A field is missing or not valid' })
@@ -39,6 +44,7 @@ export class AuthController {
   }
 
   @Post('login')
+  @UseGuards(ThrottlerGuard)
   @HttpCode(200)
   @ApiOperation({ summary: 'Sign in and get a token' })
   @ApiOkResponse({ type: TokenDto })

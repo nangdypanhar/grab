@@ -12,6 +12,7 @@ import {
   Tag,
   WideTicket,
 } from '@/shared/ui/index.js';
+import { isMock } from '@/shared/api/index.js';
 import { day, focusResult, paths, stageQuery } from '@/shared/lib/index.js';
 import { lastEvent, mayCommit } from '../model.js';
 import { useCaseCommand } from '../hooks/useProposals.js';
@@ -182,11 +183,14 @@ export function DeclineProposal({ proposal, session, weak, cashTooHigh }) {
                 Declined
               </Tag>
             </p>
-            <ul className="bullets">
-              {picked.map((reason) => (
-                <li key={reason}>{reason}</li>
-              ))}
-            </ul>
+            {/* Live, the reasons stay inside Grab. The organizer reads the message */}
+            {isMock && (
+              <ul className="bullets">
+                {picked.map((reason) => (
+                  <li key={reason}>{reason}</li>
+                ))}
+              </ul>
+            )}
             <p>
               <Lines text={text} />
             </p>

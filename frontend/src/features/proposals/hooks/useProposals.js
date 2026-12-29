@@ -50,16 +50,27 @@ export const useDraft = (session) =>
   });
 export function useSaveDraft(session) {
   const client = useQueryClient();
+  const newestContact = useRef(null);
   return useMutation({
     /* The saves run one after another, so an older one never wins */
     scope: { id: 'proposal-draft' },
-    mutationFn: (changes) => api.saveDraft(session, changes),
+    onMutate: ({ contact }) => {
+      if (contact) newestContact.current = contact;
+    },
+    /* A newer contact replaces the whole of an older one, so the older one is not sent. A save
+       that changes the document always is */
+    mutationFn: async (changes) =>
+      'document' in changes || changes.contact === newestContact.current
+        ? api.saveDraft(session, changes)
+        : undefined,
     onSuccess: (draft) => client.setQueryData(key(session, 'draft'), draft),
   });
 }
 export function useSubmitProposal(session) {
   const client = useQueryClient();
   return useMutation({
+    /* It waits for the draft saves that are still on their way */
+    scope: { id: 'proposal-draft' },
     mutationFn: (submission) => api.submitProposal(session, submission),
     onSuccess: () => client.invalidateQueries({ queryKey: ['proposals'] }),
   });

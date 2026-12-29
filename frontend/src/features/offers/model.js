@@ -57,14 +57,46 @@ export const sentOffer = ({ offers }, version) =>
 export const olderOffer = ({ offers }, version) =>
   offers.slice(0, -1).find((offer) => offer.version === version) ?? null;
 
-export const partsOf = (offer) => PARTS.filter(([key]) => offer.parts[key]);
+/* A sent offer keeps the names and duty texts of its day. The demo has none to keep */
+export const partsOf = (offer) =>
+  PARTS.filter(([key]) => offer.parts[key]).map(([key, name, color]) => [
+    key,
+    offer.labels?.products[key] ?? name,
+    color,
+  ]);
+export const dutyOf = (offer, key) => [
+  DUTIES[key][0],
+  offer.labels?.duties[key] ?? DUTIES[key][1],
+];
 export const totalOf = (offer) =>
   sum(Object.values(offer.parts).map(({ value }) => value));
 
-/* Why an offer cannot go out without leadership. context: { score, budgetNeedsApproval } */
-export function approvalReasons(offer, { score, budgetNeedsApproval }) {
-  const limit = cashLimitFor(score);
+/* The most cash that the tiers of a company allow for a score */
+export const policyLimit = (score, { tiers }) =>
+  score == null
+    ? 0
+    : (tiers.find((t) => score >= t.minScore && score <= t.maxScore)?.limit ??
+      0);
+
+/* Live: the policy of the company decides, and nobody can approve an exception yet. The server
+   checks the same again */
+function policyReasons(cash, score, { sendsEnabled, tiers }) {
+  if (!cash) return [];
+  if (!sendsEnabled)
+    return [
+      'Cash cannot be sent yet: nobody is named to approve it. Remove the cash',
+    ];
+  const limit = policyLimit(score, { tiers });
+  return cash > limit
+    ? [`Cash of ${usd(cash)} is above your limit of ${usd(limit)}`]
+    : [];
+}
+
+/* Why an offer cannot go out without leadership. context: { score, budgetNeedsApproval, policy } */
+export function approvalReasons(offer, { score, budgetNeedsApproval, policy }) {
   const cash = offer.parts.cash?.value ?? 0;
+  if (policy) return policyReasons(cash, score, policy.cash);
+  const limit = cashLimitFor(score);
   return [
     cash > limit &&
       (score == null
@@ -93,6 +125,23 @@ export function prepareOffer(draft, context) {
     ? { type: 'approval', data: { terms, reasons } }
     : { type: 'offer', data: { terms } };
 }
+
+/* The terms to begin with, without what the company does not give */
+export const allowedBy = ({ products, duties }, offer) => ({
+  ...offer,
+  parts: Object.fromEntries(
+    Object.entries(offer.parts).filter(([key]) =>
+      products.some((p) => p.key === key),
+    ),
+  ),
+  duties: offer.duties.filter((key) => duties.some((d) => d.key === key)),
+});
+
+/* seq of the entry that last moved the case. Terms checked before it are out of date */
+export const stageSeqOf = ({ events }) =>
+  events.findLast(({ type }) =>
+    ['sent', 'offer', 'changes', 'accepted', 'declined'].includes(type),
+  )?.seq;
 
 /* Reviewers write when it is their turn, or when they change an offer that is not answered yet */
 export const isWriting = (proposal, mode) =>

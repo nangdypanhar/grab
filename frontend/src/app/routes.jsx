@@ -28,12 +28,25 @@ import {
   SummaryScreen,
 } from './screens/ReviewerScreens.jsx';
 import { AnalysisScreen } from './screens/AnalysisScreen.jsx';
+import {
+  InvitationScreen,
+  ResetPasswordScreen,
+} from './screens/LinkScreens.jsx';
 
 /* handle.compact: the sidebar shows icons only. handle.review: the page uses the full height */
 const page = (path, Component, handle) =>
   path === ''
     ? { index: true, Component, handle }
     : { path, Component, handle };
+
+/* A screen that only the demo has. Live, its address leads back to where it belongs */
+const demoPage = (path, Component, back, handle) =>
+  isMock
+    ? page(path, Component, handle)
+    : {
+        path,
+        element: <Navigate to={back} relative="path" replace />,
+      };
 
 export const router = createBrowserRouter([
   {
@@ -42,6 +55,13 @@ export const router = createBrowserRouter([
     errorElement: <RouteError />,
   },
   { path: '/sign-in', Component: SignInScreen, errorElement: <RouteError /> },
+  /* The links in the mails of the backend */
+  ...(isMock
+    ? []
+    : [
+        { path: '/reset-password', Component: ResetPasswordScreen },
+        { path: '/invitation', Component: InvitationScreen },
+      ]),
   {
     path: '/organizer',
     element: <RoleLayout role="organizer" />,
@@ -57,7 +77,7 @@ export const router = createBrowserRouter([
           page('', OrganizerCaseScreen),
           page('sent', ProposalSentScreen),
           page('offer', OrganizerOfferScreen),
-          page('discussion', OrganizerDiscussionScreen),
+          demoPage('discussion', OrganizerDiscussionScreen, '..'),
         ],
       },
       page('account', AccountScreen),
@@ -78,14 +98,17 @@ export const router = createBrowserRouter([
         children: [
           page('', SummaryScreen),
           page('decline', DeclineScreen),
-          page('analysis', AnalysisScreen, { compact: true, review: true }),
+          demoPage('analysis', AnalysisScreen, '..', {
+            compact: true,
+            review: true,
+          }),
           page('offer', ReviewerOfferScreen, { compact: true }),
-          page('discussion', ReviewerDiscussionScreen),
+          demoPage('discussion', ReviewerDiscussionScreen, '..'),
         ],
       },
       page('account', AccountScreen),
       page('people', PeopleScreen),
-      page('help', HelpScreen),
+      demoPage('help', HelpScreen, '..'),
       page('*', NotFound),
     ],
   },

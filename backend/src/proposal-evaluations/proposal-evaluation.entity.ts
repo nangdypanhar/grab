@@ -13,7 +13,7 @@ export class ProposalEvaluation {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column('text')
+  @Column('text', { name: 'fileName' })
   fileName: string;
 
   @Column('text', { default: 'processing' })
@@ -31,9 +31,9 @@ export class ProposalEvaluation {
   @Column('text', { nullable: true })
   error: string | null;
 
-  @CreateDateColumn({ type: 'timestamptz' })
+  @CreateDateColumn({ name: 'createdAt', type: 'timestamptz' })
   createdAt: Date;
 
-  @Column('timestamptz', { nullable: true })
+  @Column('timestamptz', { name: 'finishedAt', nullable: true })
   finishedAt: Date | null;
 }

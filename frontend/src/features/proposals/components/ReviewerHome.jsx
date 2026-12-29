@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { ButtonLink, Icon, ReadState, Tear, Track } from '@/shared/ui/index.js';
+import { isMock } from '@/shared/api/index.js';
 import {
   addDays,
   day,
@@ -21,7 +22,7 @@ const STEPS = [
   ['In discussion', ['replied', 'asked']],
   ['Offer', ['changes', 'offer']],
   ['Finished', ['accepted', 'declined']],
-];
+].filter(([name]) => isMock || name !== 'In discussion');
 
 function Stat({ icon, name, value, part, whole, priority, children }) {
   return (
@@ -90,14 +91,23 @@ function NextToReview({ waiting, scoreText }) {
           <dt>Waiting</dt>
           <dd>{waitingFor(first.submittedAt)}</dd>
         </div>
-        <div>
-          <dt>AI score</dt>
-          <dd>{scoreText(first.analysis)}</dd>
-        </div>
-        <div>
-          <dt>Attendees</dt>
-          <dd>{first.people ? num(first.people) : 'Not given'}</dd>
-        </div>
+        {isMock ? (
+          <>
+            <div>
+              <dt>AI score</dt>
+              <dd>{scoreText(first.analysis)}</dd>
+            </div>
+            <div>
+              <dt>Attendees</dt>
+              <dd>{first.people ? num(first.people) : 'Not given'}</dd>
+            </div>
+          </>
+        ) : (
+          <div>
+            <dt>From</dt>
+            <dd>{first.org}</dd>
+          </div>
+        )}
       </dl>
       <ButtonLink
         kind="main"
@@ -201,7 +211,8 @@ export function ReviewerHome({ session, scoreText }) {
           <Flow byStage={byStage} />
         </section>
         <NextToReview waiting={waiting} scoreText={scoreText} />
-        <section className="card across">
+        {/* Live proposals carry no event date yet, so there is nothing to list */}
+        <section className="card across" hidden={!isMock && !events.length}>
           <h2>Upcoming events</h2>
           <ul className="events">
             {events.map((p) => (

@@ -5,3 +5,7 @@ coverage
 .env
 .env.*
 !.env.example
+
+# Local file storage and mail outbox
+.storage/
+.outbox/

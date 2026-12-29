@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { isMock } from '@/shared/api/index.js';
 import * as api from '../api.js';
 
 /* state: the analysis of the proposal, as the case knows it. Without a score there is nothing to read.
    A recorded result never changes, a new run gets a new id */
 export function useAnalysis(session, state) {
-  const enabled = state.score != null && !!state.id;
+  /* Live has no route for a result yet, so nothing is asked for */
+  const enabled = isMock && state.score != null && !!state.id;
   return useQuery({
     queryKey: ['analysis', session.accountId, state.id],
     queryFn: () => api.getAnalysis(session, state.id),

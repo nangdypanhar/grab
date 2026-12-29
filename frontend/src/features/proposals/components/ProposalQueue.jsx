@@ -1,9 +1,11 @@
 import { useEffect } from 'react';
 import { Link, useNavigationType, useSearchParams } from 'react-router';
 import { Avatar, Button, FilterLinks, ReadState } from '@/shared/ui/index.js';
+import { isMock } from '@/shared/api/index.js';
 import { daysBetween, many } from '@/shared/lib/index.js';
 import {
   NO_FILTERS,
+  QUEUE_STAGES,
   SORTS,
   STAGES,
   isClosed,
@@ -27,6 +29,8 @@ const COLUMNS = [
   ['Waiting', 'waiting', 'descending'],
   ['Reviewer'],
 ];
+/* Live has no AI score */
+const columns = COLUMNS.filter(([name]) => isMock || name !== 'AI score');
 
 function QueueRow({ proposal, renderScore, onOpen }) {
   const { reviewer } = proposal;
@@ -48,7 +52,7 @@ function QueueRow({ proposal, renderScore, onOpen }) {
       <td>
         <StatusTag proposal={proposal} role="reviewer" />
       </td>
-      <td>{renderScore(proposal.analysis)}</td>
+      {isMock && <td>{renderScore(proposal.analysis)}</td>}
       <td>
         {isClosed(proposal) ? (
           <span className="muted">Closed</span>
@@ -106,7 +110,7 @@ export function ProposalQueue({ session, scores, renderScore }) {
       preventScrollReset: true,
     });
   };
-  const filters = ['', ...Object.keys(STAGES)];
+  const filters = ['', ...QUEUE_STAGES];
   const reviewers = [
     ...new Map(
       query.data
@@ -164,7 +168,7 @@ export function ProposalQueue({ session, scores, renderScore }) {
       />
       <QueueFilters
         view={view}
-        scores={scores}
+        scores={isMock ? scores : undefined}
         reviewers={reviewers}
         onChange={change}
       />
@@ -175,7 +179,7 @@ export function ProposalQueue({ session, scores, renderScore }) {
           view.stages.map((stage) => STAGES[stage].reviewer[0]).join(' and ') ||
           'All proposals'
         }, ${SORTS[sort][0].toLowerCase()} first`}
-        columns={COLUMNS}
+        columns={columns}
         view={view}
         shown={shown}
         inView={inView.length}

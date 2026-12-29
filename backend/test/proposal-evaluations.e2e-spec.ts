@@ -1,49 +1,36 @@
-import { INestApplication } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
-import { getRepositoryToken } from '@nestjs/typeorm';
 import request from 'supertest';
-import { App } from 'supertest/types.js';
-import { Repository } from 'typeorm';
 import { AppModule } from './../src/app.module.js';
-import { configureApp } from './../src/configure-app.js';
+import { configureApp } from './../src/app.setup.js';
 import {
   AiEngineClient,
   AiEngineError,
 } from './../src/proposal-evaluations/ai-engine.client.js';
-import { ProposalEvaluation } from './../src/proposal-evaluations/proposal-evaluation.entity.js';
 import type { ProposalEvaluationResponse } from './../src/proposal-evaluations/proposal-evaluations.service.js';
 
 describe('Proposal evaluations (e2e)', () => {
-  let app: INestApplication<App>;
+  let app: NestExpressApplication;
   const evaluate = vi.fn();
-  const created: string[] = [];
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(AiEngineClient)
       .useValue({ evaluate })
       .compile();
-    app = module.createNestApplication();
+    app = module.createNestApplication<NestExpressApplication>();
     configureApp(app);
     await app.init();
   });
 
-  afterAll(async () => {
-    const rows = app.get<Repository<ProposalEvaluation>>(
-      getRepositoryToken(ProposalEvaluation),
-    );
-    if (created.length) await rows.delete(created);
-    await app.close();
-  });
+  afterAll(() => app.close());
 
   const upload = async (name: string) => {
     const response = await request(app.getHttpServer())
       .post('/api/v1/proposal-evaluations')
       .attach('file', Buffer.from('content'), name)
       .expect(202);
-    const body = response.body as ProposalEvaluationResponse;
-    created.push(body.id);
-    return body;
+    return response.body as ProposalEvaluationResponse;
   };
 
   const get = async (id: string) => {
