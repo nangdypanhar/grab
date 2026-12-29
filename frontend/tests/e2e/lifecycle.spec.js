@@ -24,7 +24,12 @@ test('Riverside: answers, stale analysis, new score, offer, changes, second offe
   );
 
   await enter(page, 'reviewer', `${REV}/analysis`);
-  await expect(page.locator('#pdf-version option')).toHaveCount(2);
+  const version = page.getByRole('combobox', { name: 'PDF version' });
+  await expect(version).toHaveText('Version 2, newest');
+  await version.click();
+  await expect(page.getByRole('option')).toHaveCount(2);
+  await page.getByRole('option', { name: 'Version 1' }).click();
+  await expect(version).toHaveText('Version 1');
   await page
     .getByRole('button', { name: /Run the analysis/ })
     .first()
@@ -40,9 +45,9 @@ test('Riverside: answers, stale analysis, new score, offer, changes, second offe
   await page.goto(REV);
   const { bytes } = await downloadOf(
     page,
-    page
-      .getByRole('button', { name: /Riverside_Music_Weekend_v2\.pdf/ })
-      .first(),
+    page.getByRole('button', {
+      name: 'Download Riverside_Music_Weekend_v2.pdf',
+    }),
   );
   expect(bytes.subarray(0, 5).toString()).toBe('%PDF-');
 

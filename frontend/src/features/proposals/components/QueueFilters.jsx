@@ -1,25 +1,17 @@
 import { useEffect, useRef } from 'react';
-import { Button, Icon } from '@/shared/ui/index.js';
+import { Button, Icon, Select } from '@/shared/ui/index.js';
 import { NO_FILTERS, WHEN } from '../model.js';
 
 function Pick({ id, label, any, options, value, onChange }) {
   return (
     <div className={`pick-one${value ? ' is-on' : ''}`}>
-      <label className="sr" htmlFor={id}>
-        {label}
-      </label>
-      <select
+      <Select
         id={id}
+        label={label}
+        options={[['', any], ...options]}
         value={value}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        <option value="">{any}</option>
-        {options.map(([key, name]) => (
-          <option key={key} value={key}>
-            {name}
-          </option>
-        ))}
-      </select>
+        onChange={onChange}
+      />
     </div>
   );
 }

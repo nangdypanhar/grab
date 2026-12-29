@@ -275,7 +275,7 @@ The approved design is `design-prototype-v2/` (open its `index.html`). The app f
 - The font is Inter, served from `src/shared/styles/`.
 - An icon button needs hidden text (`.sr`) and `data-tip="View"`, which shows its name as a tooltip. Do not use `title`.
 - Motion lives in `src/shared/styles/motion.css`, the gauge apart. It is CSS only, short, plays once, and is off for people who ask for reduced motion. New cards in `main` or `.work`, dialogs and buttons get it without extra code.
-- Reuse the parts in `src/shared/ui` (Button, Field, Form, Dialog, WideTicket, Tag, Notice and more) before you write a new one. Do not add a UI library.
+- Reuse the parts in `src/shared/ui` (Button, Field, Form, Select, Dialog, WideTicket, Tag, Notice and more) before you write a new one. Every dropdown is `Select`, never a native `<select>`. Do not add a UI library.
 
 ## Key features
 

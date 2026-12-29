@@ -5,7 +5,16 @@ import { paths } from '@/shared/lib/index.js';
 import { NotificationBell } from '@/features/notifications/index.js';
 import { Search } from './Search.jsx';
 
-export function Topbar({ role, session, proposals, news, menuOpen, onMenu }) {
+export function Topbar({
+  role,
+  session,
+  proposals,
+  news,
+  sidebarOpen,
+  onSidebar,
+  menuOpen,
+  onMenu,
+}) {
   const menu = useRef(null);
   useEffect(() => {
     if (!menuOpen) return undefined;
@@ -20,6 +29,17 @@ export function Topbar({ role, session, proposals, news, menuOpen, onMenu }) {
   }, [menuOpen, onMenu]);
   return (
     <header className="topbar">
+      <button
+        className="icon-btn side-btn"
+        type="button"
+        data-tip={sidebarOpen ? 'Close sidebar' : 'Open sidebar'}
+        aria-expanded={sidebarOpen}
+        aria-controls="sidebar"
+        onClick={onSidebar}
+      >
+        <Icon name={sidebarOpen ? 'panel-left-close' : 'panel-left-open'} />
+        <span className="sr">Sidebar</span>
+      </button>
       <button
         ref={menu}
         className="icon-btn menu-btn"

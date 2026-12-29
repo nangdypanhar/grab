@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { enter, pdf, watch } from './helpers.js';
+import { enter, pdf, pick, watch } from './helpers.js';
 
 const PAGES = {
   organizer: [
@@ -111,7 +111,7 @@ test('the table has pages, and a new filter starts at the first', async ({
   await pages.getByRole('link', { name: 'Page 5' }).click();
   await expect(rows).toHaveCount(6);
   await expect(pages.getByRole('link', { name: 'Next page' })).toHaveCount(0);
-  await page.getByLabel('Event date').selectOption('90');
+  await pick(page, 'Event date', 'Next 90 days');
   await expect(page).toHaveURL('/reviewer/proposals?when=90');
   await page.goto('/reviewer/proposals?page=99');
   await expect(rows).toHaveCount(6);
@@ -157,6 +157,7 @@ test('a draft is the first row of the table until a filter is on', async ({
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText('Tech Startup Summit');
   await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(rows).toHaveCount(7);
   await rows.first().getByRole('link').click();
   await expect(page).toHaveURL('/organizer/proposals/new');
 });
@@ -357,12 +358,12 @@ test('the table can be searched and filtered, and the filters can be cleared', a
   await page.reload();
   await expect(search).toHaveValue('tech startup');
   await expect(rows).toHaveCount(1);
-  await page.getByLabel('AI score', { exact: true }).selectOption('none');
+  await pick(page, 'AI score', 'No score');
   await expect(page.getByText('No proposal matches the filters')).toBeVisible();
   await page.getByRole('button', { name: 'Clear filters' }).last().click();
   await expect(count).toHaveText(/of 46\sproposals/);
   await expect(search).toHaveValue('');
-  await page.getByLabel('Event date').selectOption('custom');
+  await pick(page, 'Event date', 'Choose dates');
   await page.getByLabel('From').fill('2027-01-01');
   await page.getByLabel('To', { exact: true }).fill('2027-01-31');
   await expect(page).toHaveURL(/from=2027-01-01&to=2027-01-31/);
@@ -377,10 +378,102 @@ test('the table can be searched and filtered, and the filters can be cleared', a
 test('links to the queue keep the order and Only mine', async ({ page }) => {
   await enter(page, 'reviewer', '/reviewer/proposals');
   await page.getByRole('button', { name: 'Only mine' }).click();
-  await page.getByLabel('Order').selectOption('score');
+  await pick(page, 'Order', 'Highest score');
   await page.locator('tbody a').first().click();
   await page.locator('a.back').click();
   await expect(page).toHaveURL('/reviewer/proposals?mine=1&sort=score');
   await page.getByRole('button', { name: 'Only mine' }).click();
   await expect(page).toHaveURL('/reviewer/proposals?sort=score');
+});
+
+test('the sidebar stays as the person left it, on every page and after a reload', async ({
+  page,
+}) => {
+  const width = () => page.locator('#sidebar').evaluate((el) => el.offsetWidth);
+  const overflow = () =>
+    page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    );
+  const button = page.getByRole('button', { name: 'Sidebar', exact: true });
+  const CASE = '/reviewer/proposals/riverside-music-weekend';
+  const pages = ['/reviewer', CASE, `${CASE}/analysis`, `${CASE}/offer`];
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await enter(page, 'reviewer', '/reviewer');
+  for (const open of [true, false]) {
+    if (!open) await button.click();
+    for (const address of pages) {
+      await page.goto(address);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expect(button).toHaveAttribute('aria-expanded', String(open));
+      expect(await width()).toBe(open ? 240 : 72);
+      expect(await overflow()).toBe(0);
+    }
+  }
+  await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  await expect.poll(width).toBe(240);
+  /* A closed sidebar gives its space to the page: the space beside the cards stays the same */
+  await page.setViewportSize({ width: 1920, height: 1000 });
+  for (const address of ['/reviewer', CASE, `${CASE}/offer`]) {
+    await page.goto(address);
+    const head = page.locator('.head').first();
+    const side = () =>
+      head.evaluate(
+        (el) =>
+          el.getBoundingClientRect().left -
+          document.querySelector('#sidebar').getBoundingClientRect().right,
+      );
+    await expect(head).toBeVisible();
+    await expect.poll(width).toBe(240);
+    const before = await side();
+    await button.click();
+    await expect.poll(width).toBe(72);
+    await expect.poll(side).toBe(before);
+    await button.click();
+  }
+});
+
+test('a dropdown works with the keyboard, and closes without a choice', async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await enter(page, 'reviewer', '/reviewer/proposals');
+  const order = page.getByRole('combobox', { name: 'Order' });
+  const list = page.getByRole('listbox');
+  const active = page.locator('.select-list .is-active');
+  await order.focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(active).toHaveText('Longest waiting');
+  await page.keyboard.press('End');
+  await expect(active).toHaveText('Next event');
+  await page.keyboard.press('Escape');
+  await expect(list).toHaveCount(0);
+  await expect(order).toHaveText('Longest waiting');
+  await expect(order).toBeFocused();
+  /* A typed letter finds the option */
+  await page.keyboard.press('n');
+  await expect(active).toHaveText('Next event');
+  await expect(order).toHaveAttribute(
+    'aria-activedescendant',
+    await active.getAttribute('id'),
+  );
+  await page.keyboard.press('Enter');
+  await expect(order).toHaveText('Next event');
+  await expect(page).toHaveURL('/reviewer/proposals?sort=date');
+  await order.click();
+  await expect(page.getByRole('option', { selected: true })).toHaveText(
+    'Next event',
+  );
+  await page.getByRole('heading', { level: 1 }).click();
+  await expect(list).toHaveCount(0);
+  await order.click();
+  await page.keyboard.press('Tab');
+  await expect(list).toHaveCount(0);
+  /* On a small, low screen the whole list stays in the window */
+  await page.setViewportSize({ width: 390, height: 500 });
+  await page.getByRole('combobox', { name: 'Reviewer' }).click();
+  await expect(list).toBeInViewport({ ratio: 1 });
+  expect(problems).toEqual([]);
 });

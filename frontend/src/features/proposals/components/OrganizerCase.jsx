@@ -12,41 +12,8 @@ import {
 import { isMock } from '@/shared/api/index.js';
 import { capitalize, day, many, num, paths, usd } from '@/shared/lib/index.js';
 import { GIFT_ICONS, isYourTurn, lastEvent, wishes } from '../model.js';
-import { nextStepOf } from '../nextStep.js';
+import { nextStepOf, progressOf } from '../nextStep.js';
 import { ProposalHeader } from './CaseBits.jsx';
-
-/* Questions belong to the review, so the line never moves back */
-function progressOf(proposal) {
-  const { stage, offer } = proposal;
-  const at = {
-    new: 1,
-    asked: 1,
-    replied: 1,
-    offer: 2,
-    changes: 2,
-    accepted: 4,
-    declined: 4,
-  }[stage];
-  const last =
-    { accepted: 'Accepted', declined: 'Declined' }[stage] ?? 'Decision';
-  return ['Submitted', 'In review', 'Offer', last].map((label, i) => {
-    const skipped = i === 2 && stage === 'declined' && !offer;
-    return {
-      label,
-      state: skipped
-        ? 'skip'
-        : i === 3 && stage === 'declined'
-          ? 'no'
-          : i < at
-            ? 'done'
-            : i === at
-              ? isYourTurn(proposal, 'organizer')
-                ? 'mine'
-                : 'wait'
-              : '',
-    };
-  });
-}
 
 function historyOf(proposal) {
   const words = {
@@ -196,7 +163,7 @@ export function OrganizerCase({ proposal, renderFile }) {
       >
         <h2 className="lead">{title}</h2>
         <p className="say">{text}</p>
-        <Stages items={progressOf(proposal)} />
+        <Stages items={progressOf(proposal, 'organizer')} />
       </WideTicket>
       <div className="pair">
         <section className="card">

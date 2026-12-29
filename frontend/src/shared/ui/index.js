@@ -1,6 +1,7 @@
 export { Icon } from './Icon.jsx';
 export { Button, ButtonLink } from './Button.jsx';
 export { Form, Field, ChoiceGroup, Checkbox } from './Form.jsx';
+export { Select } from './Select.jsx';
 export { useCheck } from './useCheck.jsx';
 export { Dialog, DialogHead } from './Dialog.jsx';
 export { ToastProvider } from './Toast.jsx';

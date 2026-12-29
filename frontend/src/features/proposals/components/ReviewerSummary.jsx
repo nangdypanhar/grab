@@ -1,8 +1,13 @@
 import {
   ActionError,
+  Avatar,
   Button,
   ButtonLink,
+  Icon,
   IconList,
+  Lines,
+  Stages,
+  Steps,
   WideTicket,
   useToast,
 } from '@/shared/ui/index.js';
@@ -16,7 +21,8 @@ import {
   today,
   usd,
 } from '@/shared/lib/index.js';
-import { GIFT_ICONS, wishes } from '../model.js';
+import { GIFT_ICONS, lastEvent, wishes } from '../model.js';
+import { progressOf, reviewHistoryOf, reviewStepOf } from '../nextStep.js';
 import { useCaseCommand } from '../hooks/useProposals.js';
 import { ProposalHeader } from './CaseBits.jsx';
 
@@ -32,18 +38,12 @@ const Big = ({ name, value }) => (
   </div>
 );
 
-function detailsOf(proposal, renderFile) {
-  const { contact, currentDocument: pdf } = proposal;
-  const file = ['PDF', renderFile(pdf), `Version ${pdf.version}`];
-  const received = ['Received', day(proposal.submittedAt), proposal.ref];
-  if (proposal.documentOnly)
-    return [
-      file,
-      ['Contact', contact.name],
-      ['Email', contact.email],
-      ['Phone', contact.phone],
-      received,
-    ];
+function detailsOf(proposal) {
+  const { contact } = proposal;
+  const received = [
+    ['Received', day(proposal.submittedAt)],
+    ['Reference', proposal.ref],
+  ];
   return [
     ['Date', day(proposal.date), 'From the form'],
     ['Place', proposal.place, 'From the form'],
@@ -58,9 +58,48 @@ function detailsOf(proposal, renderFile) {
       proposal.budget && fromPdf(proposal, PAGE.budget),
     ],
     ['Contact', `${contact.name}, ${contact.phone}`, 'From their account'],
-    file,
-    received,
+    ...received,
   ];
+}
+
+/* Live has no analysis. Its place shows where the proposal is, as on the page of the organizer */
+function ReviewStatus({ proposal }) {
+  const { icon, title, text, state, note } = reviewStepOf(proposal);
+  return (
+    <WideTicket
+      stub={
+        <div>
+          <span className="corner">
+            <Icon name={icon} />
+          </span>
+          <p className="big-name">{state}</p>
+          <p className="muted">{note}</p>
+        </div>
+      }
+    >
+      <h2 className="lead">{title}</h2>
+      <p className="say">{text}</p>
+      <Stages items={progressOf(proposal, 'reviewer')} />
+    </WideTicket>
+  );
+}
+
+function History({ proposal }) {
+  /* The request for changes, or the reason of a decline */
+  const said =
+    ['changes', 'declined'].includes(proposal.stage) &&
+    lastEvent(proposal, proposal.stage).text;
+  return (
+    <section className="card">
+      <h2>History</h2>
+      <Steps items={reviewHistoryOf(proposal)} />
+      {said && (
+        <p className="foot">
+          <Lines text={said} />
+        </p>
+      )}
+    </section>
+  );
 }
 
 /* verdict: the recommendation in words, or null. scoreText: see ReviewerHome */
@@ -74,7 +113,7 @@ export function ReviewerSummary({
 }) {
   const say = useToast();
   const command = useCaseCommand(session, proposal.id);
-  const { analysis, documentOnly } = proposal;
+  const { analysis, contact, documentOnly } = proposal;
   const days = proposal.date ? daysBetween(today(), proposal.date) : 0;
   const cash = proposal.cash
     ? usd(proposal.cash)
@@ -92,11 +131,48 @@ export function ReviewerSummary({
         : analysis.status === 'pending'
           ? ['Not analyzed yet', 'Read the PDF first']
           : ['Not enough information', 'Ask the organizer first'];
+  const file = renderFile(proposal.currentDocument);
+  const printReport = (
+    <Button icon="printer" onClick={() => print()}>
+      Print report
+    </Button>
+  );
+  const reviewer = (
+    <div>
+      <dt>Reviewer</dt>
+      <dd>
+        <span className="who">
+          <Avatar
+            name={proposal.reviewer?.name}
+            light={!proposal.reviewer}
+            size="small"
+          />
+          {proposal.reviewer?.name ?? 'Not assigned'}
+        </span>
+      </dd>
+      {proposal.reviewer?.id !== session.accountId && (
+        <dd>
+          <button
+            className="link"
+            type="button"
+            disabled={command.isPending}
+            onClick={() =>
+              command.mutate(
+                { type: 'assign' },
+                { onSuccess: () => say('The proposal is yours now') },
+              )
+            }
+          >
+            Assign to me
+          </button>
+        </dd>
+      )}
+    </div>
+  );
   return (
     <>
       <ProposalHeader proposal={proposal} role="reviewer" tab="" />
-      {/* Live has no analysis, and a new submission has no facts beside the details below */}
-      {isMock && (
+      {isMock ? (
         <WideTicket
           label="At a glance"
           stub={
@@ -138,6 +214,8 @@ export function ReviewerSummary({
             />
           </dl>
         </WideTicket>
+      ) : (
+        <ReviewStatus proposal={proposal} />
       )}
       {!documentOnly && (
         <div className="pair">
@@ -168,45 +246,60 @@ export function ReviewerSummary({
           </section>
         </div>
       )}
-      <section className="card">
-        <div className="card-head">
-          <h2>Details</h2>
-          <Button kind="quiet" icon="printer" onClick={() => print()}>
-            Print report
-          </Button>
-        </div>
-        <dl className="details">
-          {detailsOf(proposal, renderFile).map(([name, value, source]) => (
-            <div key={name}>
-              <dt>{name}</dt>
-              <dd>{value}</dd>
-              {source && <dd className="muted">{source}</dd>}
+      {documentOnly ? (
+        <div className="pair">
+          <History proposal={proposal} />
+          <section className="card your-proposal">
+            <div className="card-head">
+              <h2>
+                Details <span className="muted">{proposal.ref}</span>
+              </h2>
+              {printReport}
             </div>
-          ))}
-          <div>
-            <dt>Reviewer</dt>
-            <dd>{proposal.reviewer?.name ?? 'Not assigned'}</dd>
-            {proposal.reviewer?.id !== session.accountId && (
-              <dd>
-                <button
-                  className="link"
-                  type="button"
-                  disabled={command.isPending}
-                  onClick={() =>
-                    command.mutate(
-                      { type: 'assign' },
-                      { onSuccess: () => say('The proposal is yours now') },
-                    )
-                  }
-                >
-                  Assign to me
-                </button>
-              </dd>
-            )}
+            {file}
+            <dl className="contacts">
+              <div>
+                <dt>Contact person</dt>
+                <dd>
+                  <dl className="contact-person">
+                    {[
+                      ['Name', contact.name],
+                      ['Email', contact.email],
+                      ['Phone', contact.phone],
+                    ].map(([name, value]) => (
+                      <div key={name}>
+                        <dt>{name}</dt>
+                        <dd>{value || 'Not given'}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </dd>
+              </div>
+              {reviewer}
+            </dl>
+            <ActionError error={command.error} />
+          </section>
+        </div>
+      ) : (
+        <section className="card">
+          <div className="card-head">
+            <h2>Details</h2>
+            {printReport}
           </div>
-        </dl>
-        <ActionError error={command.error} />
-      </section>
+          <div className="details-file">{file}</div>
+          <dl className="details">
+            {detailsOf(proposal).map(([name, value, source]) => (
+              <div key={name}>
+                <dt>{name}</dt>
+                <dd>{value}</dd>
+                {source && <dd className="muted">{source}</dd>}
+              </div>
+            ))}
+            {reviewer}
+          </dl>
+          <ActionError error={command.error} />
+        </section>
+      )}
       {children}
     </>
   );

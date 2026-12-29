@@ -27,6 +27,7 @@ import {
 } from '@/features/analysis/index.js';
 import {
   AttachButton,
+  FileCard,
   FileLink,
   useAttachment,
 } from '@/features/documents/index.js';
@@ -73,7 +74,7 @@ export function SummaryScreen() {
       scoreText={scoreText}
       verdict={analysis.data?.verdict}
       renderFile={(document) => (
-        <FileLink session={session} document={document} />
+        <FileCard session={session} document={document} />
       )}
     >
       <ActionError error={analysis.error} />

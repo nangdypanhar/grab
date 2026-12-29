@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Select } from '@/shared/ui/index.js';
 import { day } from '@/shared/lib/index.js';
 import { useSampleText } from '../hooks/useDocuments.js';
 import { PdfFrame } from './PdfFrame.jsx';
@@ -97,23 +98,18 @@ export function DocumentViewer({ session, versions, answers = [], target }) {
         </div>
         {versions.length > 1 && (
           <div className="pick-one">
-            <label className="sr" htmlFor="pdf-version">
-              PDF version
-            </label>
-            <select
+            <Select
               id="pdf-version"
+              label="PDF version"
               value={shown.version}
-              onChange={(event) =>
-                setChoice({ target, version: Number(event.target.value) })
-              }
-            >
-              {versions.toReversed().map(({ version }) => (
-                <option key={version} value={version}>
-                  Version {version}
-                  {version === newest.version ? ', newest' : ''}
-                </option>
-              ))}
-            </select>
+              onChange={(version) => setChoice({ target, version })}
+              options={versions
+                .toReversed()
+                .map(({ version }) => [
+                  version,
+                  `Version ${version}${version === newest.version ? ', newest' : ''}`,
+                ])}
+            />
           </div>
         )}
       </div>

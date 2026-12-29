@@ -643,6 +643,17 @@ main:has(.decide) {
 main > .decide {
   margin-top: auto;
 }
+/* Only the bar goes from side to side. The rest keeps the width of every other page */
+main:has(.decide):not(.review) > :not(.decide, dialog) {
+  width: 100%;
+  max-width: var(--page-width);
+  margin-inline: auto;
+}
+@media (min-width: 1024px) {
+  main:not(.review) > .decide {
+    padding-inline: max(28px, calc((100% + 56px - var(--page-width)) / 2));
+  }
+}
 @media (max-width: 639px) {
   .tasks li {
     flex-wrap: wrap;
@@ -715,7 +726,7 @@ main > .decide {
 .day input:hover {
   border-color: var(--primary);
 }
-.sift .is-on select {
+.sift .is-on .select {
   border-color: var(--primary);
   background-color: var(--primary-soft);
   color: var(--primary);
@@ -780,14 +791,19 @@ main > .decide {
     flex: 1;
     font-size: 16px;
   }
-  .sift .pick-one select {
-    font-size: 16px;
-  }
 }
 @media print {
   .sift {
     display: none;
   }
+}
+
+/* ---------- The details that a reviewer reads ---------- */
+.details-file {
+  margin-top: 12px;
+}
+.details-file + .details {
+  margin-top: 20px;
 }
 
 /* ---------- The organizer's own proposal ---------- */
@@ -842,6 +858,38 @@ main > .decide {
 }
 .your-proposal .sums {
   margin: 0;
+}
+.contacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 24px;
+}
+.contacts dt {
+  margin-bottom: 12px;
+  color: var(--text-secondary);
+}
+.contacts dd {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.contact-person div {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 16px;
+}
+.contact-person dt {
+  margin: 0;
+  font-weight: 400;
+}
+.contact-person div + div {
+  margin-top: 12px;
+}
+.contacts dd + dd {
+  margin-top: 8px;
+}
+.your-proposal h2 .muted {
+  margin-left: 8px;
+  font-weight: 400;
 }
 .your-proposal .sums dd {
   min-width: 0;

@@ -159,6 +159,9 @@
   .results {
     animation: drop 0.2s var(--ease);
   }
+  .select-list {
+    animation: drop 0.12s var(--ease);
+  }
   .thread > li:last-child {
     animation: rise 0.32s var(--ease) backwards;
   }

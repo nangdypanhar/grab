@@ -78,7 +78,10 @@ async function sendRideOffer(page, value) {
   await page.getByLabel('GrabRide, value in US dollars').fill(String(value));
   await page.getByRole('button', { name: 'Check and send' }).click();
   await page.getByRole('button', { name: /^Send offer/ }).click();
-  await expect(page.getByText('Offer to Test Organizer')).toBeVisible();
+  /* Exact: the question in the dialog has the same words, and it is there before the offer is saved */
+  await expect(
+    page.getByText('Offer to Test Organizer', { exact: true }),
+  ).toBeVisible();
 }
 
 test('submit, review, offer and accept with AI disabled; nobody else gets in', async ({
@@ -116,7 +119,7 @@ test('submit, review, offer and accept with AI disabled; nobody else gets in', a
   ).toHaveCount(0);
   const file = await downloadOf(
     reviewer,
-    reviewer.getByRole('button', { name: /Lantern_Walk\.pdf/ }).first(),
+    reviewer.getByRole('button', { name: 'Download Lantern_Walk.pdf' }),
   );
   expect(file.bytes.equals(PDF)).toBe(true);
   await reviewer.getByRole('button', { name: 'Assign to me' }).click();
@@ -222,9 +225,18 @@ test('ask for changes, send a second version and accept that one', async ({
   await organizer.getByRole('button', { name: 'Send request' }).click();
   await expect(organizer.getByText(/^Changes requested on/)).toBeVisible();
 
+  /* The summary says at every stage where the proposal is */
+  const summary = async (title) => {
+    await reviewer.goto(`/reviewer/proposals/${id}`);
+    await expect(reviewer.getByRole('heading', { name: title })).toBeVisible();
+  };
+  await summary('The organizer asked for changes');
+  await expect(reviewer.getByText('More rides, please')).toBeVisible();
+
   await reviewer.goto(`/reviewer/proposals/${id}/offer`);
   await expect(reviewer.getByText('More rides, please')).toBeVisible();
   await sendRideOffer(reviewer, 1500);
+  await summary('You offered $1,500');
 
   await organizer.reload();
   await expect(organizer.getByText('$1,500').first()).toBeVisible();
@@ -234,6 +246,7 @@ test('ask for changes, send a second version and accept that one', async ({
     .getByRole('button', { name: 'Accept offer' })
     .click();
   await expect(organizer.getByText(/^Accepted on/).first()).toBeVisible();
+  await summary('The partnership is confirmed');
   /* The first version is still readable */
   await organizer.goto(`/organizer/proposals/${id}/offer?version=1`);
   await expect(organizer.getByText('Replaced by a newer offer')).toBeVisible();
@@ -322,6 +335,35 @@ test('the offer preview follows the company settings, and typing does not pile u
   await reviewer.waitForLoadState('networkidle');
   await reviewer.reload();
   await expect(reviewer.getByLabel('Note to the organizer')).toHaveValue(note);
+  expect(problems).toEqual([]);
+});
+
+test('a declined proposal says so to the reviewer', async ({ browser }) => {
+  const problems = [];
+  const organizer = await person(browser, problems);
+  const reviewer = await person(browser, problems);
+  await register(organizer, 'live.fourth@example.com');
+  const id = await send(organizer, 'Boat_Race.pdf');
+  await signIn(reviewer, 'maly.s@example.com', '/reviewer');
+  await reviewer.goto(`/reviewer/proposals/${id}`);
+  await expect(
+    reviewer.getByRole('heading', {
+      name: 'This proposal is ready for review',
+    }),
+  ).toBeVisible();
+  const answer = await reviewer.request.post(`/api/v1/proposals/${id}/events`, {
+    headers: {
+      Origin: 'http://localhost:4175',
+      'Idempotency-Key': crypto.randomUUID(),
+    },
+    data: { type: 'declined', data: { reasons: [], text: 'Not this year' } },
+  });
+  expect(answer.status()).toBe(200);
+  await reviewer.reload();
+  await expect(
+    reviewer.getByRole('heading', { name: 'Grab declined this proposal' }),
+  ).toBeVisible();
+  await expect(reviewer.getByText('Not this year')).toBeVisible();
   expect(problems).toEqual([]);
 });
 
