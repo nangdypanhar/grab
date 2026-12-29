@@ -1,5 +1,6 @@
 export {
   useSessionQuery,
+  useSignIn,
   useDemoSignIn,
   useSignOut,
 } from './hooks/useSession.js';
