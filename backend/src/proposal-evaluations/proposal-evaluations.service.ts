@@ -4,6 +4,7 @@ import {
   NotFoundException,
   OnApplicationBootstrap,
 } from '@nestjs/common';
+import { HttpAdapterHost } from '@nestjs/core';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import {
@@ -22,10 +23,13 @@ export class ProposalEvaluationsService implements OnApplicationBootstrap {
     @InjectRepository(ProposalEvaluation)
     private readonly evaluations: Repository<ProposalEvaluation>,
     private readonly engine: AiEngineClient,
+    private readonly http: HttpAdapterHost,
   ) {}
 
   // The queue is in memory, so anything unfinished when the API stopped will never finish.
   async onApplicationBootstrap() {
+    // The worker starts the same modules without a server, while the API is still busy
+    if (!this.http.httpAdapter) return;
     await this.evaluations.update(
       { status: 'processing' },
       {

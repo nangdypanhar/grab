@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { Icon } from '@/shared/ui/index.js';
+import { isMock } from '@/shared/api/index.js';
 import { paths, stageQuery } from '@/shared/lib/index.js';
 import { useSignOut } from '@/features/identity/index.js';
 
@@ -43,12 +44,23 @@ function currentOf(items, pathname) {
   return inside.sort((a, b) => b.length - a.length)[0];
 }
 
-export function Sidebar({ role, count, menuOpen }) {
+/* Live: the score is the only thing Help explains, and only admins manage people */
+const offered =
+  (session) =>
+  ([to]) =>
+    isMock ||
+    (to !== reviewer.help &&
+      (to !== reviewer.people ||
+        !!session.permissions?.includes('people:manage')));
+
+export function Sidebar({ role, session, count, menuOpen }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const signOut = useSignOut();
   const [hideLabels, setHideLabels] = useState(false);
-  const { home, main, general, counted } = MENU[role];
+  const { home, counted, ...menu } = MENU[role];
+  const main = menu.main.filter(offered(session));
+  const general = menu.general.filter(offered(session));
   const current = currentOf([...main, ...general], pathname);
   /* On the icon sidebar, Escape hides the name until the pointer or the focus moves on */
   useEffect(() => {

@@ -11,6 +11,7 @@ import { getAnalysis } from '../../src/features/analysis/mock.js';
 import {
   cashLimitFor,
   olderOffer,
+  policyLimit,
   prepareOffer,
 } from '../../src/features/offers/model.js';
 import { getDraft, saveDraft } from '../../src/features/offers/mock.js';
@@ -34,6 +35,14 @@ test('the bands start at 0, 40, 60 and 80', () => {
       scoreText({ status: 'pending', score: null }),
     ],
     ['0 Low', 'No score', 'Not analyzed'],
+  );
+});
+
+test('a company has its own cash tiers', () => {
+  const cash = { tiers: [{ minScore: 50, maxScore: 100, limit: 800 }] };
+  assert.deepEqual(
+    [null, 49, 50].map((score) => policyLimit(score, cash)),
+    [0, 0, 800],
   );
 });
 

@@ -1,5 +1,6 @@
-import { useSearchParams } from 'react-router';
+import { Navigate, useSearchParams } from 'react-router';
 import { ButtonLink, Icon } from '@/shared/ui/index.js';
+import { isMock } from '@/shared/api/index.js';
 import { paths, usd, usePageTitle } from '@/shared/lib/index.js';
 import { Account, People } from '@/features/identity/index.js';
 import { BANDS, CRITERIA } from '@/features/analysis/index.js';
@@ -16,7 +17,10 @@ export function AccountScreen() {
 export function PeopleScreen() {
   usePageTitle('People');
   const [params] = useSearchParams();
-  return <People session={useSession()} role={params.get('role') ?? ''} />;
+  const session = useSession();
+  if (!isMock && !session.permissions?.includes('people:manage'))
+    return <Navigate to={paths.reviewer.home} replace />;
+  return <People session={session} role={params.get('role') ?? ''} />;
 }
 
 const Tips = ({ items }) => (
@@ -39,7 +43,9 @@ const STEPS = [
   [
     'eye',
     'Grab reviews it',
-    'A reviewer reads it, and may ask you a few questions',
+    isMock
+      ? 'A reviewer reads it, and may ask you a few questions'
+      : 'A reviewer reads it',
   ],
   [
     'ticket',
@@ -66,7 +72,7 @@ const WORDS = [
   ['changes', 'You asked for other terms. Grab prepares a new offer'],
   ['accepted', 'You accepted the offer. The partnership is on'],
   ['declined', 'One side said no. The proposal is closed'],
-];
+].filter(([stage]) => isMock || stage !== 'asked');
 
 export function HowItWorksScreen() {
   usePageTitle('How it works');

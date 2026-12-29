@@ -58,6 +58,7 @@ function Frame({ role, session }) {
       </a>
       <Sidebar
         role={role}
+        session={session}
         count={workload(proposals, role)}
         menuOpen={menuOpen}
       />

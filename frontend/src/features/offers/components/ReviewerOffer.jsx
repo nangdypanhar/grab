@@ -11,9 +11,10 @@ import {
   StubNote,
   WideTicket,
 } from '@/shared/ui/index.js';
+import { isMock } from '@/shared/api/index.js';
 import { day, paths } from '@/shared/lib/index.js';
 import { isWriting, olderOffer, sentOffer } from '../model.js';
-import { useOfferDraft } from '../hooks/useOfferDraft.js';
+import { useCatalog, useOfferDraft } from '../hooks/useOfferDraft.js';
 import { OfferBuilder } from './OfferBuilder.jsx';
 import { useLetter } from '../hooks/useLetter.jsx';
 import { DutyList, OfferTerms } from './OfferBits.jsx';
@@ -42,13 +43,16 @@ function WriteOffer({
   ...rest
 }) {
   const draft = useOfferDraft(session, proposal.id, mode === 'own');
+  const catalog = useCatalog(session);
   if (!draft.isSuccess) return <ReadState query={draft} />;
+  if (!isMock && !catalog.data) return <ReadState query={catalog} />;
   return (
     <>
       <DraftedOffer
         key={mode}
         {...{ proposal, session, mode, suggested, changesText }}
         draft={draft.data}
+        catalog={catalog.data}
         {...rest}
       />
       {bar(true)}
@@ -63,6 +67,7 @@ function DraftedOffer({
   suggested,
   changesText,
   draft,
+  catalog,
   command,
   onSend,
 }) {
@@ -88,9 +93,11 @@ function DraftedOffer({
         source={source}
         command={command}
         onSend={onSend}
+        catalog={catalog}
         context={{
           score: proposal.analysis.score,
           budgetNeedsApproval: proposal.budgetNeedsApproval,
+          policy: catalog?.policy,
         }}
       />
     </>
@@ -143,9 +150,11 @@ function SentOffer({
         title={`Accepted on ${on}`}
         note={`${who} has accepted this offer`}
       >
-        <ButtonLink kind="ghost" to={to('discussion')}>
-          Open discussion
-        </ButtonLink>
+        {isMock && (
+          <ButtonLink kind="ghost" to={to('discussion')}>
+            Open discussion
+          </ButtonLink>
+        )}
       </StubNote>
     ),
     declined: (

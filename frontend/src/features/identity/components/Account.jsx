@@ -6,6 +6,7 @@ import {
   Form,
   useToast,
 } from '@/shared/ui/index.js';
+import { isMock } from '@/shared/api/index.js';
 import { useUpdateAccount } from '../hooks/useSession.js';
 import '../identity.css';
 
@@ -29,7 +30,9 @@ export function Account({ session }) {
           <p className="muted">
             {organizer
               ? 'New proposals use these details, and Grab uses them to reach you'
-              : 'Organizers see your name in the discussion'}
+              : isMock
+                ? 'Organizers see your name in the discussion'
+                : 'Your name is kept on the offers you send'}
           </p>
           <div className="grid">
             <Field
@@ -56,6 +59,8 @@ export function Account({ session }) {
               defaultValue={session.email}
               error="Write an email address, such as name@example.com"
               autoComplete="email"
+              readOnly={!isMock}
+              hint={isMock ? undefined : 'It cannot be changed here yet'}
             />
             {organizer && (
               <Field

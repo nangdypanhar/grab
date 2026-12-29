@@ -6,6 +6,7 @@ import {
   Tear,
   useToast,
 } from '@/shared/ui/index.js';
+import { isMock } from '@/shared/api/index.js';
 import { focusResult, paths, usePageTitle } from '@/shared/lib/index.js';
 import {
   OrganizerCase,
@@ -76,7 +77,7 @@ export function OrganizerOfferScreen() {
       header={
         <ProposalHeader proposal={proposal} role="organizer" tab="offer" />
       }
-      tasks={<TaskCard proposal={proposal} session={session} />}
+      tasks={isMock && <TaskCard proposal={proposal} session={session} />}
     />
   );
 }

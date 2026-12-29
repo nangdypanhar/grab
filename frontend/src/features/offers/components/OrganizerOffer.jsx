@@ -11,8 +11,9 @@ import {
   StubNote,
   WideTicket,
 } from '@/shared/ui/index.js';
+import { isMock } from '@/shared/api/index.js';
 import { addDays, day, paths, usd } from '@/shared/lib/index.js';
-import { DUTIES, olderOffer } from '../model.js';
+import { dutyOf, olderOffer } from '../model.js';
 import { useLetter } from '../hooks/useLetter.jsx';
 import { DutyList, OfferTerms } from './OfferBits.jsx';
 
@@ -46,7 +47,7 @@ function AnswerDialogs({ offer, open, onClose, onAnswer, command }) {
             <h3>What you must do</h3>
             <ul className="bullets">
               {offer.duties.map((key) => (
-                <li key={key}>{DUTIES[key][1]}</li>
+                <li key={key}>{dutyOf(offer, key)[1]}</li>
               ))}
             </ul>
           </>
@@ -119,7 +120,7 @@ function AnswerDialogs({ offer, open, onClose, onAnswer, command }) {
 function Stub({ proposal, isOld, onOpen }) {
   const to = (tab) => paths.organizer.proposal(proposal.id, tab);
   const on = day(proposal.updatedAt);
-  const talk = (
+  const talk = isMock && (
     <ButtonLink kind="ghost" to={to('discussion')}>
       Open discussion
     </ButtonLink>

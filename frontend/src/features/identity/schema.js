@@ -8,6 +8,9 @@ export const sessionSchema = z.object({
   org: z.string(),
   email: z.string(),
   phone: z.string(),
+  /* Live only */
+  companyId: z.string().optional(),
+  permissions: z.array(z.string()).optional(),
 });
 export const peopleSchema = z.array(
   z.object({

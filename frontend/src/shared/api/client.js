@@ -28,7 +28,7 @@ export async function request(
   if (!response.ok) {
     const problem = await response.json().catch(() => null);
     throw new AppError(
-      'server',
+      response.status === 401 ? 'unauthorized' : 'server',
       problem?.message ?? 'The server could not complete this. Try again',
       { retryable: response.status >= 500 },
     );

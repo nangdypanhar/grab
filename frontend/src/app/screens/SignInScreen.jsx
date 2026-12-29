@@ -1,8 +1,17 @@
 import { useNavigate, useSearchParams } from 'react-router';
-import { ActionError, DemoNote } from '@/shared/ui/index.js';
+import { ActionError, Button, DemoNote } from '@/shared/ui/index.js';
 import { isMock } from '@/shared/api/index.js';
 import { paths, usePageTitle } from '@/shared/lib/index.js';
-import { SignIn, useDemoSignIn } from '@/features/identity/index.js';
+import { SignIn, useDemoSignIn, useSignIn } from '@/features/identity/index.js';
+
+/* Shortcuts into the seeded accounts, for `npm run dev` only: a build has no DEV.
+   The password stays in the ignored .env.development.local */
+const devPassword = import.meta.env.DEV && import.meta.env.VITE_DEV_PASSWORD;
+const DEV_ACCOUNTS = [
+  ['dara.k@example.com', 'Dara K., admin'],
+  ['maly.s@example.com', 'Maly S., reviewer'],
+  ['sari.vong@example.com', 'Sari Vong, organizer'],
+];
 
 /* Only an address of this site, and only of the role that has signed in */
 const landing = (session, next) =>
@@ -15,6 +24,7 @@ export function SignInScreen() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const demo = useDemoSignIn();
+  const dev = useSignIn();
   const next = params.get('next');
   const search = (view) =>
     `?${new URLSearchParams({ ...(view && { view }), ...(next && { next }) })}`;
@@ -38,7 +48,7 @@ export function SignInScreen() {
         isMock ? { email: 'sari.vong@example.com', password: 'sample' } : null
       }
       note={
-        isMock && (
+        isMock ? (
           <>
             <DemoNote>
               Any password works. Sign in as{' '}
@@ -47,6 +57,29 @@ export function SignInScreen() {
             </DemoNote>
             <ActionError error={demo.error} />
           </>
+        ) : (
+          devPassword && (
+            <>
+              <p className="muted">Development accounts</p>
+              <div className="specs">
+                {DEV_ACCOUNTS.map(([email, name]) => (
+                  <Button
+                    key={email}
+                    disabled={dev.isPending}
+                    onClick={() =>
+                      dev.mutate(
+                        { email, password: devPassword },
+                        { onSuccess: enter },
+                      )
+                    }
+                  >
+                    {name}
+                  </Button>
+                ))}
+              </div>
+              <ActionError error={dev.error} />
+            </>
+          )
         )
       }
     />

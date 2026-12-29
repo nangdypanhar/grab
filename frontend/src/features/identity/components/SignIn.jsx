@@ -7,6 +7,7 @@ import {
   Form,
   Stages,
 } from '@/shared/ui/index.js';
+import { isMock } from '@/shared/api/index.js';
 import { paths } from '@/shared/lib/index.js';
 import {
   useCreateAccount,
@@ -171,17 +172,32 @@ export function SignIn({ view, viewLink, onView, onDone, demo, note }) {
     create: <CreateForm viewLink={viewLink} onDone={onDone} />,
   };
   return (
+    <Door>
+      <div key={view}>
+        {forms[view] ?? (
+          <SignInForm viewLink={viewLink} demo={demo} onDone={onDone} />
+        )}
+      </div>
+      {note}
+    </Door>
+  );
+}
+
+const STEPS = [
+  ['done', 'Send a proposal'],
+  /* Live has no question rounds yet */
+  ...(isMock ? [['done', 'Answer questions']] : []),
+  ['mine', 'Get an offer'],
+  ['', 'Start the partnership'],
+].map(([state, label]) => ({ state, label }));
+
+/* The frame of every page that is open without a session */
+export function Door({ children }) {
+  return (
     <main id="main" className="door">
       <section className="door-side">
         <p className="lead">Your event and Grab, in one place</p>
-        <Stages
-          items={[
-            ['done', 'Send a proposal'],
-            ['done', 'Answer questions'],
-            ['mine', 'Get an offer'],
-            ['', 'Start the partnership'],
-          ].map(([state, label]) => ({ state, label }))}
-        />
+        <Stages items={STEPS} />
       </section>
       <section className="door-form">
         <Link to={paths.start}>
@@ -192,12 +208,7 @@ export function SignIn({ view, viewLink, onView, onDone, demo, note }) {
             height="29"
           />
         </Link>
-        <div key={view}>
-          {forms[view] ?? (
-            <SignInForm viewLink={viewLink} demo={demo} onDone={onDone} />
-          )}
-        </div>
-        {note}
+        {children}
       </section>
     </main>
   );

@@ -1,5 +1,6 @@
 import { addDays, daysBetween, many, today } from '../../shared/lib/format.js';
 import { paths } from '../../shared/lib/paths.js';
+import { isMock } from '../../shared/api/mode.js';
 
 /* ---------- Stages ---------- */
 /* Each role has its own words for a stage: [text, kind of tag, icon] */
@@ -264,7 +265,8 @@ export function nextStepPath(proposal, role) {
           changes: 'offer',
           asked: 'discussion',
         }[proposal.stage] ?? '');
-  return paths[role].proposal(proposal.id, tab);
+  const demoOnly = tab === 'analysis' || tab === 'discussion';
+  return paths[role].proposal(proposal.id, !isMock && demoOnly ? '' : tab);
 }
 
 /* The number next to the main item of the menu */
@@ -318,7 +320,7 @@ export function newsFor(proposals, role) {
 }
 
 /* ---------- The queue ---------- */
-export const SORTS = {
+const ALL_SORTS = {
   waiting: [
     'Longest waiting',
     (a, b) =>
@@ -334,6 +336,13 @@ export const SORTS = {
     (a, b) => dateRank(a) - dateRank(b) || a.date.localeCompare(b.date),
   ],
 };
+/* Live has no score to sort by, and no question rounds */
+export const SORTS = isMock
+  ? ALL_SORTS
+  : { waiting: ALL_SORTS.waiting, date: ALL_SORTS.date };
+export const QUEUE_STAGES = Object.keys(STAGES).filter(
+  (stage) => isMock || (stage !== 'asked' && stage !== 'replied'),
+);
 /* Ahead, then without a date, then past */
 const dateRank = ({ date }) => (!date ? 1 : date >= today() ? 0 : 2);
 

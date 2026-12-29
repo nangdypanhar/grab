@@ -1,0 +1,18 @@
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { CasesService } from './cases.service.js';
+import { CommandsService } from './commands.service.js';
+import { ProposalDraft } from './draft.entity.js';
+import { DraftsService } from './drafts.service.js';
+import { ProposalEvent } from './event.entity.js';
+import { Proposal } from './proposal.entity.js';
+import { ProposalsController } from './proposals.controller.js';
+import { SubmissionsService } from './submissions.service.js';
+
+@Module({
+  imports: [TypeOrmModule.forFeature([Proposal, ProposalDraft, ProposalEvent])],
+  controllers: [ProposalsController],
+  providers: [CasesService, CommandsService, DraftsService, SubmissionsService],
+  exports: [CasesService, CommandsService],
+})
+export class ProposalsModule {}

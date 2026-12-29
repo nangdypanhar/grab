@@ -25,6 +25,9 @@ export const useSignIn = () => useSessionChange(api.signIn);
 export const useDemoSignIn = () => useSessionChange(api.signInAsDemo);
 export const useSignOut = () => useSessionChange(api.signOut);
 export const useCreateAccount = () => useSessionChange(api.createAccount);
+export const useAcceptInvitation = () => useSessionChange(api.acceptInvitation);
+export const useResetPassword = () =>
+  useMutation({ mutationFn: api.resetPassword });
 export const usePasswordLink = () =>
   useMutation({ mutationFn: api.requestPasswordLink });
 

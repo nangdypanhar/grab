@@ -36,7 +36,11 @@ export const commandSchemas = {
   }),
   approval: z.object({ terms: termsSchema, reasons: z.array(text).min(1) }),
   offer: z.union([
-    z.object({ terms: termsSchema }),
+    z.object({
+      terms: termsSchema,
+      /* Live: the history as the reviewer saw it when the terms were checked */
+      expectedStageSeq: z.number().int().positive().optional(),
+    }),
     z.object({ approvalId: z.string() }),
   ]),
   changes: z.object({ offerId: z.string(), text }),

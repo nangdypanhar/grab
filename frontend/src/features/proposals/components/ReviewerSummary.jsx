@@ -6,6 +6,7 @@ import {
   WideTicket,
   useToast,
 } from '@/shared/ui/index.js';
+import { isMock } from '@/shared/api/index.js';
 import {
   capitalize,
   day,
@@ -94,47 +95,50 @@ export function ReviewerSummary({
   return (
     <>
       <ProposalHeader proposal={proposal} role="reviewer" tab="" />
-      <WideTicket
-        label="At a glance"
-        stub={
-          <div>
-            <h2>{stubTitle}</h2>
-            <p className="big-name">{stubText}</p>
-            <ButtonLink
-              kind="white"
-              after="arrow-right"
-              to={paths.reviewer.proposal(proposal.id, 'analysis')}
-            >
-              Open AI analysis
-            </ButtonLink>
-          </div>
-        }
-      >
-        <h2>At a glance</h2>
-        <dl className="facts big">
-          {!documentOnly && (
-            <>
-              <Big
-                name="Attendees"
-                value={proposal.people ? num(proposal.people) : 'Not given'}
-              />
-              <Big name="Cash they ask for" value={cash} />
-              <Big
-                name={days < 0 ? 'Days since the event' : 'Days to the event'}
-                value={String(Math.abs(days))}
-              />
-            </>
-          )}
-          <Big
-            name="AI score"
-            value={
-              analysis.score == null
-                ? scoreText(analysis)
-                : String(analysis.score)
-            }
-          />
-        </dl>
-      </WideTicket>
+      {/* Live has no analysis, and a new submission has no facts beside the details below */}
+      {isMock && (
+        <WideTicket
+          label="At a glance"
+          stub={
+            <div>
+              <h2>{stubTitle}</h2>
+              <p className="big-name">{stubText}</p>
+              <ButtonLink
+                kind="white"
+                after="arrow-right"
+                to={paths.reviewer.proposal(proposal.id, 'analysis')}
+              >
+                Open AI analysis
+              </ButtonLink>
+            </div>
+          }
+        >
+          <h2>At a glance</h2>
+          <dl className="facts big">
+            {!documentOnly && (
+              <>
+                <Big
+                  name="Attendees"
+                  value={proposal.people ? num(proposal.people) : 'Not given'}
+                />
+                <Big name="Cash they ask for" value={cash} />
+                <Big
+                  name={days < 0 ? 'Days since the event' : 'Days to the event'}
+                  value={String(Math.abs(days))}
+                />
+              </>
+            )}
+            <Big
+              name="AI score"
+              value={
+                analysis.score == null
+                  ? scoreText(analysis)
+                  : String(analysis.score)
+              }
+            />
+          </dl>
+        </WideTicket>
+      )}
       {!documentOnly && (
         <div className="pair">
           <section className="card">

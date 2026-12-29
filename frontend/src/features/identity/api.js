@@ -41,6 +41,15 @@ export const requestPasswordLink = async (email) =>
   isMock
     ? null
     : request('/password-links', { method: 'POST', body: { email } });
+/* The two links that the backend mails. The demo sends no mail, so it has no screens for them */
+export const resetPassword = async (details) =>
+  request('/password-resets', { method: 'POST', body: details });
+export const acceptInvitation = async (details) =>
+  request('/invitations/accept', {
+    method: 'POST',
+    body: details,
+    schema: sessionSchema,
+  });
 export const updateAccount = async (session, details) =>
   isMock
     ? (await mock()).updateAccount(session, details)

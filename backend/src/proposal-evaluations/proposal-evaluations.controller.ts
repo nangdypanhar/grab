@@ -30,7 +30,7 @@ const EXTENSIONS = ['.pdf', '.docx', '.pptx'];
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
 
 @ApiTags('Proposal evaluations')
-@Controller('proposal-evaluations')
+@Controller({ path: 'proposal-evaluations', version: '1' })
 export class ProposalEvaluationsController {
   constructor(private readonly evaluations: ProposalEvaluationsService) {}
 
