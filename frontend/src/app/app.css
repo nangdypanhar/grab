@@ -20,7 +20,9 @@
   inherits: true;
   initial-value: 1400px;
 }
+/* The page fills the window beside the sidebar, with 96px on each side. Beyond 2000px the lines get too long */
 .app {
+  --page-width: clamp(1400px, 100vw - 240px - 192px, 2000px);
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr);
   min-height: 100vh;
@@ -28,9 +30,8 @@
     grid-template-columns 0.24s ease,
     --page-width 0.24s ease;
 }
-/* The page takes the 168px that the sidebar gives, so the space beside it stays the same */
 .app.narrow {
-  --page-width: 1568px;
+  --page-width: clamp(1568px, 100vw - 72px - 192px, 2000px);
   grid-template-columns: 72px minmax(0, 1fr);
 }
 .sidebar {

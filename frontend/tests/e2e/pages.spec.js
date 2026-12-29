@@ -414,7 +414,7 @@ test('the sidebar stays as the person left it, on every page and after a reload'
   await button.click();
   await expect(button).toHaveAttribute('aria-expanded', 'true');
   await expect.poll(width).toBe(240);
-  /* A closed sidebar gives its space to the page: the space beside the cards stays the same */
+  /* Open or closed, the page fills a wide window, with 96px on each side */
   await page.setViewportSize({ width: 1920, height: 1000 });
   for (const address of ['/reviewer', CASE, `${CASE}/offer`]) {
     await page.goto(address);
@@ -427,10 +427,12 @@ test('the sidebar stays as the person left it, on every page and after a reload'
       );
     await expect(head).toBeVisible();
     await expect.poll(width).toBe(240);
-    const before = await side();
+    await expect.poll(side).toBe(96);
+    expect(await overflow()).toBe(0);
     await button.click();
     await expect.poll(width).toBe(72);
-    await expect.poll(side).toBe(before);
+    await expect.poll(side).toBe(96);
+    expect(await overflow()).toBe(0);
     await button.click();
   }
 });
