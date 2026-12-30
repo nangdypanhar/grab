@@ -7,13 +7,32 @@ import {
   useMatches,
 } from 'react-router';
 import { ReadState } from '@/shared/ui/index.js';
-import { paths } from '@/shared/lib/index.js';
+import { createStore, paths } from '@/shared/lib/index.js';
 import { useSessionQuery } from '@/features/identity/index.js';
 import { useProposals, newsFor, workload } from '@/features/proposals/index.js';
 import { SessionContext } from '../session.js';
 import { WrongRole } from '../screens/Problems.jsx';
+import { OpeningFrame } from './OpeningFrame.jsx';
 import { Sidebar } from './Sidebar.jsx';
 import { Topbar } from './Topbar.jsx';
+
+const sidebarStore = createStore('sidebar', 1, () => ({ open: true }));
+
+/* Every page keeps the sidebar as the person left it, also after a reload */
+function useSidebar() {
+  const [open, setOpen] = useState(() => sidebarStore.read().open !== false);
+  const toggle = () => {
+    setOpen(!open);
+    try {
+      sidebarStore.update((value) => {
+        value.open = !open;
+      });
+    } catch {
+      /* blocked storage: the choice lasts until the page is closed */
+    }
+  };
+  return [open, toggle];
+}
 
 /* A new page starts at its main part, as after a normal page load. The first page keeps the focus of the browser */
 function useFocusOnNewPage(main, pathname) {
@@ -29,7 +48,8 @@ function useFocusOnNewPage(main, pathname) {
 function Frame({ role, session }) {
   const location = useLocation();
   const { pathname } = location;
-  const { compact, review } = useMatches().at(-1).handle ?? {};
+  const { review } = useMatches().at(-1).handle ?? {};
+  const [sidebarOpen, toggleSidebar] = useSidebar();
   /* The menu is open for one visit of a page. Every navigation, also Back, brings a new location and closes it */
   const [menuAt, setMenuAt] = useState(null);
   const menuOpen = menuAt === location;
@@ -44,7 +64,7 @@ function Frame({ role, session }) {
   }, []);
   return (
     <div
-      className={`app ${role}${compact ? ' narrow' : ''}${menuOpen ? ' menu-open' : ''}`}
+      className={`app ${role}${sidebarOpen ? '' : ' narrow'}${menuOpen ? ' menu-open' : ''}`}
     >
       <a
         className="skip-link"
@@ -68,6 +88,8 @@ function Frame({ role, session }) {
           session={session}
           proposals={proposals}
           news={newsFor(proposals, role)}
+          sidebarOpen={sidebarOpen}
+          onSidebar={toggleSidebar}
           menuOpen={menuOpen}
           onMenu={(open) => setMenuAt(open ? location : null)}
         />
@@ -94,9 +116,11 @@ function Frame({ role, session }) {
 export function RoleLayout({ role }) {
   const query = useSessionQuery();
   const location = useLocation();
-  if (query.isPending || query.isError)
+  if (query.isPending)
+    return <OpeningFrame narrow={sidebarStore.read().open === false} />;
+  if (query.isError)
     return (
-      <main id="main">
+      <main id="main" className="door-closed">
         <ReadState query={query} />
       </main>
     );

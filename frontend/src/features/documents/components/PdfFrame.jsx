@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Button, ErrorText } from '@/shared/ui/index.js';
+import { Button, ErrorText, Loading } from '@/shared/ui/index.js';
 import { messageOf } from '@/shared/api/index.js';
 import { useDownload, useFile } from '../hooks/useDocuments.js';
 import '../documents.css';
@@ -24,9 +24,9 @@ export function PdfFrame({ session, document, page = 1 }) {
     );
   if (!blob)
     return (
-      <p className="pdf-note muted" role="status">
-        Loading the PDF
-      </p>
+      <div className="pdf-note">
+        <Loading label="Loading the PDF" />
+      </div>
     );
   /* Most phones cannot show a PDF inside a page */
   if (!canShow) {

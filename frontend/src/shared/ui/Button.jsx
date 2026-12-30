@@ -1,8 +1,24 @@
 import { Link } from 'react-router';
+import { cn } from 'cn';
+import { Button as Base } from './shadcn/button.jsx';
 import { Icon } from './Icon.jsx';
 
-const look = (kind, className) =>
-  `btn btn-${kind}${className ? ` ${className}` : ''}`;
+/* white and onDark stand on the green stub of a ticket */
+const VARIANTS = {
+  main: 'default',
+  line: 'outline',
+  white: 'white',
+  ghost: 'onDark',
+  quiet: 'quiet',
+  danger: 'destructive',
+};
+
+/* btn and btn-main have no style of their own: the layouts of the features find a button by them */
+const look = (kind, className) => ({
+  variant: VARIANTS[kind],
+  size: 'lg',
+  className: cn('btn', `btn-${kind}`, className),
+});
 
 export function Button({
   kind = 'line',
@@ -14,11 +30,11 @@ export function Button({
   ...rest
 }) {
   return (
-    <button className={look(kind, className)} type={type} {...rest}>
+    <Base {...look(kind, className)} type={type} {...rest}>
       {icon && <Icon name={icon} />}
       {children}
       {after && <Icon name={after} />}
-    </button>
+    </Base>
   );
 }
 
@@ -31,10 +47,36 @@ export function ButtonLink({
   ...rest
 }) {
   return (
-    <Link className={look(kind, className)} {...rest}>
-      {icon && <Icon name={icon} />}
-      {children}
-      {after && <Icon name={after} />}
-    </Link>
+    <Base {...look(kind, className)} asChild>
+      <Link {...rest}>
+        {icon && <Icon name={icon} />}
+        {children}
+        {after && <Icon name={after} />}
+      </Link>
+    </Base>
+  );
+}
+
+/* A button with an icon only. It needs hidden text, and data-tip to show its name.
+   asChild: the child is the button, such as the label of a file field */
+export function IconButton({
+  variant = 'outline',
+  className,
+  asChild,
+  type = 'button',
+  ...rest
+}) {
+  return (
+    <Base
+      variant={variant}
+      size="icon-lg"
+      asChild={asChild}
+      type={asChild ? undefined : type}
+      className={cn(
+        'icon-btn relative hover:border-(--green-300) hover:bg-accent hover:text-foreground',
+        className,
+      )}
+      {...rest}
+    />
   );
 }

@@ -58,7 +58,7 @@ test('a PDF goes from the organizer to the reviewer with the same bytes, also af
   await page.reload();
   const theirs = await downloadOf(
     page,
-    page.getByRole('button', { name: /Lantern_Walk\.pdf/ }).first(),
+    page.getByRole('button', { name: 'Download Lantern_Walk.pdf' }),
   );
   expect(theirs.bytes.equals(PDF)).toBe(true);
 

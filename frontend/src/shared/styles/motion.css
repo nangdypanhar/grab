@@ -1,4 +1,5 @@
 /* All motion of the app, apart from the gauge. It is short, plays once and shows where something came from.
+   Only the bars of a loading page repeat, for as long as it loads.
    People who ask for less motion get none, and paper never catches a half visible card.
    The individual properties (translate, scale) leave the transforms of the layout alone */
 @media screen and (prefers-reduced-motion: no-preference) {
@@ -103,52 +104,24 @@
     transition-delay: 0.15s;
   }
 
-  /* ---------- Dialogs and the bell: they open and close softly ---------- */
-  .dialog,
+  /* ---------- The bell: it opens and closes softly. Dialogs and dropdowns bring their own motion ---------- */
   .pop {
     opacity: 0;
+    translate: 0 -8px;
     transition:
       opacity 0.16s,
       translate 0.24s var(--ease),
-      scale 0.24s var(--ease),
       overlay 0.16s allow-discrete,
       display 0.16s allow-discrete;
   }
-  .dialog {
-    translate: 0 12px;
-    scale: 0.98;
-  }
-  .pop {
-    translate: 0 -8px;
-  }
-  .dialog[open],
   .pop:popover-open {
     opacity: 1;
     translate: none;
-    scale: none;
-  }
-  .dialog::backdrop {
-    opacity: 0;
-    transition:
-      opacity 0.16s,
-      overlay 0.16s allow-discrete,
-      display 0.16s allow-discrete;
-  }
-  .dialog[open]::backdrop {
-    opacity: 1;
   }
   @starting-style {
-    .dialog[open] {
-      opacity: 0;
-      translate: 0 12px;
-      scale: 0.98;
-    }
     .pop:popover-open {
       opacity: 0;
       translate: 0 -8px;
-    }
-    .dialog[open]::backdrop {
-      opacity: 0;
     }
   }
 
@@ -179,5 +152,11 @@
 @media screen and (max-width: 639px) and (prefers-reduced-motion: no-preference) {
   .menu-open .sidebar {
     animation: drop 0.24s var(--ease);
+  }
+}
+/* The motion that shadcn/ui brings along */
+@media (prefers-reduced-motion: reduce) {
+  [data-slot] {
+    animation: none !important;
   }
 }

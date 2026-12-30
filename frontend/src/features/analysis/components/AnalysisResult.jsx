@@ -117,7 +117,8 @@ export function AnalysisResult({
       </WideTicket>
     );
   }
-  if (!query.data) return <ReadState query={query} />;
+  if (!query.data)
+    return <ReadState query={query} label="Loading the analysis" />;
   const { verdict, reasons } = query.data;
   return (
     <>

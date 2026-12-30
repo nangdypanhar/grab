@@ -10,7 +10,7 @@ const markSchema = z.strictObject({
 });
 const EXAMPLE = { ids: ['1c2d…'], before: '1970-01-01' };
 
-@Controller('notifications/read')
+@Controller({ path: 'notifications/read', version: '1' })
 export class NotificationsController {
   constructor(private readonly notifications: NotificationsService) {}
 

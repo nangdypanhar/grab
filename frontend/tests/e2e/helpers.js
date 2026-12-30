@@ -45,3 +45,9 @@ export async function downloadOf(page, trigger) {
     bytes: fs.readFileSync(await download.path()),
   };
 }
+
+/* Chooses an option of the dropdown with this label */
+export async function pick(page, label, option) {
+  await page.getByRole('combobox', { name: label, exact: true }).click();
+  await page.getByRole('option', { name: option, exact: true }).click();
+}

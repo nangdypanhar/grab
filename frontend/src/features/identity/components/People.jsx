@@ -3,7 +3,9 @@ import {
   ActionError,
   Avatar,
   Button,
+  Card,
   Dialog,
+  DialogTitle,
   Field,
   FilterLinks,
   Form,
@@ -85,7 +87,8 @@ export function People({ session, role }) {
   const [inviting, setInviting] = useState(false);
   const [leaving, setLeaving] = useState(null);
   const [asking, setAsking] = useState(false);
-  if (!people.data) return <ReadState query={people} />;
+  if (!people.data)
+    return <ReadState page="list" query={people} label="Loading people" />;
 
   const at = SHOW.some(([key]) => key === role) ? role : '';
   const shown = people.data.filter((person) => !at || person.role === at);
@@ -144,7 +147,7 @@ export function People({ session, role }) {
         }))}
       />
       {!asking && !inviting && <ActionError error={access.error} />}
-      <section className="card">
+      <Card>
         <table className="table people">
           <caption className="sr">People with an account</caption>
           <thead>
@@ -177,18 +180,14 @@ export function People({ session, role }) {
             ))}
           </tbody>
         </table>
-      </section>
-      <Dialog
-        open={inviting}
-        onClose={() => setInviting(false)}
-        labelledBy="t-invite"
-      >
+      </Card>
+      <Dialog open={inviting} onClose={() => setInviting(false)}>
         <Form onSubmit={send}>
-          <h2 id="t-invite">Invite a reviewer</h2>
+          <DialogTitle focus={false}>Invite a reviewer</DialogTitle>
           <Field
             id="name"
             label="Full name"
-            error="Write a name"
+            error="Enter a name"
             data-autofocus
             maxLength={60}
           />
@@ -196,7 +195,7 @@ export function People({ session, role }) {
             id="email"
             label="Work email"
             type="email"
-            error="Write an email address, such as name@example.com"
+            error="Enter an email address"
           />
           <ActionError error={invite.error} />
           <div className="actions">
@@ -207,14 +206,8 @@ export function People({ session, role }) {
           </div>
         </Form>
       </Dialog>
-      <Dialog
-        open={asking}
-        onClose={() => setAsking(false)}
-        labelledBy="t-remove"
-      >
-        <h2 id="t-remove" tabIndex={-1} data-autofocus>
-          Remove access for {leaving?.name}?
-        </h2>
+      <Dialog open={asking} onClose={() => setAsking(false)}>
+        <DialogTitle>Remove access for {leaving?.name}?</DialogTitle>
         <p className="muted">
           They can no longer sign in. You can give access again later
         </p>

@@ -15,7 +15,7 @@ const NewPassword = () => (
     id="password"
     label="Password"
     type="password"
-    error="Use at least 8 characters"
+    error="Enter a password with at least 8 characters"
     hint="At least 8 characters"
     autoComplete="new-password"
     minLength={8}
@@ -82,7 +82,7 @@ export function AcceptInvitation({ token, onDone }) {
             id="email"
             label="Email"
             type="email"
-            error="Write your email address"
+            error="Enter your email address"
             autoComplete="username"
           />
           <NewPassword />

@@ -5,7 +5,7 @@
   gap: 1px;
   overflow: hidden;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--border) padding-box;
   box-shadow: var(--shadow-surface);
 }
@@ -241,6 +241,89 @@
 /* ---------- Organizer: what needs an action ---------- */
 .organizer .work {
   grid-template-rows: auto auto 1fr;
+}
+
+/* ---------- Next to review ---------- */
+.up-next-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px;
+}
+.up-next-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.up-next-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.up-next-name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.up-next-org {
+  margin-top: 4px;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--text-secondary);
+}
+.up-next-facts {
+  display: flex;
+  margin: 0;
+  padding: 12px 0;
+  border-radius: 12px;
+  background: var(--page);
+}
+.up-next-facts div {
+  flex: 1 1 auto;
+  padding: 0 14px;
+}
+.up-next-facts div + div {
+  border-left: 1px solid var(--border);
+}
+.up-next-facts dt {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+.up-next-facts dd {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.up-next .btn {
+  margin-top: auto;
+}
+.up-next .lines {
+  margin: 0 20px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+.up-next .lines b {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.up-next .lines span {
+  flex: none;
 }
 .todo {
   grid-row: span 2;
@@ -521,7 +604,7 @@ html:has(.decide) {
     width: 260px;
     margin: 0;
     padding: 12px;
-    border: 1px solid transparent;
+    border: 1px solid var(--border);
     border-radius: 16px;
     background: var(--surface);
     box-shadow: var(--shadow-raised);
@@ -643,6 +726,17 @@ main:has(.decide) {
 main > .decide {
   margin-top: auto;
 }
+/* Only the bar goes from side to side. The rest keeps the width of every other page */
+main:has(.decide):not(.review) > :not(.decide, dialog) {
+  width: 100%;
+  max-width: var(--page-width);
+  margin-inline: auto;
+}
+@media (min-width: 1024px) {
+  main:not(.review) > .decide {
+    padding-inline: max(28px, calc((100% + 56px - var(--page-width)) / 2));
+  }
+}
 @media (max-width: 639px) {
   .tasks li {
     flex-wrap: wrap;
@@ -697,25 +791,15 @@ main > .decide {
   color: var(--text-muted);
   pointer-events: none;
 }
-.search-in input,
-.day input {
-  height: 44px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface);
-  font: inherit;
-  color: inherit;
-}
 .search-in input {
-  width: 100%;
   padding: 0 16px 0 46px;
-  font-size: 16px;
+  border-color: var(--border);
 }
 .search-in input:hover,
 .day input:hover {
   border-color: var(--primary);
 }
-.sift .is-on select {
+.sift .is-on .select {
   border-color: var(--primary);
   background-color: var(--primary-soft);
   color: var(--primary);
@@ -733,9 +817,10 @@ main > .decide {
   color: var(--text-secondary);
 }
 .day input {
+  width: auto;
   padding: 0 14px;
   font-size: 14px;
-  color: var(--text);
+  border-color: var(--border);
 }
 .order {
   display: inline-flex;
@@ -780,14 +865,19 @@ main > .decide {
     flex: 1;
     font-size: 16px;
   }
-  .sift .pick-one select {
-    font-size: 16px;
-  }
 }
 @media print {
   .sift {
     display: none;
   }
+}
+
+/* ---------- The details that a reviewer reads ---------- */
+.details-file {
+  margin-top: 12px;
+}
+.details-file + .details {
+  margin-top: 20px;
 }
 
 /* ---------- The organizer's own proposal ---------- */
@@ -842,6 +932,38 @@ main > .decide {
 }
 .your-proposal .sums {
   margin: 0;
+}
+.contacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 24px;
+}
+.contacts dt {
+  margin-bottom: 12px;
+  color: var(--text-secondary);
+}
+.contacts dd {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.contact-person div {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 16px;
+}
+.contact-person dt {
+  margin: 0;
+  font-weight: 400;
+}
+.contact-person div + div {
+  margin-top: 12px;
+}
+.contacts dd + dd {
+  margin-top: 8px;
+}
+.your-proposal h2 .muted {
+  margin-left: 8px;
+  font-weight: 400;
 }
 .your-proposal .sums dd {
   min-width: 0;

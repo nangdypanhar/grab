@@ -33,7 +33,7 @@ import {
   ResetPasswordScreen,
 } from './screens/LinkScreens.jsx';
 
-/* handle.compact: the sidebar shows icons only. handle.review: the page uses the full height */
+/* handle.review: the page uses the full height */
 const page = (path, Component, handle) =>
   path === ''
     ? { index: true, Component, handle }
@@ -99,10 +99,9 @@ export const router = createBrowserRouter([
           page('', SummaryScreen),
           page('decline', DeclineScreen),
           demoPage('analysis', AnalysisScreen, '..', {
-            compact: true,
             review: true,
           }),
-          page('offer', ReviewerOfferScreen, { compact: true }),
+          page('offer', ReviewerOfferScreen),
           demoPage('discussion', ReviewerDiscussionScreen, '..'),
         ],
       },

@@ -1,4 +1,4 @@
-import { ErrorText, Icon } from '@/shared/ui/index.js';
+import { ErrorText, Icon, IconButton } from '@/shared/ui/index.js';
 import { messageOf } from '@/shared/api/index.js';
 import { PdfPreview } from './PdfPreview.jsx';
 import '../documents.css';
@@ -22,34 +22,37 @@ export function AttachButton({ session, attachment, id = 'file' }) {
         </>
       )}
       {/* One label in both states, so the field keeps the keyboard focus */}
-      <label
-        className={`pick ${document ? 'icon-btn' : 'btn btn-line'}`}
+      <IconButton
+        asChild
+        className={document ? 'pick' : 'pick w-auto px-6'}
         data-tip={document ? 'Replace' : undefined}
       >
-        <Icon name={document ? 'refresh-cw' : 'paperclip'} />
-        <span className={document ? 'sr' : undefined}>
-          {document
-            ? `Replace ${document.name}`
-            : isSaving
-              ? 'Saving the PDF'
-              : 'Add a PDF'}
-        </span>
-        <input
-          className="sr"
-          type="file"
-          id={id}
-          accept=".pdf,application/pdf"
-          aria-describedby={error ? `${id}-error` : undefined}
-          onChange={(event) => {
-            const [file] = event.target.files;
-            event.target.value = '';
-            attach(file);
-          }}
-        />
-      </label>
+        <label>
+          <Icon name={document ? 'refresh-cw' : 'paperclip'} />
+          <span className={document ? 'sr' : undefined}>
+            {document
+              ? `Replace ${document.name}`
+              : isSaving
+                ? 'Saving the PDF'
+                : 'Add a PDF'}
+          </span>
+          <input
+            className="sr"
+            type="file"
+            id={id}
+            accept=".pdf,application/pdf"
+            aria-describedby={error ? `${id}-error` : undefined}
+            onChange={(event) => {
+              const [file] = event.target.files;
+              event.target.value = '';
+              attach(file);
+            }}
+          />
+        </label>
+      </IconButton>
       {document && (
-        <button
-          className="icon-btn is-danger"
+        <IconButton
+          className="is-danger"
           type="button"
           data-tip="Remove"
           onClick={remove}
@@ -57,7 +60,7 @@ export function AttachButton({ session, attachment, id = 'file' }) {
         >
           <Icon name="trash" />
           <span className="sr">Remove {document.name}</span>
-        </button>
+        </IconButton>
       )}
       {error && (
         <div role="alert">

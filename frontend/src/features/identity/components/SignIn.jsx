@@ -34,7 +34,7 @@ function SignInForm({ viewLink, demo, onDone }) {
           label="Email"
           type="email"
           defaultValue={demo?.email}
-          error="Write your email address"
+          error="Enter your email address"
           autoComplete="username"
         />
         <Field
@@ -42,7 +42,7 @@ function SignInForm({ viewLink, demo, onDone }) {
           label="Password"
           type="password"
           defaultValue={demo?.password}
-          error="Write your password"
+          error="Enter your password"
           autoComplete="current-password"
         />
         <ActionError error={signIn.error} />
@@ -80,7 +80,7 @@ function ForgotForm({ viewLink, onView }) {
           id="email"
           label="Email"
           type="email"
-          error="Write your email address"
+          error="Enter your email address"
           autoComplete="username"
         />
         <ActionError error={send.error} />
@@ -113,14 +113,14 @@ function CreateForm({ viewLink, onDone }) {
         <Field
           id="name"
           label="Full name"
-          error="Write your name"
+          error="Enter your name"
           autoComplete="name"
           maxLength={60}
         />
         <Field
           id="org"
           label="Organization"
-          error="Write the name of your organization"
+          error="Enter the name of your organization"
           autoComplete="organization"
           maxLength={60}
         />
@@ -128,14 +128,14 @@ function CreateForm({ viewLink, onDone }) {
           id="email"
           label="Email"
           type="email"
-          error="Write your email address"
+          error="Enter your email address"
           autoComplete="email"
         />
         <Field
           id="password"
           label="Password"
           type="password"
-          error="Use at least 8 characters"
+          error="Enter a password with at least 8 characters"
           hint="At least 8 characters"
           autoComplete="new-password"
           minLength={8}

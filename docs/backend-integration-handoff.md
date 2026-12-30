@@ -20,7 +20,7 @@ The accepted screen has a checklist with a role per item. The workflow can recor
 
 ## Use the endpoint paths the frontend already calls
 
-Paths below are relative to `VITE_API_URL`, which defaults to `/api`. The adapter links contain the request methods and payloads. Keep API paths separate from the React page routes.
+Paths below are relative to `VITE_API_URL`, which defaults to `/api/v1`. The adapter links contain the request methods and payloads. Keep API paths separate from the React page routes.
 
 | Area | Methods and paths | Contract source |
 | --- | --- | --- |
@@ -71,6 +71,6 @@ For each write, get the actor from the session, validate case access and payload
 2. **Manual workflow.** Implement assignment, clarification and answer drafts, public messages and private notes, offer drafts, send, changes, acceptance and decline. Prove the full path with a manual offer. Run retries and competing-action tests for duplicate submissions and overwritten offers.
 3. **Analysis and live operations.** Add PDF extraction and evidence-backed analysis, then the agreed approval path and remaining account invite/reset integration. Keep reviewers able to handle proposals with missing or failed analysis. Test PDF revision → stale analysis → rerun against the new version.
 
-For local live verification, route `/api` from Vite to NestJS and align the prefix on both sides. Set `VITE_DATA_MODE=live` and `VITE_API_URL=/api` in `frontend/.env.development.local`. The switch applies to the whole frontend, so run the first integration check through the routes built in that slice. Keep mock-mode tests available for the wider UI. On deployment, route `/api` to NestJS before the SPA fallback serves `index.html`.
+For local live verification, route `/api` from Vite to NestJS and align the prefix on both sides. Set `VITE_DATA_MODE=live` and `VITE_API_URL=/api/v1` in `frontend/.env.development.local`. The switch applies to the whole frontend, so run the first integration check through the routes built in that slice. Keep mock-mode tests available for the wider UI. On deployment, route `/api` to NestJS before the SPA fallback serves `index.html`.
 
 **First live acceptance check** — Sign in as an organizer, submit a test PDF, sign in as a reviewer, open the PDF, send an in-kind offer, and accept it as the organizer. Reload both accounts and confirm the same proposal and accepted offer version. Also verify inaccessible IDs, reviewer-only data, idempotent retries, and a stale response to a superseded offer. Use [submission tests](../frontend/tests/e2e/submission.spec.js) and [lifecycle tests](../frontend/tests/e2e/lifecycle.spec.js) as scenarios for the live API checks.

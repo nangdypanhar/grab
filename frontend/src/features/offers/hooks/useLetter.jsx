@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Dialog, DialogHead, Icon } from '@/shared/ui/index.js';
 import { Letter } from '../components/OfferBits.jsx';
 
-/* Paper gets the letter only. The dialog is in the page while it is closed, so it can be printed */
+/* Paper gets the letter only. A closed dialog is not in the page, so the paper has its own copy */
 function printLetter() {
   const letter = document.getElementById('offer-letter');
   letter.classList.add('on-paper');
@@ -28,20 +28,16 @@ export function useLetter(proposal, offer) {
       </div>
     ),
     dialog: offer && (
-      <Dialog
-        id="offer-letter"
-        className="letter"
-        open={open}
-        onClose={() => setOpen(false)}
-        labelledBy="t-letter"
-      >
-        <DialogHead
-          id="t-letter"
-          title="Offer letter"
-          onClose={() => setOpen(false)}
-        />
-        <Letter proposal={proposal} offer={offer} />
-      </Dialog>
+      <>
+        <div id="offer-letter" className="letter paper">
+          <h2>Offer letter</h2>
+          <Letter proposal={proposal} offer={offer} />
+        </div>
+        <Dialog className="letter" open={open} onClose={() => setOpen(false)}>
+          <DialogHead title="Offer letter" onClose={() => setOpen(false)} />
+          <Letter proposal={proposal} offer={offer} />
+        </Dialog>
+      </>
     ),
   };
 }

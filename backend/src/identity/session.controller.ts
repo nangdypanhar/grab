@@ -32,7 +32,7 @@ export const SESSION_EXAMPLE = {
   permissions: ['proposals:review', 'offers:write'],
 };
 
-@Controller('session')
+@Controller({ path: 'session', version: '1' })
 export class SessionController {
   constructor(
     private readonly portals: PortalService,

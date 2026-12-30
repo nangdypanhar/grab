@@ -97,11 +97,11 @@ describe('evaluation worker with synthetic adapters', () => {
   });
 
   const analyses = async (id: string) =>
-    (await reviewer.get(`/api/proposals/${id}`).expect(200)).body.events.filter(
+    (await reviewer.get(`/api/v1/proposals/${id}`).expect(200)).body.events.filter(
       (e: { type: string }) => e.type === 'analysis',
     );
   const state = async (id: string) =>
-    (await reviewer.get(`/api/proposals/${id}`).expect(200)).body.analysis;
+    (await reviewer.get(`/api/v1/proposals/${id}`).expect(200)).body.analysis;
 
   async function addVersion(proposalId: string, version: number) {
     await test.owner.query(
@@ -181,7 +181,7 @@ describe('evaluation worker with synthetic adapters', () => {
       'Not Found',
     );
     expect(
-      JSON.stringify((await owner.get(`/api/proposals/${sent.id}`)).body),
+      JSON.stringify((await owner.get(`/api/v1/proposals/${sent.id}`)).body),
     ).not.toContain('analysis');
     await command(reviewer, sent.id, 'analysis', { score: 100 }).expect(400);
   });
@@ -348,10 +348,10 @@ describe('evaluation worker with synthetic adapters', () => {
     const { case: sent } = await submit(owner);
     const { analysisId } = await service.queue(staff, sent.id, 1);
     const admin = await signedIn(test, 'dara.k@example.com');
-    const current = (await admin.get('/api/company/config').expect(200)).body;
+    const current = (await admin.get('/api/v1/company/config').expect(200)).body;
     const { version, createdAt: _at, createdBy: _by, ...config } = current;
     await admin
-      .post('/api/company/config-versions')
+      .post('/api/v1/company/config-versions')
       .send({ baseVersion: version, config })
       .expect(201);
     // The run is still queued and no worker is running: an offer goes out all the same

@@ -138,13 +138,9 @@ export function DecisionBar(props) {
     <div className="decide">
       {side.length > 0 && (
         <>
-          <button
-            className="btn btn-line more"
-            type="button"
-            popoverTarget="more"
-          >
+          <Button className="more" popoverTarget="more">
             More
-          </button>
+          </Button>
           <div id="more" popover="auto">
             {side}
           </div>

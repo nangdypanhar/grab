@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import { Link } from 'react-router';
 import {
   ButtonLink,
+  Card,
   Icon,
   IconList,
   Lines,
@@ -12,41 +13,8 @@ import {
 import { isMock } from '@/shared/api/index.js';
 import { capitalize, day, many, num, paths, usd } from '@/shared/lib/index.js';
 import { GIFT_ICONS, isYourTurn, lastEvent, wishes } from '../model.js';
-import { nextStepOf } from '../nextStep.js';
+import { nextStepOf, progressOf } from '../nextStep.js';
 import { ProposalHeader } from './CaseBits.jsx';
-
-/* Questions belong to the review, so the line never moves back */
-function progressOf(proposal) {
-  const { stage, offer } = proposal;
-  const at = {
-    new: 1,
-    asked: 1,
-    replied: 1,
-    offer: 2,
-    changes: 2,
-    accepted: 4,
-    declined: 4,
-  }[stage];
-  const last =
-    { accepted: 'Accepted', declined: 'Declined' }[stage] ?? 'Decision';
-  return ['Submitted', 'In review', 'Offer', last].map((label, i) => {
-    const skipped = i === 2 && stage === 'declined' && !offer;
-    return {
-      label,
-      state: skipped
-        ? 'skip'
-        : i === 3 && stage === 'declined'
-          ? 'no'
-          : i < at
-            ? 'done'
-            : i === at
-              ? isYourTurn(proposal, 'organizer')
-                ? 'mine'
-                : 'wait'
-              : '',
-    };
-  });
-}
 
 function historyOf(proposal) {
   const words = {
@@ -119,7 +87,7 @@ function YourProposal({ proposal, renderFile }) {
     ...(documentOnly ? [['Organization', proposal.org]] : []),
   ].filter(([, value]) => value);
   return (
-    <section className="card your-proposal">
+    <Card className="your-proposal">
       <div className="card-head">
         <h2>Your proposal</h2>
         <span className="muted">{proposal.ref}</span>
@@ -157,7 +125,7 @@ function YourProposal({ proposal, renderFile }) {
           </div>
         ))}
       </dl>
-    </section>
+    </Card>
   );
 }
 
@@ -196,10 +164,10 @@ export function OrganizerCase({ proposal, renderFile }) {
       >
         <h2 className="lead">{title}</h2>
         <p className="say">{text}</p>
-        <Stages items={progressOf(proposal)} />
+        <Stages items={progressOf(proposal, 'organizer')} />
       </WideTicket>
       <div className="pair">
-        <section className="card">
+        <Card>
           <h2>History</h2>
           <Steps items={historyOf(proposal)} />
           {declined?.text && (
@@ -207,7 +175,7 @@ export function OrganizerCase({ proposal, renderFile }) {
               <Lines text={declined.text} />
             </p>
           )}
-        </section>
+        </Card>
         <YourProposal proposal={proposal} renderFile={renderFile} />
       </div>
     </>
@@ -263,7 +231,7 @@ export function ProposalSent({ proposal }) {
           )}
         </dl>
       </WideTicket>
-      <section className="card">
+      <Card>
         <h2>What happens next</h2>
         <Steps
           items={[
@@ -282,7 +250,7 @@ export function ProposalSent({ proposal }) {
             { state: 'mine', title: 'You accept, ask for changes or decline' },
           ]}
         />
-      </section>
+      </Card>
     </>
   );
 }

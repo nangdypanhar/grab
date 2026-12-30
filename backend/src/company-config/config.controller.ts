@@ -17,7 +17,7 @@ const EXAMPLE = {
   ...GRAB_CONFIG,
 };
 
-@Controller('company')
+@Controller({ path: 'company', version: '1' })
 export class ConfigController {
   constructor(private readonly configs: ConfigService) {}
 

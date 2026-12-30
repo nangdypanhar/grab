@@ -1,6 +1,12 @@
 import { useEffect } from 'react';
 import { Link, useNavigationType, useSearchParams } from 'react-router';
-import { Avatar, Button, FilterLinks, ReadState } from '@/shared/ui/index.js';
+import {
+  Avatar,
+  Button,
+  FilterLinks,
+  ReadState,
+  Select,
+} from '@/shared/ui/index.js';
 import { isMock } from '@/shared/api/index.js';
 import { daysBetween, many } from '@/shared/lib/index.js';
 import {
@@ -23,7 +29,7 @@ import { QueueFilters } from './QueueFilters.jsx';
 
 /* [title, the order it stands for, how that order runs] */
 const COLUMNS = [
-  ['Event', 'date', 'ascending'],
+  ['Proposal', 'date', 'ascending'],
   ['Status'],
   ['AI score', 'score', 'descending'],
   ['Waiting', 'waiting', 'descending'],
@@ -44,8 +50,8 @@ function QueueRow({ proposal, renderScore, onOpen }) {
         >
           <DateTile date={proposal.date} />
           <span className="event-text">
-            <b>{proposal.name}</b>
-            <span className="muted">{proposal.org}</span>
+            <b>{proposal.org}</b>
+            <span className="muted">{proposal.name}</span>
           </span>
         </Link>
       </th>
@@ -98,7 +104,8 @@ export function ProposalQueue({ session, scores, renderScore }) {
         preventScrollReset: true,
       });
   });
-  if (!query.data) return <ReadState query={query} />;
+  if (!query.data)
+    return <ReadState page="list" query={query} label="Loading proposals" />;
   const { inView, shown } = queueRows(query.data, view, session.accountId);
   /* Another filter or order starts at the first page */
   const search = (change) => queueSearch({ ...view, page: 1, ...change });
@@ -138,20 +145,16 @@ export function ProposalQueue({ session, scores, renderScore }) {
             Only mine
           </Button>
           <div className="pick-one">
-            <label className="sr" htmlFor="sort">
-              Order
-            </label>
-            <select
+            <Select
               id="sort"
+              label="Order"
               value={view.sort}
-              onChange={(event) => change({ sort: event.target.value })}
-            >
-              {Object.entries(SORTS).map(([key, [name]]) => (
-                <option key={key} value={key}>
-                  {name}
-                </option>
-              ))}
-            </select>
+              onChange={(sort) => change({ sort })}
+              options={Object.entries(SORTS).map(([key, [name]]) => [
+                key,
+                name,
+              ])}
+            />
           </div>
         </div>
       </div>
@@ -173,7 +176,7 @@ export function ProposalQueue({ session, scores, renderScore }) {
         onChange={change}
       />
       <ProposalTable
-        className="card"
+        card
         title="Proposals"
         caption={`${
           view.stages.map((stage) => STAGES[stage].reviewer[0]).join(' and ') ||

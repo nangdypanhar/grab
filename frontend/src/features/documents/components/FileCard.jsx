@@ -1,4 +1,4 @@
-import { Icon } from '@/shared/ui/index.js';
+import { Icon, IconButton } from '@/shared/ui/index.js';
 import { day } from '@/shared/lib/index.js';
 import { useDownload } from '../hooks/useDocuments.js';
 import { PdfPreview } from './PdfPreview.jsx';
@@ -21,15 +21,14 @@ export function FileCard({ session, document }) {
       <div className="upload-actions">
         <PdfPreview session={session} document={document} />
         {!document.sample && (
-          <button
-            className="icon-btn"
+          <IconButton
             type="button"
             data-tip="Download"
             onClick={() => download(document)}
           >
             <Icon name="download" />
             <span className="sr">Download {document.name}</span>
-          </button>
+          </IconButton>
         )}
       </div>
     </div>

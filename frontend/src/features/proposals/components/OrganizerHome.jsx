@@ -1,11 +1,13 @@
 import { Link, useSearchParams } from 'react-router';
 import {
   ButtonLink,
+  Card,
   FilterLinks,
   Icon,
   ReadState,
   Tag,
   Tear,
+  EmptyState,
 } from '@/shared/ui/index.js';
 import { day, dayTime, paths, today } from '@/shared/lib/index.js';
 import {
@@ -141,7 +143,10 @@ function OwnProposals({ proposals, draft, session }) {
 export function OrganizerHome({ session }) {
   const query = useProposals(session);
   const draft = useDraft(session).data;
-  if (!query.data) return <ReadState query={query} />;
+  if (!query.data)
+    return (
+      <ReadState page="home" query={query} label="Loading your proposals" />
+    );
   const all = query.data.toSorted(OWN_SORTS.turn[1]);
   const todo = all.filter((p) => isYourTurn(p, 'organizer'));
   const withGrab = all.filter((p) =>
@@ -166,7 +171,7 @@ export function OrganizerHome({ session }) {
         </ButtonLink>
       </div>
       <div className="work">
-        <section className="card wide ticket todo">
+        <Card className="wide ticket todo">
           <div className="stub dark">
             <span className="corner">
               <Icon name="inbox" />
@@ -205,8 +210,8 @@ export function OrganizerHome({ session }) {
               </li>
             )}
           </ul>
-        </section>
-        <section className="card slim stat">
+        </Card>
+        <Card className="slim stat">
           <h2 className="stat-label">
             <Icon name="hourglass" />
             With Grab
@@ -229,8 +234,8 @@ export function OrganizerHome({ session }) {
               'Nothing is under review'
             )}
           </p>
-        </section>
-        <section className="card slim stat">
+        </Card>
+        <Card className="slim stat">
           <h2 className="stat-label">
             <Icon name="circle-check" />
             Accepted
@@ -246,16 +251,27 @@ export function OrganizerHome({ session }) {
               'No event ahead'
             )}
           </p>
-        </section>
-        <section className="card full own">
+        </Card>
+        <Card className="full own">
           <h2>All proposals</h2>
           {(all.length > 0 || draft) && (
             <OwnProposals proposals={all} draft={draft} session={session} />
           )}
           {!all.length && !draft && (
-            <p className="muted none">You have not sent a proposal yet</p>
+            <EmptyState
+              icon="file-plus"
+              title="No proposals yet"
+              level="h3"
+              action={
+                <ButtonLink kind="main" to={paths.organizer.newProposal}>
+                  New proposal
+                </ButtonLink>
+              }
+            >
+              You have not sent a proposal yet
+            </EmptyState>
           )}
-        </section>
+        </Card>
       </div>
     </>
   );

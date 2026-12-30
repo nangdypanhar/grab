@@ -24,7 +24,7 @@ const EXAMPLE = {
   note: '',
 };
 
-@Controller('proposals/:id/offer-draft')
+@Controller({ path: 'proposals/:id/offer-draft', version: '1' })
 @SignedIn('staff')
 export class OffersController {
   constructor(private readonly offers: OffersService) {}

@@ -17,7 +17,7 @@ export default defineConfig({
     {
       command: 'npm run build && node test/live-server.mjs',
       cwd: '../backend',
-      url: 'http://localhost:3101/api/health',
+      url: 'http://localhost:3101/api/v1/health',
       reuseExistingServer: false,
       timeout: 180_000,
     },
@@ -25,7 +25,7 @@ export default defineConfig({
       command: 'npm run build && npm run preview -- --port 4175 --strictPort',
       env: {
         VITE_DATA_MODE: 'live',
-        VITE_API_URL: '/api',
+        VITE_API_URL: '/api/v1',
         API_PROXY_TARGET: 'http://localhost:3101',
       },
       url: 'http://localhost:4175',

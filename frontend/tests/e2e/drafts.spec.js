@@ -40,7 +40,7 @@ test('the PDF of an answer is part of the draft, and it is the one that is sent'
   await enter(page, 'reviewer', `${REV}/riverside-music-weekend`);
   const { bytes } = await downloadOf(
     page,
-    page.getByRole('button', { name: /My_Revised\.pdf/ }).first(),
+    page.getByRole('button', { name: 'Download My_Revised.pdf' }),
   );
   expect(bytes.equals(PDF)).toBe(true);
   expect(problems).toEqual([]);

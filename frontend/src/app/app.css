@@ -14,12 +14,24 @@
 }
 
 /* ---------- Frame ---------- */
+/* Registered as a length, so that it can move together with the sidebar */
+@property --page-width {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 1400px;
+}
+/* The page fills the window beside the sidebar, with 96px on each side. Beyond 2000px the lines get too long */
 .app {
+  --page-width: clamp(1400px, 100vw - 240px - 192px, 2000px);
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr);
   min-height: 100vh;
+  transition:
+    grid-template-columns 0.24s ease,
+    --page-width 0.24s ease;
 }
 .app.narrow {
+  --page-width: clamp(1568px, 100vw - 72px - 192px, 2000px);
   grid-template-columns: 72px minmax(0, 1fr);
 }
 .sidebar {
@@ -33,12 +45,13 @@
   top: 0;
   z-index: 30;
   height: 100vh;
-  overflow-y: auto;
+  overflow: hidden auto;
   container: side / inline-size;
   display: flex;
   flex-direction: column;
   padding: 0 16px 16px;
   border-right: 1px solid var(--nav-divider);
+  transition: padding 0.24s ease;
 }
 .narrow .sidebar {
   padding: 0 12px;
@@ -50,10 +63,12 @@
   height: 76px;
   padding: 4px 12px 0;
   flex: none;
+  overflow: hidden;
   border-bottom: 1px solid var(--nav-divider);
 }
 .logo img {
   display: block;
+  flex: none;
   width: 176px;
   height: auto;
   filter: brightness(0) invert(1);
@@ -73,6 +88,8 @@
   line-height: 16px;
   font-weight: 500;
   color: var(--nav-label);
+  white-space: nowrap;
+  transition: margin 0.16s;
 }
 .sidebar nav ul + .nav-title {
   margin: 20px 0 8px;
@@ -95,7 +112,14 @@
     color 0.16s;
 }
 .nav-item .icon {
+  flex: none;
   color: var(--green-300);
+}
+/* While the sidebar closes, a name is cut off and does not wrap */
+.nav-item > span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
 }
 .nav-item:hover {
   background: var(--nav-hover);
@@ -158,14 +182,7 @@
   pointer-events: none;
 }
 .search input {
-  width: 100%;
-  height: 44px;
   padding: 0 76px 0 44px;
-  border: 1px solid var(--border-strong);
-  border-radius: 12px;
-  background: var(--surface);
-  font-size: 16px;
-  caret-color: var(--primary);
 }
 .search input::placeholder {
   color: var(--text-muted);
@@ -217,7 +234,7 @@
 }
 .results {
   background: var(--surface);
-  border: 1px solid transparent;
+  border: 1px solid var(--border);
   border-radius: 16px;
   box-shadow: var(--shadow-raised);
   color: var(--text);
@@ -277,8 +294,8 @@
   }
   .nav-item {
     position: relative;
-    justify-content: center;
-    padding: 0;
+    /* The icon keeps its place while the width changes */
+    padding: 0 0 0 13.5px;
   }
   .nav-item > span {
     position: absolute;
@@ -290,10 +307,9 @@
     background: var(--nav-surface);
     color: #fff;
     font-size: 14px;
-    white-space: nowrap;
+    overflow: visible;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.16s;
   }
   .nav-item > span::before {
     content: '';
@@ -303,6 +319,7 @@
   .nav-item:hover > span,
   .nav-item:focus-visible > span {
     opacity: 1;
+    transition: opacity 0.16s;
   }
   .nav-item:hover > span {
     pointer-events: auto;
@@ -323,9 +340,18 @@
     right: -6px;
   }
 }
+/* There is no room above it */
+.side-btn::after {
+  top: calc(100% + 8px);
+  bottom: auto;
+}
 @media (max-width: 1023px) {
   .app {
     grid-template-columns: 72px minmax(0, 1fr);
+  }
+  /* No room for an open sidebar here */
+  .side-btn {
+    display: none;
   }
   .sidebar {
     padding: 0 12px;
@@ -362,6 +388,7 @@
   .logo-top img {
     display: block;
     width: 48px;
+    height: 22px;
     object-fit: cover;
     object-position: left;
   }
@@ -613,4 +640,30 @@
 button.nav-item {
   width: 100%;
   text-align: left;
+}
+
+/* ---------- The frame while the session is loading ---------- */
+/* On the dark sidebar the bars are lighter than the ground */
+.opening .sidebar [data-slot] {
+  background: var(--nav-hover);
+}
+.opening-nav {
+  padding-top: 44px;
+}
+.opening-nav:last-child {
+  margin-top: auto;
+}
+.opening .nav-item:hover {
+  background: none;
+}
+/* The narrow sidebar has icons only */
+@container side (max-width: 100px) {
+  .opening-name {
+    display: none;
+  }
+}
+/* No session and no frame: the message has the whole screen */
+.door-closed {
+  justify-content: center;
+  min-height: 100dvh;
 }

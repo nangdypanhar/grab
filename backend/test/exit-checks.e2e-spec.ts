@@ -30,7 +30,7 @@ const tokenIn = (text: string) =>
   new URL(text.split('\n').at(-1)!).searchParams.get('token')!;
 const bytes = (agent: Browser, id: string) =>
   agent
-    .get(`/api/documents/${id}/content`)
+    .get(`/api/v1/documents/${id}/content`)
     .buffer()
     .parse((res, done) => {
       const chunks: Buffer[] = [];
@@ -81,22 +81,43 @@ describe('exit checks', () => {
 
   describe('API boundary', () => {
     it('answers every failure as { message }, also on unknown paths', async () => {
-      const missing = await browser(test).get('/api/nothing-here').expect(404);
+      const missing = await browser(test).get('/api/v1/nothing-here').expect(404);
       expect(missing.type).toBe('application/json');
       expect(missing.body).toEqual({ message: 'Not found' });
       const invalid = await browser(test)
-        .post('/api/session')
+        .post('/api/v1/session')
         .send({ email: 'maly.s@example.com' })
         .expect(400);
       expect(Object.keys(invalid.body)).toEqual(['message']);
-      await browser(test).get('/').expect(200);
+      await browser(test).get('/api/v1').expect(200);
+    });
+
+    it('answers under /api/v1 only', async () => {
+      await browser(test).get('/api/v1/health').expect(200);
+      for (const path of ['/', '/health', '/api/health', '/api/session'])
+        await browser(test).get(path).expect(404);
+    });
+
+    it('refuses a write from another site, evaluations apart', async () => {
+      const forged = (path: string) =>
+        browser(test).post(path).set('Origin', 'http://evil.test');
+      for (const path of [
+        'session',
+        'accounts',
+        'proposals',
+        'documents',
+        'proposal-evaluations-other',
+      ])
+        await forged(`/api/v1/${path}`).expect(403);
+      // Past the origin check, stopped because there is no file
+      await forged('/api/v1/proposal-evaluations').expect(400);
     });
 
     it('describes health, the cookie and no credential', async () => {
       const { text, body } = await browser(test)
-        .get('/api/openapi.json')
+        .get('/api/v1/openapi.json')
         .expect(200);
-      expect(Object.keys(body.paths)).toContain('/api/health');
+      expect(Object.keys(body.paths)).toContain('/api/v1/health');
       expect(JSON.stringify(body.components.securitySchemes)).toContain(
         'cookie',
       );
@@ -105,21 +126,25 @@ describe('exit checks', () => {
     });
 
     it('describes exactly the supported routes, uploads and downloads', async () => {
-      const { paths } = (await browser(test).get('/api/openapi.json')).body;
+      const { paths } = (await browser(test).get('/api/v1/openapi.json')).body;
       const routes = Object.entries(paths as Record<string, object>)
         .flatMap(([path, methods]) =>
           Object.keys(methods).map((method) => `${method} ${path}`),
         )
         .sort((a, b) => a.localeCompare(b));
+      // A controller without a version would answer on /api/... instead
+      expect(
+        Object.keys(paths).filter((path) => !/^\/api\/v\d+(\/|$)/.test(path)),
+      ).toEqual([]);
       expect(routes).toMatchSnapshot();
-      expect(paths['/api/documents'].post.requestBody.content).toHaveProperty(
+      expect(paths['/api/v1/documents'].post.requestBody.content).toHaveProperty(
         'multipart/form-data',
       );
       expect(
-        paths['/api/documents/{id}/content'].get.responses['200'].content,
+        paths['/api/v1/documents/{id}/content'].get.responses['200'].content,
       ).toHaveProperty('application/pdf');
-      expect(paths['/api/proposals'].get.security).toBeDefined();
-      expect(paths['/api/proposals'].get.responses).toHaveProperty('default');
+      expect(paths['/api/v1/proposals'].get.security).toBeDefined();
+      expect(paths['/api/v1/proposals'].get.responses).toHaveProperty('default');
     });
   });
 
@@ -130,8 +155,8 @@ describe('exit checks', () => {
         `UPDATE sessions SET expires_at = now() - interval '1 second' WHERE user_id = $1`,
         [owner.accountId],
       );
-      await owner.get('/api/proposals').expect(401);
-      expect((await owner.get('/api/session')).body).toBeNull();
+      await owner.get('/api/v1/proposals').expect(401);
+      expect((await owner.get('/api/v1/session')).body).toBeNull();
     });
 
     it('keeps role and company out of reach of the profile', async () => {
@@ -141,8 +166,8 @@ describe('exit checks', () => {
         { companyId: crypto.randomUUID() },
         { name: 'A', accountId: crypto.randomUUID() },
       ])
-        await owner.patch('/api/account').send(change).expect(400);
-      expect((await owner.get('/api/session')).body).toMatchObject({
+        await owner.patch('/api/v1/account').send(change).expect(400);
+      expect((await owner.get('/api/v1/session')).body).toMatchObject({
         role: 'organizer',
         accountId: owner.accountId,
       });
@@ -151,15 +176,15 @@ describe('exit checks', () => {
 
   describe('companies and policy', () => {
     it('lets a reviewer read the policy and not administer it', async () => {
-      const current = (await reviewer.get('/api/company/config').expect(200))
+      const current = (await reviewer.get('/api/v1/company/config').expect(200))
         .body;
-      await reviewer.get('/api/company/config-versions').expect(403);
+      await reviewer.get('/api/v1/company/config-versions').expect(403);
       await reviewer
-        .post('/api/company/config-versions')
+        .post('/api/v1/company/config-versions')
         .send({ baseVersion: current.version, config: GRAB_CONFIG })
         .expect(403);
       await reviewer
-        .post('/api/people/invitations')
+        .post('/api/v1/people/invitations')
         .send({ name: 'A', email: 'a@example.com' })
         .expect(403);
     });
@@ -167,7 +192,7 @@ describe('exit checks', () => {
     it('refuses an expired password link', async () => {
       const owner = await organizer(test);
       await browser(test)
-        .post('/api/password-links')
+        .post('/api/v1/password-links')
         .send({ email: owner.email })
         .expect(204);
       const token = tokenIn(test.mails.at(-1)!.text);
@@ -176,7 +201,7 @@ describe('exit checks', () => {
         [owner.accountId],
       );
       await browser(test)
-        .post('/api/password-resets')
+        .post('/api/v1/password-resets')
         .send({ token, password: 'another-password' })
         .expect(400);
     });
@@ -185,12 +210,12 @@ describe('exit checks', () => {
       const email = `both-${Date.now()}@example.com`;
       const join = async (boss: Browser, host?: string) => {
         await boss
-          .post('/api/people/invitations')
+          .post('/api/v1/people/invitations')
           .send({ name: 'Two Companies', email })
           .expect(204);
         const agent = browser(test, host);
         const { body } = await agent
-          .post('/api/invitations/accept')
+          .post('/api/v1/invitations/accept')
           .send({
             token: tokenIn(test.mails.at(-1)!.text),
             email,
@@ -203,11 +228,11 @@ describe('exit checks', () => {
       const atRiverlight = await join(riverlight, RIVERLIGHT);
       expect(atRiverlight.id).toBe(atGrab.id);
       await admin
-        .put(`/api/people/${atGrab.id}/access`)
+        .put(`/api/v1/people/${atGrab.id}/access`)
         .send({ allowed: false })
         .expect(204);
-      await atGrab.agent.get('/api/proposals').expect(401);
-      await atRiverlight.agent.get('/api/proposals').expect(200);
+      await atGrab.agent.get('/api/v1/proposals').expect(401);
+      await atRiverlight.agent.get('/api/v1/proposals').expect(200);
     });
 
     it('changes staff roles and keeps one administrator', async () => {
@@ -224,18 +249,18 @@ describe('exit checks', () => {
         'oudom@riverlight.example',
         RIVERLIGHT,
       );
-      await oudom.get('/api/people').expect(200);
+      await oudom.get('/api/v1/people').expect(200);
 
       // Two administrators remove each other at the same moment
       const id = async (agent: Browser) =>
-        (await agent.get('/api/session')).body.accountId as string;
+        (await agent.get('/api/v1/session')).body.accountId as string;
       const [nitaId, oudomId] = [await id(riverlight), await id(oudom)];
       const answers = await together(
         ...companyLock('riverlight'),
         riverlight
-          .put(`/api/people/${oudomId}/access`)
+          .put(`/api/v1/people/${oudomId}/access`)
           .send({ allowed: false }),
-        oudom.put(`/api/people/${nitaId}/access`).send({ allowed: false }),
+        oudom.put(`/api/v1/people/${nitaId}/access`).send({ allowed: false }),
       );
       expect(answers.map((a) => a.status).sort((a, b) => a - b)).toEqual([
         204, 403,
@@ -257,7 +282,7 @@ describe('exit checks', () => {
 
     it('publishes one of two simultaneous versions and nothing invalid', async () => {
       const latest = async () =>
-        (await riverlight.get('/api/company/config').expect(200)).body;
+        (await riverlight.get('/api/v1/company/config').expect(200)).body;
       const {
         version,
         createdAt: _at,
@@ -266,7 +291,7 @@ describe('exit checks', () => {
       } = await latest();
       const publish = (change: object = {}) =>
         riverlight
-          .post('/api/company/config-versions')
+          .post('/api/v1/company/config-versions')
           .send({ baseVersion: version, config: { ...config, ...change } });
 
       for (const invalid of [
@@ -350,7 +375,7 @@ describe('exit checks', () => {
     it('takes one file, cleans its name and ignores a forged audience', async () => {
       const owner = await organizer(test);
       const two = await owner
-        .post('/api/documents')
+        .post('/api/v1/documents')
         .attach('file', pdf(), 'one.pdf')
         .attach('file', pdf(), 'two.pdf');
       expect(two.status).toBeGreaterThanOrEqual(400);
@@ -358,32 +383,32 @@ describe('exit checks', () => {
       expect(await documentsOf(owner.accountId)).toEqual([]);
 
       const { body } = await owner
-        .post('/api/documents')
+        .post('/api/v1/documents')
         .field('audience', 'staff')
         .attach('file', pdf(), '..\\..\\etc\\<evil>\u202Eplan?.pdf')
         .expect(201);
       expect(body.name).toBe('evilplan.pdf');
-      await reviewer.get(`/api/documents/${body.id}/content`).expect(404);
+      await reviewer.get(`/api/v1/documents/${body.id}/content`).expect(404);
     });
 
     it('shows an upload that is not submitted to nobody else', async () => {
       const owner = await organizer(test);
       const { body: document } = await upload(owner).expect(201);
-      const content = `/api/documents/${document.id}/content`;
+      const content = `/api/v1/documents/${document.id}/content`;
       await browser(test).get(content).expect(401);
-      await browser(test).delete(`/api/documents/${document.id}`).expect(401);
+      await browser(test).delete(`/api/v1/documents/${document.id}`).expect(401);
       for (const other of [
         await organizer(test),
         await organizer(test, RIVERLIGHT),
       ]) {
         await other.get(content).expect(404);
-        await other.delete(`/api/documents/${document.id}`).expect(404);
-        await other.patch('/api/proposal-draft').send({ document }).expect(404);
+        await other.delete(`/api/v1/documents/${document.id}`).expect(404);
+        await other.patch('/api/v1/proposal-draft').send({ document }).expect(404);
       }
       for (const staff of [reviewer, admin, riverlight]) {
         await staff.get(content).expect(404);
-        await staff.delete(`/api/documents/${document.id}`).expect(403);
-        await staff.patch('/api/proposal-draft').send({ document }).expect(403);
+        await staff.delete(`/api/v1/documents/${document.id}`).expect(403);
+        await staff.patch('/api/v1/proposal-draft').send({ document }).expect(403);
       }
       await owner.get(content).expect(200);
     });
@@ -419,27 +444,27 @@ describe('exit checks', () => {
       del.mockRestore();
       const [failed] = await documentsOf(owner.accountId);
       expect(failed.state).not.toBe('ready');
-      await owner.get(`/api/documents/${failed.id}/content`).expect(404);
+      await owner.get(`/api/v1/documents/${failed.id}/content`).expect(404);
 
       const { body: kept } = await upload(owner).expect(201);
       const stuck = vi
         .spyOn(store, 'delete')
         .mockRejectedValueOnce(new Error('disk'));
-      await owner.delete(`/api/documents/${kept.id}`).expect(204);
+      await owner.delete(`/api/v1/documents/${kept.id}`).expect(204);
       stuck.mockRestore();
-      await owner.get(`/api/documents/${kept.id}/content`).expect(404);
+      await owner.get(`/api/v1/documents/${kept.id}/content`).expect(404);
 
       const { document: linked } = await submit(owner);
       expect(await cleanUp()).toBeGreaterThanOrEqual(2);
       expect(await cleanUp()).toBe(0);
-      await reviewer.get(`/api/documents/${linked.id}/content`).expect(200);
+      await reviewer.get(`/api/v1/documents/${linked.id}/content`).expect(200);
       expect(await documentsOf(owner.accountId)).toEqual([
         expect.objectContaining({ id: linked.id, state: 'ready' }),
       ]);
 
       const [{ storage_key: key }] = await documentsOf(owner.accountId);
       await store.delete(key);
-      await reviewer.get(`/api/documents/${linked.id}/content`).expect(404);
+      await reviewer.get(`/api/v1/documents/${linked.id}/content`).expect(404);
     });
   });
 
@@ -454,7 +479,7 @@ describe('exit checks', () => {
     async function ready(owner: Awaited<ReturnType<typeof organizer>>) {
       const { body: document } = await upload(owner).expect(201);
       const { body: draft } = await owner
-        .patch('/api/proposal-draft')
+        .patch('/api/v1/proposal-draft')
         .send({ document })
         .expect(200);
       const submission = {
@@ -464,7 +489,7 @@ describe('exit checks', () => {
       };
       const send = (body: object = submission) =>
         owner
-          .post('/api/proposals')
+          .post('/api/v1/proposals')
           .set('Idempotency-Key', draft.submissionId)
           .send(body);
       return { document, submission, send };
@@ -474,10 +499,10 @@ describe('exit checks', () => {
       const owner = await organizer(test);
       const first = await ready(owner);
       const second = await ready(owner);
-      expect((await owner.get('/api/proposal-draft')).body.document.id).toBe(
+      expect((await owner.get('/api/v1/proposal-draft')).body.document.id).toBe(
         second.document.id,
       );
-      await owner.delete(`/api/documents/${first.document.id}`).expect(204);
+      await owner.delete(`/api/v1/documents/${first.document.id}`).expect(204);
     });
 
     it('takes the owner from the session, never from the request', async () => {
@@ -489,8 +514,8 @@ describe('exit checks', () => {
         ...submission,
         contact: { ...contact, email: other.email },
       }).expect(201);
-      expect((await other.get('/api/proposals')).body).toEqual([]);
-      expect((await other.get('/api/proposal-draft')).body).toBeNull();
+      expect((await other.get('/api/v1/proposals')).body).toEqual([]);
+      expect((await other.get('/api/v1/proposal-draft')).body).toBeNull();
     });
 
     it('keeps the draft when writing the case fails', async () => {
@@ -511,8 +536,8 @@ describe('exit checks', () => {
       } finally {
         await rows('DROP FUNCTION public.fail_write() CASCADE');
       }
-      expect((await owner.get('/api/proposals')).body).toEqual([]);
-      expect((await owner.get('/api/proposal-draft')).body.document.id).toBe(
+      expect((await owner.get('/api/v1/proposals')).body).toEqual([]);
+      expect((await owner.get('/api/v1/proposal-draft')).body.document.id).toBe(
         document.id,
       );
       await send().expect(201);
@@ -534,11 +559,11 @@ describe('exit checks', () => {
           await Promise.race([sending, wait()]);
           return judge(...args);
         });
-      const removed = await owner.delete(`/api/documents/${document.id}`);
+      const removed = await owner.delete(`/api/v1/documents/${document.id}`);
       const sent = await sending;
       spy.mockRestore();
       expect([sent.status, removed.status]).toEqual([201, 409]);
-      await reviewer.get(`/api/documents/${document.id}/content`).expect(200);
+      await reviewer.get(`/api/v1/documents/${document.id}/content`).expect(200);
       const [{ count }] = await rows(
         'SELECT count(*)::int AS count FROM documents WHERE proposal_id = $1',
         [sent.body.id],
@@ -549,21 +574,21 @@ describe('exit checks', () => {
     it('shows the reviewer the same reference, and remembers what was read', async () => {
       const owner = await organizer(test);
       const { case: opened } = await submit(owner);
-      const seen = (await reviewer.get(`/api/proposals/${opened.id}`)).body;
+      const seen = (await reviewer.get(`/api/v1/proposals/${opened.id}`)).body;
       expect([seen.ref, seen.date]).toEqual([opened.ref, '']);
       for (let load = 0; load < 2; load++)
         expect(
-          (await reviewer.get('/api/proposals')).body.map(
+          (await reviewer.get('/api/v1/proposals')).body.map(
             (p: { id: string }) => p.id,
           ),
         ).toContain(opened.id);
       const entry = opened.events[0].id;
       await reviewer
-        .post('/api/notifications/read')
+        .post('/api/v1/notifications/read')
         .send({ ids: [entry] })
         .expect(200);
       const again = await signedIn(test, 'maly.s@example.com');
-      expect((await again.get('/api/notifications/read')).body.ids).toContain(
+      expect((await again.get('/api/v1/notifications/read')).body.ids).toContain(
         entry,
       );
       // Other test files expect this reviewer to have read nothing

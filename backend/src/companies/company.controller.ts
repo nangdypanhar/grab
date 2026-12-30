@@ -11,7 +11,7 @@ const companySchema = z.strictObject({
 });
 const EXAMPLE = { id: '4c2a…', name: 'Grab', slug: 'grab' };
 
-@Controller('company')
+@Controller({ path: 'company', version: '1' })
 export class CompanyController {
   constructor(private readonly db: Db) {}
 

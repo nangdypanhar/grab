@@ -35,6 +35,8 @@ import {
   MessageCircleQuestionMark,
   Mic,
   Package,
+  PanelLeftClose,
+  PanelLeftOpen,
   Paperclip,
   PencilLine,
   Plus,
@@ -55,6 +57,7 @@ import {
   UserRound,
   Users,
   Utensils,
+  WifiOff,
   X,
 } from 'lucide-react';
 
@@ -96,6 +99,8 @@ const ICONS = {
   'message-circle-question-mark': MessageCircleQuestionMark,
   mic: Mic,
   package: Package,
+  'panel-left-close': PanelLeftClose,
+  'panel-left-open': PanelLeftOpen,
   paperclip: Paperclip,
   'pencil-line': PencilLine,
   plus: Plus,
@@ -116,6 +121,7 @@ const ICONS = {
   'user-round': UserRound,
   users: Users,
   utensils: Utensils,
+  'wifi-off': WifiOff,
   x: X,
 };
 

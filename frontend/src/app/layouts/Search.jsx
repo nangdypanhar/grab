@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Icon } from '@/shared/ui/index.js';
+import { Icon, Input } from '@/shared/ui/index.js';
 import { nextStepPath, statusOf } from '@/features/proposals/index.js';
 
 export function Search({ role, proposals }) {
@@ -62,7 +62,7 @@ export function Search({ role, proposals }) {
         {label}
       </label>
       <Icon name="search" />
-      <input
+      <Input
         ref={input}
         id="q"
         type="search"

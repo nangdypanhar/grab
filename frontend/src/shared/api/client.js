@@ -1,6 +1,15 @@
 import { AppError } from './errors.js';
 
-const BASE = import.meta.env?.VITE_API_URL ?? '/api';
+const BASE = import.meta.env?.VITE_API_URL ?? '/api/v1';
+
+const unreachable = () =>
+  new AppError(
+    'network',
+    'Sorry, we could not connect. Please check your internet and try again',
+    { retryable: true },
+  );
+/* What a proxy answers when the API behind it is down */
+const GATEWAY = [502, 503, 504];
 
 /* Every live call goes through here. A failure always surfaces, there is no fallback to sample data */
 export async function request(
@@ -20,13 +29,13 @@ export async function request(
       body: isForm || !body ? body : JSON.stringify(body),
     });
   } catch {
-    throw new AppError('network', 'The server cannot be reached. Try again', {
-      retryable: true,
-    });
+    throw unreachable();
   }
   if (response.status === 404) throw new AppError('not-found', 'Not found');
   if (!response.ok) {
     const problem = await response.json().catch(() => null);
+    if (GATEWAY.includes(response.status) && !problem?.message)
+      throw unreachable();
     throw new AppError(
       response.status === 401 ? 'unauthorized' : 'server',
       problem?.message ?? 'The server could not complete this. Try again',

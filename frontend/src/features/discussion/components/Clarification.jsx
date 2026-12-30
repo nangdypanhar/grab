@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ActionError,
   Button,
+  Card,
   Checkbox,
   Field,
   Form,
   Icon,
   Lines,
+  Textarea,
   useCheck,
 } from '@/shared/ui/index.js';
 import { day, many } from '@/shared/lib/index.js';
@@ -23,7 +25,7 @@ function FactQuestion({ index, name, why, value }) {
         <p className="muted">{why}</p>
       </div>
       <div className="field">
-        <textarea
+        <Textarea
           id={id}
           name="ask"
           rows={2}
@@ -41,7 +43,7 @@ function FactQuestion({ index, name, why, value }) {
 export function MissingFacts({ id, sent, sentWithFile, onAsk, error }) {
   if (sent) {
     return (
-      <section className="card">
+      <Card>
         <h2>Missing facts</h2>
         <p className="muted">These questions were sent to the organizer</p>
         <ol className="asked sent-questions">
@@ -54,12 +56,13 @@ export function MissingFacts({ id, sent, sentWithFile, onAsk, error }) {
         {sentWithFile && (
           <p className="muted">You also asked for an updated PDF</p>
         )}
-      </section>
+      </Card>
     );
   }
   return (
-    <Form
-      className="card"
+    <Card
+      as={Form}
+
       id={id}
       onSubmit={(data) =>
         onAsk({ questions: data.getAll('ask'), wantsFile: data.has('file') })
@@ -85,14 +88,14 @@ export function MissingFacts({ id, sent, sentWithFile, onAsk, error }) {
         </Checkbox>
       </fieldset>
       <ActionError error={error} />
-    </Form>
+    </Card>
   );
 }
 
 /* The last questions that were answered, each with its answer */
 export function AnswersCard({ name, questions, answers }) {
   return (
-    <section className="card">
+    <Card>
       <h2>Answers from {name}</h2>
       <dl className="answers">
         {questions.map((question, i) => (
@@ -104,7 +107,7 @@ export function AnswersCard({ name, questions, answers }) {
           </div>
         ))}
       </dl>
-    </section>
+    </Card>
   );
 }
 
@@ -205,8 +208,9 @@ export function AnswerForm({
   const send = (data, form) =>
     !busy && onAnswer({ answers: read(form), sampleFile: data.get('sample') });
   return (
-    <Form
-      className="card wide"
+    <Card
+      as={Form}
+      className="wide"
       onSubmit={send}
       onInput={(event) =>
         event.target.type !== 'file' && onSave(read(event.currentTarget))
@@ -250,6 +254,6 @@ export function AnswerForm({
           Send answers
         </Button>
       </div>
-    </Form>
+    </Card>
   );
 }

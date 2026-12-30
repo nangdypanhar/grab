@@ -14,6 +14,7 @@ export function NotFound() {
   usePageTitle('Page not found');
   return (
     <EmptyCard
+      icon="search"
       title="Page not found"
       level="h1"
       action={
@@ -33,6 +34,7 @@ export function RouteError() {
   return (
     <main id="main">
       <EmptyCard
+        icon="circle-alert"
         title="Something went wrong"
         level="h1"
         action={
@@ -57,6 +59,7 @@ export function WrongRole({ role, session }) {
   return (
     <main id="main">
       <EmptyCard
+        icon="lock"
         title={`This page is for ${role}s`}
         level="h1"
         action={

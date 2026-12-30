@@ -26,7 +26,7 @@ import {
 } from './sessions.service.js';
 import { User } from './user.entity.js';
 
-@Controller()
+@Controller({ version: '1' })
 export class AccountController {
   constructor(
     private readonly portals: PortalService,

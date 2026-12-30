@@ -28,26 +28,26 @@ describe('accounts, people and company configuration', () => {
 
   it('answers the session question and refuses bad sign-ins', async () => {
     const visitor = browser(test);
-    expect((await visitor.get('/api/session').expect(200)).body).toBeNull();
-    await visitor.get('/api/health').expect(200, { status: 'ok' });
+    expect((await visitor.get('/api/v1/session').expect(200)).body).toBeNull();
+    await visitor.get('/api/v1/health').expect(200, { status: 'ok' });
     await visitor
-      .post('/api/session')
+      .post('/api/v1/session')
       .send({ email: 'maly.s@example.com', password: 'wrong-password' })
       .expect(401);
     await visitor
-      .post('/api/session')
+      .post('/api/v1/session')
       .send({ email: 'nobody@example.com', password: PASSWORD })
       .expect(401);
-    await visitor.get('/api/session').set('Host', 'unknown.test').expect(404);
+    await visitor.get('/api/v1/session').set('Host', 'unknown.test').expect(404);
     // Writing needs an Origin that is this portal
     await visitor
-      .post('/api/session')
+      .post('/api/v1/session')
       .set('Origin', 'http://evil.test')
       .send({ email: 'maly.s@example.com', password: PASSWORD })
       .expect(403);
 
     const signedInResponse = await visitor
-      .post('/api/session')
+      .post('/api/v1/session')
       .send({ email: ' Maly.S@example.com ', password: PASSWORD })
       .expect(200);
     expect(signedInResponse.body).toMatchObject({
@@ -58,9 +58,9 @@ describe('accounts, people and company configuration', () => {
     const cookie = String(signedInResponse.headers['set-cookie']);
     expect(cookie).toContain('HttpOnly');
     expect(cookie).toContain('SameSite=Lax');
-    await visitor.delete('/api/session').expect(204);
+    await visitor.delete('/api/v1/session').expect(204);
     await visitor
-      .get('/api/proposals')
+      .get('/api/v1/proposals')
       .set('Cookie', cookie.split(';')[0])
       .expect(401);
   });
@@ -68,7 +68,7 @@ describe('accounts, people and company configuration', () => {
   it('accepts a session cookie only with our signature', async () => {
     const visitor = browser(test);
     const response = await visitor
-      .post('/api/session')
+      .post('/api/v1/session')
       .send({ email: 'maly.s@example.com', password: PASSWORD })
       .expect(200);
     const token = String(response.headers['set-cookie']).match(
@@ -84,7 +84,7 @@ describe('accounts, people and company configuration', () => {
       [digest(forged), digest(token)],
     );
     await browser(test)
-      .get('/api/session')
+      .get('/api/v1/session')
       .set('Cookie', `grab_session=${forged}`)
       .expect(200, 'null');
   });
@@ -97,26 +97,26 @@ describe('accounts, people and company configuration', () => {
       email: owner.email,
       password: PASSWORD,
     };
-    await browser(test).post('/api/accounts').send(taken).expect(409);
+    await browser(test).post('/api/v1/accounts').send(taken).expect(409);
     await browser(test)
-      .post('/api/accounts')
+      .post('/api/v1/accounts')
       .send({ ...taken, email: 'x@example.com', role: 'admin' })
       .expect(400);
-    await owner.get('/api/people').expect(403);
-    await owner.get('/api/company/config').expect(403);
+    await owner.get('/api/v1/people').expect(403);
+    await owner.get('/api/v1/company/config').expect(403);
     await owner
-      .patch('/api/account')
+      .patch('/api/v1/account')
       .send({ email: 'new@example.com' })
       .expect(400);
 
     const { case: sent } = await submit(owner);
     const updated = await owner
-      .patch('/api/account')
+      .patch('/api/v1/account')
       .send({ name: 'Renamed', org: 'New Org', phone: '012 345 678' })
       .expect(200);
     expect(updated.body).toMatchObject({ name: 'Renamed', org: 'New Org' });
     // The submitted contact is a record of what was sent
-    expect((await owner.get(`/api/proposals/${sent.id}`)).body).toMatchObject({
+    expect((await owner.get(`/api/v1/proposals/${sent.id}`)).body).toMatchObject({
       org: 'SE Asia Events',
       contact: { name: 'Sari Vong' },
     });
@@ -126,21 +126,21 @@ describe('accounts, people and company configuration', () => {
     const owner = await organizer(test);
     const before = test.mails.length;
     await browser(test)
-      .post('/api/password-links')
+      .post('/api/v1/password-links')
       .send({ email: 'nobody@example.com' })
       .expect(204);
     expect(test.mails).toHaveLength(before);
     await browser(test)
-      .post('/api/password-links')
+      .post('/api/v1/password-links')
       .send({ email: owner.email })
       .expect(204);
     const token = tokenIn(test.mails.at(-1)!.text);
     const reset = { token, password: 'another-password' };
-    await browser(test).post('/api/password-resets').send(reset).expect(204);
-    await browser(test).post('/api/password-resets').send(reset).expect(400);
-    await owner.get('/api/proposals').expect(401);
+    await browser(test).post('/api/v1/password-resets').send(reset).expect(204);
+    await browser(test).post('/api/v1/password-resets').send(reset).expect(400);
+    await owner.get('/api/v1/proposals').expect(401);
     await browser(test)
-      .post('/api/session')
+      .post('/api/v1/session')
       .send({ email: owner.email, password: 'another-password' })
       .expect(200);
   });
@@ -148,15 +148,15 @@ describe('accounts, people and company configuration', () => {
   it('invites a reviewer, removes and restores access', async () => {
     const email = `invitee-${Date.now()}@example.com`;
     await admin
-      .post('/api/people/invitations')
+      .post('/api/v1/people/invitations')
       .send({ name: 'New Reviewer', email })
       .expect(204);
     await admin
-      .post('/api/people/invitations')
+      .post('/api/v1/people/invitations')
       .send({ name: 'New Reviewer', email })
       .expect(409);
     const token = tokenIn(test.mails.at(-1)!.text);
-    const invited = (await admin.get('/api/people').expect(200)).body.find(
+    const invited = (await admin.get('/api/v1/people').expect(200)).body.find(
       (p: { email: string }) => p.email === email,
     );
     expect(invited.status).toBe('Invited');
@@ -164,40 +164,40 @@ describe('accounts, people and company configuration', () => {
     const reviewer = browser(test);
     const accept = { token, email, password: PASSWORD };
     await browser(test, 'riverlight.test')
-      .post('/api/invitations/accept')
+      .post('/api/v1/invitations/accept')
       .send(accept)
       .expect(400);
     await reviewer
-      .post('/api/invitations/accept')
+      .post('/api/v1/invitations/accept')
       .send({ ...accept, email: 'other@example.com' })
       .expect(400);
     const { body: session } = await reviewer
-      .post('/api/invitations/accept')
+      .post('/api/v1/invitations/accept')
       .send(accept)
       .expect(200);
-    await reviewer.post('/api/invitations/accept').send(accept).expect(400);
-    await reviewer.get('/api/proposals').expect(200);
-    await reviewer.get('/api/people').expect(403);
+    await reviewer.post('/api/v1/invitations/accept').send(accept).expect(400);
+    await reviewer.get('/api/v1/proposals').expect(200);
+    await reviewer.get('/api/v1/people').expect(403);
 
     await admin
-      .put(`/api/people/${session.accountId}/access`)
+      .put(`/api/v1/people/${session.accountId}/access`)
       .send({ allowed: false })
       .expect(204);
-    await reviewer.get('/api/proposals').expect(401);
+    await reviewer.get('/api/v1/proposals').expect(401);
     await browser(test)
-      .post('/api/session')
+      .post('/api/v1/session')
       .send({ email, password: PASSWORD })
       .expect(403);
     await admin
-      .put(`/api/people/${session.accountId}/access`)
+      .put(`/api/v1/people/${session.accountId}/access`)
       .send({ allowed: true })
       .expect(204);
-    await reviewer.get('/api/proposals').expect(401);
+    await reviewer.get('/api/v1/proposals').expect(401);
     await signedIn(test, email);
 
-    const me = (await admin.get('/api/session')).body.accountId;
+    const me = (await admin.get('/api/v1/session')).body.accountId;
     await admin
-      .put(`/api/people/${me}/access`)
+      .put(`/api/v1/people/${me}/access`)
       .send({ allowed: false })
       .expect(403);
     const riverlight = await signedIn(
@@ -206,7 +206,7 @@ describe('accounts, people and company configuration', () => {
       'riverlight.test',
     );
     await riverlight
-      .put(`/api/people/${session.accountId}/access`)
+      .put(`/api/v1/people/${session.accountId}/access`)
       .send({ allowed: false })
       .expect(404);
   });
@@ -223,43 +223,43 @@ describe('accounts, people and company configuration', () => {
       }),
     );
     expect(done.join()).toContain('remove the password');
-    await squatter.get('/api/proposals').expect(401);
+    await squatter.get('/api/v1/proposals').expect(401);
     await browser(test)
-      .post('/api/session')
+      .post('/api/v1/session')
       .send({ email: squatter.email, password: PASSWORD })
       .expect(401);
   });
 
   it('publishes configuration versions and refuses a stale one', async () => {
-    const current = (await admin.get('/api/company/config').expect(200)).body;
+    const current = (await admin.get('/api/v1/company/config').expect(200)).body;
     const { version, createdAt: _at, createdBy: _by, ...config } = current;
     const publish = () =>
       admin
-        .post('/api/company/config-versions')
+        .post('/api/v1/company/config-versions')
         .send({ baseVersion: version, config });
     expect((await publish().expect(201)).body.version).toBe(version + 1);
     await publish().expect(409);
     const history = (
-      await admin.get('/api/company/config-versions').expect(200)
+      await admin.get('/api/v1/company/config-versions').expect(200)
     ).body;
     expect(history.at(-1).version).toBe(1);
     await expect(
       test.owner.query('UPDATE company_config_versions SET version = 99'),
     ).rejects.toThrow();
-    expect((await admin.get('/api/company').expect(200)).body).toMatchObject({
+    expect((await admin.get('/api/v1/company').expect(200)).body).toMatchObject({
       slug: 'grab',
     });
   });
 
   it('documents every route and no analysis route', async () => {
-    const { paths } = (await browser(test).get('/api/openapi.json').expect(200))
+    const { paths } = (await browser(test).get('/api/v1/openapi.json').expect(200))
       .body;
     for (const path of [
-      '/api/session',
-      '/api/documents/{id}/content',
-      '/api/proposals/{id}/events',
-      '/api/proposals/{id}/offer-draft',
-      '/api/notifications/read',
+      '/api/v1/session',
+      '/api/v1/documents/{id}/content',
+      '/api/v1/proposals/{id}/events',
+      '/api/v1/proposals/{id}/offer-draft',
+      '/api/v1/notifications/read',
     ])
       expect(Object.keys(paths)).toContain(path);
     expect(Object.keys(paths).filter((p) => p.includes('analys'))).toEqual([]);

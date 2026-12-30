@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   ActionError,
   ButtonLink,
+  Card,
   DemoNote,
   EmptyCard,
   Lines,
@@ -44,8 +45,10 @@ function WriteOffer({
 }) {
   const draft = useOfferDraft(session, proposal.id, mode === 'own');
   const catalog = useCatalog(session);
-  if (!draft.isSuccess) return <ReadState query={draft} />;
-  if (!isMock && !catalog.data) return <ReadState query={catalog} />;
+  if (!draft.isSuccess)
+    return <ReadState query={draft} label="Loading the offer" />;
+  if (!isMock && !catalog.data)
+    return <ReadState query={catalog} label="Loading the offer" />;
   return (
     <>
       <DraftedOffer
@@ -229,14 +232,14 @@ function SentOffer({
       )}
       <ActionError error={command.error} />
       <div className="pair">
-        <section className="card">
+        <Card>
           <h2>What the organizer does</h2>
           <DutyList offer={offer} />
-        </section>
+        </Card>
         {stage === 'accepted' && !old ? (
           tasks
         ) : (
-          <section className="card">
+          <Card>
             <h2>{pending ? 'Why it needs approval' : 'What happens next'}</h2>
             {pending ? (
               <ul className="bullets">
@@ -267,7 +270,7 @@ function SentOffer({
                 ]}
               />
             )}
-          </section>
+          </Card>
         )}
       </div>
       {letter.dialog}

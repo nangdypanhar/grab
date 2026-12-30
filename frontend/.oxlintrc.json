@@ -10,5 +10,10 @@
       }
     ]
   },
-  "ignorePatterns": ["dist", "test-results", "playwright-report"]
+  "ignorePatterns": [
+    "dist",
+    "src/shared/ui/shadcn",
+    "test-results",
+    "playwright-report"
+  ]
 }

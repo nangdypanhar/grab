@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { Input } from './shadcn/input.jsx';
+import { Label } from './shadcn/label.jsx';
+import { Textarea } from './shadcn/textarea.jsx';
 import { FormErrors, useCheck } from './useCheck.jsx';
 
 const isValid = (field) =>
@@ -53,11 +56,11 @@ export function Field({
   const shared = { id, name: id, required, ...check, ...rest };
   return (
     <div className="field">
-      <label htmlFor={id}>{label}</label>
+      <Label htmlFor={id}>{label}</Label>
       {rows ? (
-        <textarea rows={rows} {...shared} />
+        <Textarea rows={rows} {...shared} />
       ) : (
-        <input type={type} {...shared} />
+        <Input type={type} {...shared} />
       )}
       {hint && (
         <p className="muted" id={`${id}-hint`}>
@@ -83,6 +86,7 @@ export function ChoiceGroup({ id, legend, hiddenLegend, error, children }) {
   );
 }
 
+/* The browser's own checkbox with the look of shadcn/ui (ui.css). The forms and the offer builder read real inputs */
 export function Checkbox({ children, ...rest }) {
   return (
     <label className="check">

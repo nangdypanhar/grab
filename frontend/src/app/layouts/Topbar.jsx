@@ -1,11 +1,20 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
-import { Avatar, Icon } from '@/shared/ui/index.js';
+import { Avatar, Icon, IconButton } from '@/shared/ui/index.js';
 import { paths } from '@/shared/lib/index.js';
 import { NotificationBell } from '@/features/notifications/index.js';
 import { Search } from './Search.jsx';
 
-export function Topbar({ role, session, proposals, news, menuOpen, onMenu }) {
+export function Topbar({
+  role,
+  session,
+  proposals,
+  news,
+  sidebarOpen,
+  onSidebar,
+  menuOpen,
+  onMenu,
+}) {
   const menu = useRef(null);
   useEffect(() => {
     if (!menuOpen) return undefined;
@@ -20,9 +29,20 @@ export function Topbar({ role, session, proposals, news, menuOpen, onMenu }) {
   }, [menuOpen, onMenu]);
   return (
     <header className="topbar">
-      <button
+      <IconButton
+        className="side-btn"
+        type="button"
+        data-tip={sidebarOpen ? 'Close sidebar' : 'Open sidebar'}
+        aria-expanded={sidebarOpen}
+        aria-controls="sidebar"
+        onClick={onSidebar}
+      >
+        <Icon name={sidebarOpen ? 'panel-left-close' : 'panel-left-open'} />
+        <span className="sr">Sidebar</span>
+      </IconButton>
+      <IconButton
         ref={menu}
-        className="icon-btn menu-btn"
+        className="menu-btn"
         type="button"
         aria-expanded={menuOpen}
         aria-controls="sidebar"
@@ -30,7 +50,7 @@ export function Topbar({ role, session, proposals, news, menuOpen, onMenu }) {
       >
         <Icon name={menuOpen ? 'x' : 'menu'} />
         <span className="sr">Menu</span>
-      </button>
+      </IconButton>
       <Link className="logo-top" to={paths[role].home}>
         <img
           src="/logo.svg"
