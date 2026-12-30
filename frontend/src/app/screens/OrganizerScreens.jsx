@@ -1,6 +1,7 @@
 import { useOutletContext, useSearchParams } from 'react-router';
 import {
   ButtonLink,
+  Card,
   Icon,
   ReadState,
   Tear,
@@ -85,7 +86,7 @@ export function OrganizerOfferScreen() {
 function NextStep({ proposal }) {
   const { icon, title, text, link, action } = nextStepOf(proposal);
   return (
-    <section className="card slim ticket next" aria-label="Next step">
+    <Card className="slim ticket next" aria-label="Next step">
       <span className="corner">
         <Icon name={icon} />
       </span>
@@ -101,7 +102,7 @@ function NextStep({ proposal }) {
           </ButtonLink>
         </>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -116,7 +117,8 @@ function AnswerQuestions({ proposal, session }) {
     document: draft.data?.document ?? null,
     onChange: (document) => save.mutateAsync({ document }),
   });
-  if (!draft.isSuccess) return <ReadState query={draft} />;
+  if (!draft.isSuccess)
+    return <ReadState query={draft} label="Loading your answers" />;
   const answer = async ({ answers, sampleFile }) => {
     try {
       const document =
@@ -181,10 +183,10 @@ export function OrganizerDiscussionScreen() {
             proposal={proposal}
             session={session}
           />
-          <section className="card slim">
+          <Card className="slim">
             <h2>Discussion</h2>
             {thread}
-          </section>
+          </Card>
         </div>
       </>
     );
@@ -201,7 +203,7 @@ export function OrganizerDiscussionScreen() {
     <>
       {header}
       <div className="work talk">
-        <section className="card wide">
+        <Card className="wide">
           <h2>Discussion</h2>
           {thread}
           {proposal.stage === 'declined' ? (
@@ -217,7 +219,7 @@ export function OrganizerDiscussionScreen() {
               }
             />
           )}
-        </section>
+        </Card>
         <NextStep proposal={proposal} />
       </div>
     </>

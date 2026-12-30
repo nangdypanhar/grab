@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Button, Icon, Select } from '@/shared/ui/index.js';
+import { Button, Icon, Input, Select } from '@/shared/ui/index.js';
 import { NO_FILTERS, WHEN } from '../model.js';
 
 function Pick({ id, label, any, options, value, onChange }) {
@@ -19,7 +19,7 @@ function Pick({ id, label, any, options, value, onChange }) {
 const Day = ({ id, label, value, onChange }) => (
   <label className="day" htmlFor={id}>
     {label}
-    <input
+    <Input
       id={id}
       type="date"
       value={value}
@@ -41,7 +41,7 @@ function SearchText({ q, hint, onChange }) {
         Search in the table
       </label>
       <Icon name="search" />
-      <input
+      <Input
         ref={input}
         id="queue-q"
         type="search"

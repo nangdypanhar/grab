@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Icon } from '@/shared/ui/index.js';
+import { Icon, IconButton } from '@/shared/ui/index.js';
 import { megabytes } from '@/shared/lib/index.js';
 import { PdfPreview } from './PdfPreview.jsx';
 import '../documents.css';
@@ -65,12 +65,14 @@ export function PdfField({
           </div>
           <div className="upload-actions">
             <PdfPreview session={session} document={document} disabled={busy} />
-            <label className="icon-btn pick" htmlFor="pdf" data-tip="Replace">
-              <Icon name="refresh-cw" />
-              <span className="sr">Replace {document.name}</span>
-            </label>
-            <button
-              className="icon-btn is-danger"
+            <IconButton asChild className="pick" data-tip="Replace">
+              <label htmlFor="pdf">
+                <Icon name="refresh-cw" />
+                <span className="sr">Replace {document.name}</span>
+              </label>
+            </IconButton>
+            <IconButton
+              className="is-danger"
               type="button"
               data-tip="Remove"
               onClick={onRemove}
@@ -78,7 +80,7 @@ export function PdfField({
             >
               <Icon name="trash" />
               <span className="sr">Remove {document.name}</span>
-            </button>
+            </IconButton>
           </div>
         </div>
       ) : (

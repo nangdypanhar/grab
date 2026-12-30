@@ -15,7 +15,8 @@ One React app for both roles, organizer and reviewer. It is built as static file
 | Pages | React Router 7 |
 | Loaded data | TanStack Query 5 |
 | Checks at the border | zod 4 |
-| Styles | Plain CSS with tokens |
+| Parts | shadcn/ui on Radix |
+| Styles | Tailwind CSS 4, and plain CSS with tokens |
 | Tests | `node --test` and Playwright |
 
 Today the app runs as a demo: all data stays in the browser. The same code can call a backend (section 5), but the backend has no endpoints for it yet.
@@ -246,13 +247,15 @@ A score of `0` is a score. Compare with `== null` and never with `!score`.
 
 ## 7. Interface
 
-The approved design is `design-prototype-v2/` in the project root. Compare with it when you change a page.
+The parts are shadcn/ui in the Grab colours. `design-prototype-v2/` in the project root shows what belongs on each page, not how the parts look.
 
 **Styles**
 - Colors and shadows come from `shared/styles/tokens.css`, and the gap between cards is `--gap`. Other spacing is in px, in steps of 4 where possible. A color that belongs to one part only, such as a score band or the sidebar, is a variable in the CSS file of that part. No other hex values, except white.
 - One CSS file per feature, imported by its components. Styles for parts in `shared/ui` go in `ui.css`, for the frame of the app in `app.css`.
 - CSS is global. Start class names in a feature with a word that belongs to it, and search for the name before you use it.
-- No CSS framework, no UI library and no inline styles, except for a value that is calculated.
+- `shared/ui/shadcn/` holds the shadcn/ui parts. They are ours to change, but only the wrappers in `shared/ui/` import them. `theme.css` gives our colours to their names.
+- Our CSS files are stronger than Tailwind classes. Never name a class like a Tailwind one, such as `grid`. A unit test checks this.
+- No other UI library and no inline styles, except for a value that is calculated.
 
 **Parts to reuse**
 
@@ -261,6 +264,9 @@ The approved design is `design-prototype-v2/` in the project root. Compare with 
 | Button, or a link that looks like one | `Button`, `ButtonLink` |
 | Form with checks | `Form`, `Field`, `ChoiceGroup`, `Checkbox` |
 | Question before an action | `Dialog` |
+| Card | `Card`, with `as={Form}` when it is a form |
+| Button with an icon only | `IconButton` |
+| Nothing to show | `EmptyState`, or `EmptyCard` in a card of its own |
 | Main card of a page | `WideTicket` |
 | Loading or failed query | `ReadState` |
 | Failed action | `ActionError`, next to the button |
@@ -268,7 +274,7 @@ The approved design is `design-prototype-v2/` in the project root. Compare with 
 | Text that a person typed | `Lines` |
 | Icon | `Icon`, add new ones to `Icon.jsx` |
 
-`ReadState` shows its loading text only after a short moment.
+`ReadState` shows its loading text only after a short moment. Give it a `label` that says what is loading, such as `Loading your proposals`, and for a whole page `page="home"`, `"list"` or `"case"`, the shape of its skeleton. It tells apart being offline, a server that cannot be reached and an error that the server explains.
 
 **Every page must**
 - work with the keyboard, with a visible focus

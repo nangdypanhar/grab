@@ -3,13 +3,14 @@ import {
   Avatar,
   Button,
   ButtonLink,
+  Card,
   Icon,
   IconList,
   Lines,
   Stages,
   Steps,
-  WideTicket,
   useToast,
+  WideTicket,
 } from '@/shared/ui/index.js';
 import { isMock } from '@/shared/api/index.js';
 import {
@@ -90,7 +91,7 @@ function History({ proposal }) {
     ['changes', 'declined'].includes(proposal.stage) &&
     lastEvent(proposal, proposal.stage).text;
   return (
-    <section className="card">
+    <Card>
       <h2>History</h2>
       <Steps items={reviewHistoryOf(proposal)} />
       {said && (
@@ -98,7 +99,7 @@ function History({ proposal }) {
           <Lines text={said} />
         </p>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -219,7 +220,7 @@ export function ReviewerSummary({
       )}
       {!documentOnly && (
         <div className="pair">
-          <section className="card">
+          <Card>
             <div className="card-head">
               <h2>What they offer Grab</h2>
               {proposal.gives.length > 0 && (
@@ -233,8 +234,8 @@ export function ReviewerSummary({
               ])}
               empty="Not given in the proposal"
             />
-          </section>
-          <section className="card">
+          </Card>
+          <Card>
             <div className="card-head">
               <h2>What they ask from Grab</h2>
               <span className="muted">{fromPdf(proposal, wishPage)}</span>
@@ -243,13 +244,13 @@ export function ReviewerSummary({
               items={asked.map(([key, text]) => [GIFT_ICONS[key], text])}
               empty="Not given in the proposal"
             />
-          </section>
+          </Card>
         </div>
       )}
       {documentOnly ? (
         <div className="pair">
           <History proposal={proposal} />
-          <section className="card your-proposal">
+          <Card className="your-proposal">
             <div className="card-head">
               <h2>
                 Details <span className="muted">{proposal.ref}</span>
@@ -278,10 +279,10 @@ export function ReviewerSummary({
               {reviewer}
             </dl>
             <ActionError error={command.error} />
-          </section>
+          </Card>
         </div>
       ) : (
-        <section className="card">
+        <Card>
           <div className="card-head">
             <h2>Details</h2>
             {printReport}
@@ -298,7 +299,7 @@ export function ReviewerSummary({
             {reviewer}
           </dl>
           <ActionError error={command.error} />
-        </section>
+        </Card>
       )}
       {children}
     </>

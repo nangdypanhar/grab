@@ -4,7 +4,7 @@ import {
   useOutletContext,
   useSearchParams,
 } from 'react-router';
-import { ActionError, ReadState, useToast } from '@/shared/ui/index.js';
+import { ActionError, Card, ReadState, useToast } from '@/shared/ui/index.js';
 import { isMock } from '@/shared/api/index.js';
 import { focusResult, paths, usePageTitle } from '@/shared/lib/index.js';
 import {
@@ -88,7 +88,7 @@ export function DeclineScreen() {
   const analysis = useAnalysis(session, proposal.analysis);
   usePageTitle(`Decline, ${proposal.name}`);
   if (analysis.isLoading || analysis.isError)
-    return <ReadState query={analysis} />;
+    return <ReadState query={analysis} label="Loading the analysis" />;
   const { score } = proposal.analysis;
   return (
     <DeclineProposal
@@ -110,7 +110,7 @@ export function ReviewerOfferScreen() {
   usePageTitle(`Offer, ${proposal.name}`);
   /* The form starts from the suggestion, so it waits for it */
   if (analysis.isLoading || analysis.isError)
-    return <ReadState query={analysis} />;
+    return <ReadState query={analysis} label="Loading the analysis" />;
   const send = async ({ type, data }) => {
     await command.mutateAsync({ type, data });
     navigate(paths.reviewer.proposal(proposal.id, 'offer'), { replace: true });
@@ -245,7 +245,7 @@ export function ReviewerDiscussionScreen() {
     <>
       <ProposalHeader proposal={proposal} role="reviewer" tab="discussion" />
       <div className="work talk">
-        <section className="card wide">
+        <Card className="wide">
           <h2>Discussion</h2>
           <Thread
             events={proposal.events}
@@ -263,7 +263,7 @@ export function ReviewerDiscussionScreen() {
             }
           />
           {write}
-        </section>
+        </Card>
         <InternalNotes
           notes={proposal.events.filter(({ type }) => type === 'note')}
           onAdd={(text) => notes.mutateAsync({ type: 'note', data: { text } })}

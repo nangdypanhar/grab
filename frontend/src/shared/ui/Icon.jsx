@@ -57,6 +57,7 @@ import {
   UserRound,
   Users,
   Utensils,
+  WifiOff,
   X,
 } from 'lucide-react';
 
@@ -120,6 +121,7 @@ const ICONS = {
   'user-round': UserRound,
   users: Users,
   utensils: Utensils,
+  'wifi-off': WifiOff,
   x: X,
 };
 

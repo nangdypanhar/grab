@@ -1,6 +1,7 @@
 import {
   ActionError,
   Button,
+  Card,
   Field,
   Form,
   Icon,
@@ -22,7 +23,7 @@ export function InternalNotes({ notes, onAdd, busy, error }) {
     form.elements.note.focus();
   };
   return (
-    <section className="card slim private" aria-labelledby="t-notes">
+    <Card className="slim private" aria-labelledby="t-notes">
       <h2 id="t-notes">
         <Icon name="lock" />
         Internal notes
@@ -49,6 +50,6 @@ export function InternalNotes({ notes, onAdd, busy, error }) {
           </Button>
         </div>
       </Form>
-    </section>
+    </Card>
   );
 }

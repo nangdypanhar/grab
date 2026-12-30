@@ -52,7 +52,8 @@ Requires Node 24+ (`.tool-versions` pins 26). The frontend needs no env vars; `V
 | Bundler     | Vite 8                            |
 | Routing     | React Router 7 (`src/app/routes.jsx`) |
 | Data        | TanStack Query 5, zod 4           |
-| Styling     | Plain CSS with tokens (`src/shared/styles/tokens.css`) |
+| UI parts    | shadcn/ui on Radix (`src/shared/ui/shadcn`), used through `src/shared/ui` |
+| Styling     | Tailwind CSS 4, and plain CSS with tokens (`src/shared/styles/tokens.css`) |
 | Linter      | oxlint                            |
 | Icons       | `lucide-react` through `Icon` in `src/shared/ui` |
 | Tests       | `node --test`, Playwright         |
@@ -258,7 +259,7 @@ The task is not finished while an entity change has no migration. Supabase is th
 
 ## Design system
 
-The approved design is `design-prototype-v2/` (open its `index.html`). The app follows it. All colors, shadows and spacing are variables in `src/shared/styles/tokens.css`:
+The parts are shadcn/ui in the Grab colours. `design-prototype-v2/` is the older design: it still shows what is on each page, not how buttons, fields and cards look. `src/shared/styles/theme.css` gives our colours to the names of shadcn/ui. All colors, shadows and spacing are variables in `src/shared/styles/tokens.css`:
 
 | Token | Value | Use |
 |---|---|---|
@@ -266,7 +267,7 @@ The approved design is `design-prototype-v2/` (open its `index.html`). The app f
 | `--primary-soft`, `--green-300` | `#e5f5ec`, `#a6e0be` | Soft green areas |
 | `--page`, `--surface`, `--sunken` | `#f6f8f7`, `#ffffff`, `#eef2f0` | Page, cards, inner areas |
 | `--text`, `--text-secondary`, `--text-muted` | `#17211c`, `#4a5750`, `#5f6c65` | Text |
-| `--border`, `--border-strong`, `--focus` | `#dce3df`, `#7c8a83`, `#0b5cc4` | Lines, fields, focus ring |
+| `--border`, `--border-field`, `--border-strong`, `--focus` | `#dce3df`, `#c9d2cd`, `#7c8a83`, `#0b5cc4` | Lines, fields, empty steps, focus ring |
 | `--info-*`, `--warning-*`, `--success-*`, `--offer-*`, `--danger`, `--danger-bg` | see the file | States. Declined is red |
 
 - Score bands: Low 0 to 39, Fair 40 to 59, Good 60 to 79, Excellent 80 to 100 (`BANDS` in `src/features/analysis/model.js`). The striped gauge means that there is no score. A color never stands alone, the name of the band is always next to it.
@@ -274,8 +275,11 @@ The approved design is `design-prototype-v2/` (open its `index.html`). The app f
 - The notches of a white ticket are real holes (`ui.css`). Do not paint them in the colour of the page.
 - The font is Inter, served from `src/shared/styles/`.
 - An icon button needs hidden text (`.sr`) and `data-tip="View"`, which shows its name as a tooltip. Do not use `title`.
-- Motion lives in `src/shared/styles/motion.css`, the gauge apart. It is CSS only, short, plays once, and is off for people who ask for reduced motion. New cards in `main` or `.work`, dialogs and buttons get it without extra code.
-- Reuse the parts in `src/shared/ui` (Button, Field, Form, Select, Dialog, WideTicket, Tag, Notice and more) before you write a new one. Every dropdown is `Select`, never a native `<select>`. Do not add a UI library.
+- Motion lives in `src/shared/styles/motion.css`, the gauge apart. It is CSS only, short, plays once (the skeleton of a loading page repeats), and is off for people who ask for reduced motion. New cards in `main` or `.work`, dialogs and buttons get it without extra code.
+- Reuse the parts in `src/shared/ui` (Button, Field, Form, Select, Dialog, WideTicket, Tag, Notice and more) before you write a new one. Every dropdown is `Select`, never a native `<select>`. If one is missing, add it from shadcn/ui (`npx shadcn@latest add <name>` in `frontend/`), then wrap it in `src/shared/ui`. Do not add another UI library.
+- Corners: 12px for buttons, fields, dropdowns, filters and inner boxes, 16px for cards and menus. Round only for avatars and tags. Buttons and fields are 44px high.
+- The line of a field or a dropdown is `--border-field`, a light grey. No dark lines around buttons and fields.
+- Our CSS files are stronger than Tailwind classes. Never name a class like a Tailwind one (`grid`, `flex`): a unit test checks this.
 
 ## Key features
 

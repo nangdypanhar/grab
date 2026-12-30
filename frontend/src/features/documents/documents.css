@@ -117,7 +117,7 @@ mark.on {
   align-items: center;
   gap: 16px;
   padding: 20px;
-  border: 2px dashed var(--border-strong);
+  border: 2px dashed var(--border-field);
   border-radius: 16px;
   cursor: pointer;
   transition:
@@ -246,6 +246,7 @@ button.file:hover {
 }
 .dialog.pdf-dialog {
   width: min(960px, calc(100vw - 32px));
+  max-width: none;
   padding: 20px;
 }
 .pdf-dialog h2 {

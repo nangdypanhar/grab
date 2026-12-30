@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import {
   ActionError,
   Button,
+  Card,
   Field,
   Form,
   Icon,
@@ -48,8 +49,8 @@ const FIELDS = [
 
 function LiveTicket({ contact, document }) {
   return (
-    <section
-      className="card slim ticket beside proposal-preview"
+    <Card
+      className="slim ticket beside proposal-preview"
       aria-label="Proposal preview"
     >
       <div className="preview">
@@ -73,7 +74,7 @@ function LiveTicket({ contact, document }) {
           <span>{document ? document.name : 'PDF not attached'}</span>
         </p>
       </div>
-    </section>
+    </Card>
   );
 }
 
@@ -165,14 +166,15 @@ function Entry({ session, draft, files, renderPdfField, onSent }) {
   };
   return (
     <div className="work short proposal-work">
-      <Form
-        className="card wide proposal-entry"
+      <Card
+        as={Form}
+        className="wide proposal-entry"
         aria-label="New proposal"
         onSubmit={send}
       >
         <fieldset>
           <legend>Contact information</legend>
-          <div className="grid">
+          <div className="field-grid">
             {FIELDS.map(([id, label, error, more]) => (
               <Field
                 key={id}
@@ -208,7 +210,7 @@ function Entry({ session, draft, files, renderPdfField, onSent }) {
             Send proposal
           </Button>
         </div>
-      </Form>
+      </Card>
       <LiveTicket contact={contact} document={document} />
     </div>
   );
@@ -237,7 +239,7 @@ export function NewProposal({ session, files, renderPdfField, onSent }) {
           onSent={onSent}
         />
       ) : (
-        <ReadState query={draft} />
+        <ReadState query={draft} label="Loading your draft" />
       )}
     </>
   );

@@ -104,7 +104,8 @@ export function ProposalQueue({ session, scores, renderScore }) {
         preventScrollReset: true,
       });
   });
-  if (!query.data) return <ReadState query={query} />;
+  if (!query.data)
+    return <ReadState page="list" query={query} label="Loading proposals" />;
   const { inView, shown } = queueRows(query.data, view, session.accountId);
   /* Another filter or order starts at the first page */
   const search = (change) => queueSearch({ ...view, page: 1, ...change });
@@ -175,7 +176,7 @@ export function ProposalQueue({ session, scores, renderScore }) {
         onChange={change}
       />
       <ProposalTable
-        className="card"
+        card
         title="Proposals"
         caption={`${
           view.stages.map((stage) => STAGES[stage].reviewer[0]).join(' and ') ||

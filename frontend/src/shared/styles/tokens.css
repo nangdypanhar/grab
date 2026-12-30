@@ -15,6 +15,7 @@
   --text-secondary: #4a5750;
   --text-muted: #5f6c65;
   --border: #dce3df;
+  --border-field: #c9d2cd;
   --border-strong: #7c8a83;
   --focus: #0b5cc4;
   --shadow-surface:
@@ -42,6 +43,16 @@
     ),
     linear-gradient(160deg, #004a28, #002d17);
   --gradient-button: linear-gradient(135deg, #005229, #007a3d);
+  --gradient-button-hover: linear-gradient(
+    135deg,
+    #004a25,
+    var(--primary-hover)
+  );
+  --shadow-button:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -10px 18px -10px rgba(0, 33, 15, 0.55),
+    0 10px 20px -10px rgba(0, 59, 32, 0.6);
+  --shadow-button-white: 0 10px 22px -12px rgba(0, 0, 0, 0.55);
   /* Always means "waiting for someone else" */
   --hatch: repeating-linear-gradient(-45deg, #7c8a83 0 2px, #ffffff 2px 7px);
 

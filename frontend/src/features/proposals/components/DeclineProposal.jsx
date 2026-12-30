@@ -3,6 +3,7 @@ import {
   ActionError,
   Button,
   ButtonLink,
+  Card,
   Checkbox,
   ChoiceGroup,
   EmptyCard,
@@ -129,7 +130,7 @@ export function DeclineProposal({ proposal, session, weak, cashTooHigh }) {
     <>
       {header}
       <div className="work short">
-        <Form className="card wide" onSubmit={decline}>
+        <Card as={Form} className="wide" onSubmit={decline}>
           <h2 className="big-name">Decline this proposal</h2>
           <ChoiceGroup
             id="why"
@@ -173,8 +174,8 @@ export function DeclineProposal({ proposal, session, weak, cashTooHigh }) {
               Decline and notify
             </Button>
           </div>
-        </Form>
-        <section className="card slim beside">
+        </Card>
+        <Card className="slim beside">
           <h2>What {who} gets</h2>
           <div className="preview">
             <p className="big-name">{proposal.name}</p>
@@ -195,7 +196,7 @@ export function DeclineProposal({ proposal, session, weak, cashTooHigh }) {
               <Lines text={text} />
             </p>
           </div>
-        </section>
+        </Card>
       </div>
     </>
   );

@@ -1,5 +1,12 @@
 import { Link } from 'react-router';
-import { ButtonLink, Icon, ReadState, Tear, Track } from '@/shared/ui/index.js';
+import {
+  ButtonLink,
+  Card,
+  EmptyState,
+  Icon,
+  ReadState,
+  Track,
+} from '@/shared/ui/index.js';
 import { isMock } from '@/shared/api/index.js';
 import {
   addDays,
@@ -26,7 +33,7 @@ const STEPS = [
 
 function Stat({ icon, name, value, part, whole, priority, children }) {
   return (
-    <section className={`card stat${priority ? ' stat-priority' : ''}`}>
+    <Card className={`stat${priority ? ' stat-priority' : ''}`}>
       <h2 className="stat-label">
         <Icon name={icon} />
         {name}
@@ -36,7 +43,7 @@ function Stat({ icon, name, value, part, whole, priority, children }) {
         <Track value={part} max={whole} />
         <p className="stat-note">{children}</p>
       </div>
-    </section>
+    </Card>
   );
 }
 
@@ -73,73 +80,84 @@ function Flow({ byStage }) {
   );
 }
 
+/* The first thing to do on this page */
 function NextToReview({ waiting, scoreText }) {
   const [first, ...more] = waiting;
   if (!first)
     return (
-      <section className="card third ticket">
-        <h2>Next to review</h2>
-        <p className="big-name">Nothing to review</p>
-      </section>
+      <Card className="third">
+        <EmptyState icon="circle-check" title="You are all caught up">
+          New proposals to review show here
+        </EmptyState>
+      </Card>
     );
+  const facts = [
+    ['Waiting', waitingFor(first.submittedAt)],
+    ...(isMock
+      ? [
+          ['AI score', scoreText(first.analysis)],
+          ['Attendees', first.people ? num(first.people) : 'Not given'],
+        ]
+      : [['Sent', day(first.submittedAt)]]),
+  ];
   return (
-    <section className="card third ticket">
-      <h2>Next to review</h2>
-      <p className="big-name">{first.name}</p>
-      <dl className="facts">
-        <div>
-          <dt>Waiting</dt>
-          <dd>{waitingFor(first.submittedAt)}</dd>
-        </div>
-        {isMock ? (
-          <>
-            <div>
-              <dt>AI score</dt>
-              <dd>{scoreText(first.analysis)}</dd>
-            </div>
-            <div>
-              <dt>Attendees</dt>
-              <dd>{first.people ? num(first.people) : 'Not given'}</dd>
-            </div>
-          </>
-        ) : (
+    <Card className="third up-next p-0">
+      <div className="up-next-main">
+        <div className="up-next-head">
+          <span className="up-next-icon">
+            <Icon name="inbox" />
+          </span>
           <div>
-            <dt>From</dt>
-            <dd>{first.org}</dd>
+            <h2>Next to review</h2>
+            {more.length > 0 && <p className="muted">Waiting the longest</p>}
           </div>
-        )}
-      </dl>
-      <ButtonLink
-        kind="main"
-        after="arrow-right"
-        to={nextStepPath(first, 'reviewer')}
-      >
-        Start review
-      </ButtonLink>
+        </div>
+        <div>
+          <p className="up-next-name" title={first.name}>
+            {first.name}
+          </p>
+          <p className="up-next-org">{first.org}</p>
+        </div>
+        <dl className="up-next-facts">
+          {facts.map(([name, value]) => (
+            <div key={name}>
+              <dt>{name}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <ButtonLink
+          kind="main"
+          after="arrow-right"
+          to={nextStepPath(first, 'reviewer')}
+        >
+          Start review
+        </ButtonLink>
+      </div>
       {more.length > 0 && (
-        <>
-          <Tear />
-          <ul className="lines">
-            {more.slice(0, 2).map((p) => (
-              <li key={p.id}>
-                <Link to={nextStepPath(p, 'reviewer')}>
-                  {p.name}
-                  <span>{waitingFor(p.submittedAt)}</span>
-                  <Icon name="chevron-right" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </>
+        <ul className="lines">
+          {more.slice(0, 2).map((p) => (
+            <li key={p.id}>
+              <Link to={nextStepPath(p, 'reviewer')}>
+                <b>{p.name}</b>
+                <span>{waitingFor(p.submittedAt)}</span>
+                <Icon name="chevron-right" />
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
-    </section>
+    </Card>
   );
 }
 
 /* scoreText turns the state of an analysis into words. The score bands belong to the analysis */
 export function ReviewerHome({ session, scoreText }) {
   const query = useProposals(session);
-  if (!query.data) return <ReadState query={query} />;
+  if (!query.data)
+    return (
+      <ReadState page="home" query={query} label="Loading your dashboard" />
+    );
   const all = query.data;
   const now = today();
   const byStage = (stage) => all.filter((p) => p.stage === stage);
@@ -206,13 +224,13 @@ export function ReviewerHome({ session, scoreText }) {
         </Stat>
       </div>
       <div className="work short">
-        <section className="card two-thirds">
+        <Card className="two-thirds">
           <h2>Proposals by stage</h2>
           <Flow byStage={byStage} />
-        </section>
+        </Card>
         <NextToReview waiting={waiting} scoreText={scoreText} />
         {/* Live proposals carry no event date yet, so there is nothing to list */}
-        <section className="card across" hidden={!isMock && !events.length}>
+        <Card className="across" hidden={!isMock && !events.length}>
           <h2>Upcoming events</h2>
           <ul className="events">
             {events.map((p) => (
@@ -231,7 +249,7 @@ export function ReviewerHome({ session, scoreText }) {
               </li>
             ))}
           </ul>
-        </section>
+        </Card>
       </div>
     </>
   );

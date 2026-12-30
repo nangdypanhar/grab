@@ -444,7 +444,7 @@ test('a dropdown works with the keyboard, and closes without a choice', async ({
   await enter(page, 'reviewer', '/reviewer/proposals');
   const order = page.getByRole('combobox', { name: 'Order' });
   const list = page.getByRole('listbox');
-  const active = page.locator('.select-list .is-active');
+  const active = page.locator('[role="option"][data-highlighted]');
   await order.focus();
   await page.keyboard.press('ArrowDown');
   await expect(active).toHaveText('Longest waiting');
@@ -454,13 +454,10 @@ test('a dropdown works with the keyboard, and closes without a choice', async ({
   await expect(list).toHaveCount(0);
   await expect(order).toHaveText('Longest waiting');
   await expect(order).toBeFocused();
-  /* A typed letter finds the option */
+  /* In the open list a typed letter finds the option */
+  await page.keyboard.press('Enter');
   await page.keyboard.press('n');
   await expect(active).toHaveText('Next event');
-  await expect(order).toHaveAttribute(
-    'aria-activedescendant',
-    await active.getAttribute('id'),
-  );
   await page.keyboard.press('Enter');
   await expect(order).toHaveText('Next event');
   await expect(page).toHaveURL('/reviewer/proposals?sort=date');
@@ -468,7 +465,8 @@ test('a dropdown works with the keyboard, and closes without a choice', async ({
   await expect(page.getByRole('option', { selected: true })).toHaveText(
     'Next event',
   );
-  await page.getByRole('heading', { level: 1 }).click();
+  /* The page behind an open list takes no clicks, so this one only closes it */
+  await page.mouse.click(700, 100);
   await expect(list).toHaveCount(0);
   await order.click();
   await page.keyboard.press('Tab');

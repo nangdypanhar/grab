@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ActionError,
   Button,
+  Card,
   Checkbox,
   ChoiceGroup,
   Dialog,
@@ -9,8 +10,10 @@ import {
   Field,
   Form,
   Icon,
+  Input,
   Notice,
   Tear,
+  Textarea,
   useCheck,
 } from '@/shared/ui/index.js';
 import { isMock } from '@/shared/api/index.js';
@@ -59,7 +62,7 @@ function PartRow({ partKey, name, part, fallback, max }) {
       </Checkbox>
       <div className="money">
         <span aria-hidden="true">$</span>
-        <input
+        <Input
           type="number"
           name={`value-${partKey}`}
           defaultValue={value}
@@ -72,7 +75,7 @@ function PartRow({ partKey, name, part, fallback, max }) {
           {...check}
         />
       </div>
-      <textarea
+      <Textarea
         name={`terms-${partKey}`}
         rows={partKey === 'cash' || partKey === 'app' ? 1 : 3}
         aria-label={`${name}, conditions`}
@@ -89,7 +92,7 @@ function Bill({ offer, context }) {
   const noCash = score == null || policy?.cash.sendsEnabled === false;
   const limit = policy ? policyLimit(score, policy.cash) : cashLimitFor(score);
   return (
-    <section className="card slim ticket beside" aria-label="Offer total">
+    <Card className="slim ticket beside" aria-label="Offer total">
       <h2>Offer total</h2>
       <p className="num" role="status">
         {usd(totalOf(offer))}
@@ -125,7 +128,7 @@ function Bill({ offer, context }) {
           </span>
         </p>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -224,7 +227,7 @@ export function OfferBuilder({
     <>
       <div className="work build" ref={form}>
         <Form className="wide" id="terms" onSubmit={check} onInput={change}>
-          <section className="card">
+          <Card>
             <div className="card-head">
               <h2 className="big-name">What Grab gives</h2>
               <span className="muted">{source}</span>
@@ -246,8 +249,8 @@ export function OfferBuilder({
                 />
               ))}
             </ChoiceGroup>
-          </section>
-          <section className="card">
+          </Card>
+          <Card>
             <h2 className="big-name">What the organizer does</h2>
             <div className="checks one">
               {duties.map(([key, text]) => (
@@ -269,21 +272,15 @@ export function OfferBuilder({
               defaultValue={begin.note}
               hint="It becomes part of the letter"
             />
-          </section>
+          </Card>
           <ActionError error={save.error} />
         </Form>
         <Bill offer={named(draft)} context={context} />
       </div>
-      <Dialog
-        className="letter"
-        open={open}
-        onClose={close}
-        labelledBy="t-send"
-      >
+      <Dialog className="letter" open={open} onClose={close}>
         {checked && (
           <>
             <DialogHead
-              id="t-send"
               title={
                 blocked
                   ? 'This offer cannot be sent yet'

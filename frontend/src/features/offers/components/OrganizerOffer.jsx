@@ -3,7 +3,9 @@ import {
   ActionError,
   Button,
   ButtonLink,
+  Card,
   Dialog,
+  DialogTitle,
   EmptyCard,
   Field,
   Form,
@@ -27,14 +29,8 @@ function AnswerDialogs({ offer, open, onClose, onAnswer, command }) {
   const error = <ActionError error={command.error} />;
   return (
     <>
-      <Dialog
-        open={open === 'accepted'}
-        onClose={onClose}
-        labelledBy="t-accept"
-      >
-        <h2 id="t-accept" tabIndex={-1} data-autofocus>
-          Accept this offer?
-        </h2>
+      <Dialog open={open === 'accepted'} onClose={onClose}>
+        <DialogTitle>Accept this offer?</DialogTitle>
         <p className="num">{usd(offer.total)}</p>
         <p className="muted">
           Estimated value
@@ -64,11 +60,11 @@ function AnswerDialogs({ offer, open, onClose, onAnswer, command }) {
           </Button>
         </div>
       </Dialog>
-      <Dialog open={open === 'changes'} onClose={onClose} labelledBy="t-ask">
+      <Dialog open={open === 'changes'} onClose={onClose}>
         <Form
           onSubmit={(data) => answer('changes', { text: data.get('what') })}
         >
-          <h2 id="t-ask">Ask for changes</h2>
+          <DialogTitle focus={false}>Ask for changes</DialogTitle>
           <Field
             id="what"
             label="What should change?"
@@ -86,17 +82,11 @@ function AnswerDialogs({ offer, open, onClose, onAnswer, command }) {
           </div>
         </Form>
       </Dialog>
-      <Dialog
-        open={open === 'declined'}
-        onClose={onClose}
-        labelledBy="t-decline"
-      >
+      <Dialog open={open === 'declined'} onClose={onClose}>
         <Form
           onSubmit={(data) => answer('declined', { text: data.get('reason') })}
         >
-          <h2 id="t-decline" tabIndex={-1} data-autofocus>
-            Decline this offer?
-          </h2>
+          <DialogTitle>Decline this offer?</DialogTitle>
           <p className="muted">You cannot accept it later</p>
           <Field
             id="reason"
@@ -220,6 +210,7 @@ export function OrganizerOffer({
       <>
         {header}
         <EmptyCard
+          icon="hourglass"
           title="No offer yet"
           action={
             <ButtonLink kind="main" to={paths.organizer.proposal(proposal.id)}>
@@ -290,14 +281,14 @@ export function OrganizerOffer({
       </WideTicket>
       {!old && stage !== 'declined' && (
         <div className="pair">
-          <section className="card">
+          <Card>
             <h2>What you must do</h2>
             <DutyList offer={offer} />
-          </section>
+          </Card>
           {stage === 'accepted' ? (
             tasks
           ) : (
-            <section className="card">
+            <Card>
               <h2>What happens next</h2>
               <Steps items={next} />
               {stage === 'offer' && (
@@ -306,7 +297,7 @@ export function OrganizerOffer({
                   after the event
                 </p>
               )}
-            </section>
+            </Card>
           )}
         </div>
       )}

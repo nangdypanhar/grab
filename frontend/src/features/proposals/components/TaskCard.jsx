@@ -1,4 +1,4 @@
-import { ActionError, Checkbox, Track } from '@/shared/ui/index.js';
+import { ActionError, Card, Checkbox, Track } from '@/shared/ui/index.js';
 import { day } from '@/shared/lib/index.js';
 import { useCaseCommand } from '../hooks/useProposals.js';
 
@@ -8,7 +8,7 @@ export function TaskCard({ proposal, session }) {
   const { tasks } = proposal;
   const done = tasks.filter((task) => task.done).length;
   return (
-    <section className="card">
+    <Card>
       <div className="card-head">
         <h2>Tasks</h2>
         <span className="muted">
@@ -52,6 +52,6 @@ export function TaskCard({ proposal, session }) {
         })}
       </ul>
       <ActionError error={command.error} />
-    </section>
+    </Card>
   );
 }

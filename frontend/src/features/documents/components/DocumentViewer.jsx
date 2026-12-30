@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Select } from '@/shared/ui/index.js';
+import { Card, Select } from '@/shared/ui/index.js';
 import { day } from '@/shared/lib/index.js';
 import { useSampleText } from '../hooks/useDocuments.js';
 import { PdfFrame } from './PdfFrame.jsx';
@@ -81,7 +81,7 @@ export function DocumentViewer({ session, versions, answers = [], target }) {
   }, [target, onThisVersion, ready]);
 
   return (
-    <section className="card doc" aria-labelledby="t-doc">
+    <Card className="doc" aria-labelledby="t-doc">
       <div className="card-head">
         <div>
           <h2 id="t-doc">{shown.name}</h2>
@@ -135,6 +135,6 @@ export function DocumentViewer({ session, versions, answers = [], target }) {
           />
         ))}
       </div>
-    </section>
+    </Card>
   );
 }

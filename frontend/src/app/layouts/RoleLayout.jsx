@@ -12,6 +12,7 @@ import { useSessionQuery } from '@/features/identity/index.js';
 import { useProposals, newsFor, workload } from '@/features/proposals/index.js';
 import { SessionContext } from '../session.js';
 import { WrongRole } from '../screens/Problems.jsx';
+import { OpeningFrame } from './OpeningFrame.jsx';
 import { Sidebar } from './Sidebar.jsx';
 import { Topbar } from './Topbar.jsx';
 
@@ -115,9 +116,11 @@ function Frame({ role, session }) {
 export function RoleLayout({ role }) {
   const query = useSessionQuery();
   const location = useLocation();
-  if (query.isPending || query.isError)
+  if (query.isPending)
+    return <OpeningFrame narrow={sidebarStore.read().open === false} />;
+  if (query.isError)
     return (
-      <main id="main">
+      <main id="main" className="door-closed">
         <ReadState query={query} />
       </main>
     );

@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import { Link } from 'react-router';
 import {
   ButtonLink,
+  Card,
   Icon,
   IconList,
   Lines,
@@ -86,7 +87,7 @@ function YourProposal({ proposal, renderFile }) {
     ...(documentOnly ? [['Organization', proposal.org]] : []),
   ].filter(([, value]) => value);
   return (
-    <section className="card your-proposal">
+    <Card className="your-proposal">
       <div className="card-head">
         <h2>Your proposal</h2>
         <span className="muted">{proposal.ref}</span>
@@ -124,7 +125,7 @@ function YourProposal({ proposal, renderFile }) {
           </div>
         ))}
       </dl>
-    </section>
+    </Card>
   );
 }
 
@@ -166,7 +167,7 @@ export function OrganizerCase({ proposal, renderFile }) {
         <Stages items={progressOf(proposal, 'organizer')} />
       </WideTicket>
       <div className="pair">
-        <section className="card">
+        <Card>
           <h2>History</h2>
           <Steps items={historyOf(proposal)} />
           {declined?.text && (
@@ -174,7 +175,7 @@ export function OrganizerCase({ proposal, renderFile }) {
               <Lines text={declined.text} />
             </p>
           )}
-        </section>
+        </Card>
         <YourProposal proposal={proposal} renderFile={renderFile} />
       </div>
     </>
@@ -230,7 +231,7 @@ export function ProposalSent({ proposal }) {
           )}
         </dl>
       </WideTicket>
-      <section className="card">
+      <Card>
         <h2>What happens next</h2>
         <Steps
           items={[
@@ -249,7 +250,7 @@ export function ProposalSent({ proposal }) {
             { state: 'mine', title: 'You accept, ask for changes or decline' },
           ]}
         />
-      </section>
+      </Card>
     </>
   );
 }

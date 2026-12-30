@@ -182,14 +182,7 @@
   pointer-events: none;
 }
 .search input {
-  width: 100%;
-  height: 44px;
   padding: 0 76px 0 44px;
-  border: 1px solid var(--border-strong);
-  border-radius: 12px;
-  background: var(--surface);
-  font-size: 16px;
-  caret-color: var(--primary);
 }
 .search input::placeholder {
   color: var(--text-muted);
@@ -241,7 +234,7 @@
 }
 .results {
   background: var(--surface);
-  border: 1px solid transparent;
+  border: 1px solid var(--border);
   border-radius: 16px;
   box-shadow: var(--shadow-raised);
   color: var(--text);
@@ -395,6 +388,7 @@
   .logo-top img {
     display: block;
     width: 48px;
+    height: 22px;
     object-fit: cover;
     object-position: left;
   }
@@ -646,4 +640,30 @@
 button.nav-item {
   width: 100%;
   text-align: left;
+}
+
+/* ---------- The frame while the session is loading ---------- */
+/* On the dark sidebar the bars are lighter than the ground */
+.opening .sidebar [data-slot] {
+  background: var(--nav-hover);
+}
+.opening-nav {
+  padding-top: 44px;
+}
+.opening-nav:last-child {
+  margin-top: auto;
+}
+.opening .nav-item:hover {
+  background: none;
+}
+/* The narrow sidebar has icons only */
+@container side (max-width: 100px) {
+  .opening-name {
+    display: none;
+  }
+}
+/* No session and no frame: the message has the whole screen */
+.door-closed {
+  justify-content: center;
+  min-height: 100dvh;
 }

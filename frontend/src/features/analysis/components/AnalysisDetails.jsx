@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react';
-import { Icon, Track } from '@/shared/ui/index.js';
+import { Card, Icon, Track } from '@/shared/ui/index.js';
 import { usd } from '@/shared/lib/index.js';
 import { CRITERIA, bandOf } from '../model.js';
 
@@ -198,7 +198,7 @@ export function AnalysisDetails({
     list.current.children[next].focus();
   };
   return (
-    <section className="card analysis-details">
+    <Card className="analysis-details">
       <div
         ref={list}
         className="analysis-subtabs"
@@ -234,6 +234,6 @@ export function AnalysisDetails({
           {panels[key]}
         </div>
       ))}
-    </section>
+    </Card>
   );
 }

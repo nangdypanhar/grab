@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { Link } from 'react-router';
-import { Icon } from '@/shared/ui/index.js';
+import { Icon, IconButton } from '@/shared/ui/index.js';
 import { day } from '@/shared/lib/index.js';
 import { useReadState } from '../hooks/useReadState.js';
 import '../notifications.css';
@@ -15,7 +15,7 @@ export function NotificationBell({ session, items }) {
   };
   return (
     <>
-      <button className="icon-btn bell" type="button" popoverTarget="bell">
+      <IconButton className="bell" type="button" popoverTarget="bell">
         <Icon name="bell" />
         {unread.length > 0 && (
           <span className="badge" aria-hidden="true">
@@ -25,7 +25,7 @@ export function NotificationBell({ session, items }) {
         <span className="sr">
           Notifications{unread.length > 0 && `, ${unread.length} unread`}
         </span>
-      </button>
+      </IconButton>
       <div ref={pop} className="pop" id="bell" popover="auto" onToggle={toggle}>
         <h2>Notifications</h2>
         {items.map((item) => (

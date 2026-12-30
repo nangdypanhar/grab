@@ -1,6 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
-import { Button, Icon, Pagination } from '@/shared/ui/index.js';
+import {
+  Card,
+  Button,
+  EmptyState,
+  Icon,
+  Pagination,
+} from '@/shared/ui/index.js';
 import { many } from '@/shared/lib/index.js';
 import { pageOf } from '../model.js';
 
@@ -16,6 +22,7 @@ const arrow = (isOn, direction) =>
    lead: a row before the first one, such as a draft. It is not counted.
    inView: how many rows there are without the filter on the stage, total: without any filter */
 export function ProposalTable({
+  card,
   className = '',
   title,
   caption,
@@ -32,6 +39,7 @@ export function ProposalTable({
   lead,
 }) {
   const { page, pages, first, rows } = pageOf(shown, view.page);
+  const Box = card ? Card : 'section';
   const box = useRef(null);
   const turned = useRef(false);
   /* A new page is read from its first row. This runs after the scroll position of the address came back */
@@ -48,7 +56,7 @@ export function ProposalTable({
       !isHere && !event.ctrlKey && !event.metaKey && !event.shiftKey;
   };
   return (
-    <section
+    <Box
       className={`queue ${className}`}
       ref={box}
       tabIndex={-1}
@@ -105,22 +113,25 @@ export function ProposalTable({
           )}
         </>
       ) : (
-        <div className="empty">
-          <h3 className="big-name">Nothing here</h3>
-          <p>
-            {!inView
-              ? 'No proposal matches the filters'
-              : inView < total
-                ? 'No proposal at this stage matches the filters'
-                : 'No proposal is at this stage'}
-          </p>
-          {inView ? (
-            <Button onClick={onAllStages}>Show all {inView}</Button>
-          ) : (
-            <Button onClick={onClear}>Clear filters</Button>
-          )}
-        </div>
+        <EmptyState
+          icon="search"
+          title="No proposals found"
+          level="h3"
+          action={
+            inView ? (
+              <Button onClick={onAllStages}>Show all {inView}</Button>
+            ) : (
+              <Button onClick={onClear}>Clear filters</Button>
+            )
+          }
+        >
+          {!inView
+            ? 'No proposal matches the filters'
+            : inView < total
+              ? 'No proposal at this stage matches the filters'
+              : 'No proposal is at this stage'}
+        </EmptyState>
       )}
-    </section>
+    </Box>
   );
 }

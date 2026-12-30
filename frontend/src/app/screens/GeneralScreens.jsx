@@ -1,5 +1,5 @@
 import { Navigate, useSearchParams } from 'react-router';
-import { ButtonLink, Icon } from '@/shared/ui/index.js';
+import { ButtonLink, Card, Icon } from '@/shared/ui/index.js';
 import { isMock } from '@/shared/api/index.js';
 import { paths, usd, usePageTitle } from '@/shared/lib/index.js';
 import { Account, People } from '@/features/identity/index.js';
@@ -85,7 +85,7 @@ export function HowItWorksScreen() {
         </ButtonLink>
       </div>
       <div className="work">
-        <section className="card wide">
+        <Card className="wide">
           <h2>From proposal to partnership</h2>
           <ol className="duties how">
             {STEPS.map(([icon, title, text]) => (
@@ -100,12 +100,12 @@ export function HowItWorksScreen() {
               </li>
             ))}
           </ol>
-        </section>
-        <section className="card slim">
+        </Card>
+        <Card className="slim">
           <h2>What makes a strong proposal</h2>
           <Tips items={STRONG} />
-        </section>
-        <section className="card full">
+        </Card>
+        <Card className="full">
           <h2>What the words mean</h2>
           <dl className="words-list">
             {WORDS.map(([stage, text]) => (
@@ -117,7 +117,7 @@ export function HowItWorksScreen() {
               </div>
             ))}
           </dl>
-        </section>
+        </Card>
       </div>
     </>
   );
@@ -158,7 +158,7 @@ export function HelpScreen() {
         <h1>Help</h1>
       </div>
       <div className="work short">
-        <section className="card wide">
+        <Card className="wide">
           <h2>What the score means</h2>
           <div className="split scale" aria-hidden="true">
             {LEVELS.map(({ name, width }) => (
@@ -198,12 +198,12 @@ export function HelpScreen() {
             Above the limit, or when the event budget can reach $50,000,
             leadership approves the offer first
           </p>
-        </section>
-        <section className="card slim">
+        </Card>
+        <Card className="slim">
           <h2>How the AI helps you</h2>
           <Tips items={ABOUT_AI} />
-        </section>
-        <section className="card full">
+        </Card>
+        <Card className="full">
           <h2>What the score counts</h2>
           <dl className="words-list four">
             {CRITERIA.map(([name, max], i) => (
@@ -216,7 +216,7 @@ export function HelpScreen() {
               </div>
             ))}
           </dl>
-        </section>
+        </Card>
       </div>
     </>
   );

@@ -49,7 +49,7 @@ To use the frontend with this API, add accounts and set `VITE_DATA_MODE=live`: s
 | Layer     | Technology                        |
 | --------- | --------------------------------- |
 | Framework | React 19 + Vite 8                 |
-| Styling   | Plain CSS with design tokens      |
+| Styling   | shadcn/ui, Tailwind CSS, design tokens |
 | Routing   | React Router 7                    |
 | Language  | JavaScript (JSX) in the frontend, TypeScript in the backend |
 | Data      | TanStack Query, zod; demo data in localStorage and IndexedDB |

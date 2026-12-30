@@ -2,6 +2,7 @@ import {
   ActionError,
   Avatar,
   Button,
+  Card,
   Field,
   Form,
   useToast,
@@ -25,7 +26,7 @@ export function Account({ session }) {
         <h1>Account</h1>
       </div>
       <div className="work short">
-        <Form className="card wide" onSubmit={save}>
+        <Card as={Form} className="wide" onSubmit={save}>
           <h2 className="big-name">Your details</h2>
           <p className="muted">
             {organizer
@@ -34,12 +35,12 @@ export function Account({ session }) {
                 ? 'Organizers see your name in the discussion'
                 : 'Your name is kept on the offers you send'}
           </p>
-          <div className="grid">
+          <div className="field-grid">
             <Field
               id="name"
               label="Full name"
               defaultValue={session.name}
-              error="Write your name"
+              error="Enter your name"
               autoComplete="name"
               maxLength={60}
             />
@@ -48,7 +49,7 @@ export function Account({ session }) {
               label="Phone"
               type="tel"
               defaultValue={session.phone}
-              error="Write a phone number"
+              error="Enter a phone number"
               autoComplete="tel"
               pattern="[0-9 +\(\)\-]{6,24}"
             />
@@ -57,7 +58,7 @@ export function Account({ session }) {
               label="Email"
               type="email"
               defaultValue={session.email}
-              error="Write an email address, such as name@example.com"
+              error="Enter an email address"
               autoComplete="email"
               readOnly={!isMock}
               hint={isMock ? undefined : 'It cannot be changed here yet'}
@@ -67,7 +68,7 @@ export function Account({ session }) {
                 id="org"
                 label="Organization"
                 defaultValue={session.org}
-                error="Write the name of your organization"
+                error="Enter the name of your organization"
                 autoComplete="organization"
                 maxLength={60}
               />
@@ -79,8 +80,8 @@ export function Account({ session }) {
               Save changes
             </Button>
           </div>
-        </Form>
-        <section className="card slim me">
+        </Card>
+        <Card className="slim me">
           <Avatar name={session.name} size="big" />
           <h2 className="big-name">{session.name}</h2>
           <p className="muted">{session.org}</p>
@@ -94,7 +95,7 @@ export function Account({ session }) {
               <dd>{session.email}</dd>
             </div>
           </dl>
-        </section>
+        </Card>
       </div>
     </>
   );
