@@ -7,7 +7,6 @@ import {
   Form,
   Stages,
 } from '@/shared/ui/index.js';
-import { isMock } from '@/shared/api/index.js';
 import { paths } from '@/shared/lib/index.js';
 import {
   useCreateAccount,
@@ -45,20 +44,23 @@ function SignInForm({ viewLink, demo, onDone }) {
           error="Enter your password"
           autoComplete="current-password"
         />
+        <p className="door-forgot">
+          <Link className="link" to={viewLink('forgot')}>
+            Forgot password?
+          </Link>
+        </p>
         <ActionError error={signIn.error} />
-        <Button kind="main" type="submit">
-          Sign in
+        <Button kind="main" type="submit" loading={signIn.isPending}>
+          {signIn.isPending ? 'Signing in…' : 'Sign in'}
         </Button>
       </Form>
-      <p>
-        <Link className="link" to={viewLink('forgot')}>
-          Forgot password
-        </Link>
-      </p>
-      <p className="muted">
-        Organizer without an account?{' '}
+      <div className="door-divider">
+        <span>or</span>
+      </div>
+      <p className="door-create">
+        Don't have an account?{' '}
         <Link className="link" to={viewLink('create')}>
-          Create one
+          Sign up
         </Link>
       </p>
     </>
@@ -84,8 +86,8 @@ function ForgotForm({ viewLink, onView }) {
           autoComplete="username"
         />
         <ActionError error={send.error} />
-        <Button kind="main" type="submit">
-          Send link
+        <Button kind="main" type="submit" loading={send.isPending}>
+          {send.isPending ? 'Sending…' : 'Send link'}
         </Button>
       </Form>
       <p>
@@ -141,8 +143,8 @@ function CreateForm({ viewLink, onDone }) {
           minLength={8}
         />
         <ActionError error={create.error} />
-        <Button kind="main" type="submit">
-          Create account
+        <Button kind="main" type="submit" loading={create.isPending}>
+          {create.isPending ? 'Creating…' : 'Create account'}
         </Button>
       </Form>
       <p>
@@ -185,8 +187,6 @@ export function SignIn({ view, viewLink, onView, onDone, demo, note }) {
 
 const STEPS = [
   ['done', 'Send a proposal'],
-  /* Live has no question rounds yet */
-  ...(isMock ? [['done', 'Answer questions']] : []),
   ['mine', 'Get an offer'],
   ['', 'Start the partnership'],
 ].map(([state, label]) => ({ state, label }));
@@ -196,7 +196,19 @@ export function Door({ children }) {
   return (
     <main id="main" className="door">
       <section className="door-side">
-        <p className="lead">Your event and Grab, in one place</p>
+        <div className="door-top">
+          <h1 className="lead">
+            Let's <span className="lead-grab">grow</span> together
+          </h1>
+          <p className="lead-sub">From proposal to partnership, made simple.</p>
+        </div>
+        <img
+          className="door-hero"
+          src="/partnership.png"
+          alt=""
+          width="360"
+          height="360"
+        />
         <Stages items={STEPS} />
       </section>
       <section className="door-form">

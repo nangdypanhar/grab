@@ -182,8 +182,8 @@ export function QuestionForm({ hasScore, onAsk, busy, error, active }) {
             Remove the last one
           </Button>
         )}
-        <Button kind="main" type="submit" disabled={busy}>
-          Send questions
+        <Button kind="main" type="submit" loading={busy}>
+          {busy ? 'Sending…' : 'Send questions'}
         </Button>
       </div>
     </Form>
@@ -250,8 +250,8 @@ export function AnswerForm({
       )}
       <ActionError error={error} />
       <div className="actions">
-        <Button kind="main" type="submit" disabled={busy}>
-          Send answers
+        <Button kind="main" type="submit" loading={busy}>
+          {busy ? 'Sending…' : 'Send answers'}
         </Button>
       </div>
     </Card>

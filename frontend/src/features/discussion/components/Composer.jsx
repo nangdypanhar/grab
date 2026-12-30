@@ -19,8 +19,8 @@ export function Composer({ label, onSend, busy, error, attach }) {
       <ActionError error={error} />
       <div className="actions">
         {attach}
-        <Button kind="main" type="submit" disabled={busy}>
-          Send
+        <Button kind="main" type="submit" loading={busy}>
+          {busy ? 'Sending…' : 'Send'}
         </Button>
       </div>
     </Form>

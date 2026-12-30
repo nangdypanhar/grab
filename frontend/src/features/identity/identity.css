@@ -23,24 +23,51 @@ main.door {
 .door-side {
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  padding: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 36px;
+  padding: 48px 40px;
   border-radius: 16px;
-  background: var(--primary-soft);
+  background: linear-gradient(165deg, var(--primary-soft) 0%, #d4edda 100%);
   box-shadow: var(--shadow-surface);
 }
+.door-top {
+  text-align: center;
+}
 .door-side .lead {
-  font-size: 44px;
-  line-height: 52px;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 48px;
+  letter-spacing: -0.5px;
+  color: var(--text);
+  margin: 0;
+}
+.lead-grab {
+  color: var(--primary);
+}
+.lead-sub {
+  margin-top: 12px;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--text-secondary);
+  max-width: 360px;
+  margin-inline: auto;
+}
+.door-hero {
+  max-width: 260px;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 12px 32px rgba(0, 122, 61, 0.15));
 }
 .door-side .stages {
-  margin-top: 40px;
+  margin-top: 4px;
+  width: 100%;
 }
 .door-form {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 32px;
   padding: 28px;
 }
@@ -57,21 +84,46 @@ main.door {
   width: 100%;
   margin-top: 24px;
 }
+.door-forgot {
+  text-align: right;
+  margin-top: 4px !important;
+  font-size: 14px;
+}
+.door-divider {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: min(400px, 100%);
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.door-divider::before,
+.door-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.door-create {
+  text-align: center;
+  font-size: 15px;
+  color: var(--text-secondary);
+}
 @media (max-width: 899px) {
   main.door {
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
   }
   .door-side {
-    padding: 28px;
+    display: none;
   }
-  .door-side .lead {
-    font-size: 32px;
-    line-height: 40px;
+  .door-form {
+    min-height: 100vh;
+    padding: 32px 20px;
   }
 }
 @media (max-width: 639px) {
   main.door {
-    padding: 12px;
+    padding: 0;
   }
 }

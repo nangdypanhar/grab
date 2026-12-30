@@ -76,8 +76,8 @@ export function Account({ session }) {
           </div>
           <ActionError error={update.error} />
           <div className="actions">
-            <Button kind="main" type="submit">
-              Save changes
+            <Button kind="main" type="submit" loading={update.isPending}>
+              {update.isPending ? 'Saving…' : 'Save changes'}
             </Button>
           </div>
         </Card>

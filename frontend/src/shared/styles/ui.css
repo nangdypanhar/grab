@@ -1462,3 +1462,18 @@ main > .pair {
     }
   }
 }
+
+/* ---------- Button spinner ---------- */
+@keyframes btn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.btn-spinner {
+  width: 18px;
+  height: 18px;
+  animation: btn-spin 0.8s linear infinite;
+}
+button:disabled {
+  pointer-events: none;
+}

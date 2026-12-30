@@ -49,8 +49,8 @@ export function ResetPassword({ token }) {
         >
           <NewPassword />
           <ActionError error={reset.error} />
-          <Button kind="main" type="submit">
-            Save password
+          <Button kind="main" type="submit" loading={reset.isPending}>
+            {reset.isPending ? 'Saving…' : 'Save password'}
           </Button>
         </Form>
       </div>
@@ -87,8 +87,8 @@ export function AcceptInvitation({ token, onDone }) {
           />
           <NewPassword />
           <ActionError error={accept.error} />
-          <Button kind="main" type="submit">
-            Accept invitation
+          <Button kind="main" type="submit" loading={accept.isPending}>
+            {accept.isPending ? 'Accepting…' : 'Accept invitation'}
           </Button>
         </Form>
       </div>
