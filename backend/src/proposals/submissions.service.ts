@@ -1,11 +1,13 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import type { EntityManager } from 'typeorm';
 import { z } from 'zod';
 import { Db, isUniqueViolation } from '../database/db.js';
 import { StoredDocument } from '../documents/document.entity.js';
 import { DocumentsService } from '../documents/documents.service.js';
+import { StorageDisk } from '../documents/file-store.js';
 import type { Portal } from '../identity/portal.service.js';
 import type { SessionUser } from '../identity/sessions.service.js';
+import { ProposalEvaluationsService } from '../proposal-evaluations/proposal-evaluations.service.js';
 import { CasesService } from './cases.service.js';
 import { ProposalDraft } from './draft.entity.js';
 import { ProposalEvent } from './event.entity.js';
@@ -25,10 +27,14 @@ export const nameFromFile = (file: string) =>
 
 @Injectable()
 export class SubmissionsService {
+  private readonly logger = new Logger('Submissions');
+
   constructor(
     private readonly db: Db,
     private readonly documents: DocumentsService,
     private readonly cases: CasesService,
+    private readonly evaluations: ProposalEvaluationsService,
+    private readonly fileStore: StorageDisk,
   ) {}
 
   async submit(user: SessionUser, portal: Portal, body: Submission) {
@@ -134,6 +140,20 @@ export class SubmissionsService {
       documentId: stored.id,
     });
     await em.getRepository(ProposalDraft).delete({ id: draft.id });
-    return this.cases.view(em, user, id);
+    const view = await this.cases.view(em, user, id);
+    this.triggerEvaluation(id, stored).catch((error) =>
+      this.logger.error(`AI evaluation trigger failed: ${(error as Error).message}`),
+    );
+    return view;
+  }
+
+  private async triggerEvaluation(proposalId: string, document: StoredDocument) {
+    const { body } = await this.fileStore.get(document.storageKey);
+    const chunks: Buffer[] = [];
+    for await (const chunk of body) chunks.push(Buffer.from(chunk));
+    await this.evaluations.start(
+      { originalname: document.originalName, buffer: Buffer.concat(chunks) },
+      proposalId,
+    );
   }
 }

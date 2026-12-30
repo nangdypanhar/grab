@@ -18,3 +18,13 @@ export const runAnalysis = async (session, input) =>
         body: { documentVersion: input.documentVersion },
         schema: runSchema,
       });
+
+export const getAiEvaluation = async (proposalId) =>
+  request(
+    `/proposal-evaluations/by-proposal/${encodeURIComponent(proposalId)}`,
+  );
+
+export const retryAiEvaluation = async (proposalId) =>
+  request(`/proposal-evaluations/retry/${encodeURIComponent(proposalId)}`, {
+    method: 'POST',
+  });

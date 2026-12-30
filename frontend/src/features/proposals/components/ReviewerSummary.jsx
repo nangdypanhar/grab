@@ -114,7 +114,8 @@ export function ReviewerSummary({
 }) {
   const say = useToast();
   const command = useCaseCommand(session, proposal.id);
-  const { analysis, contact, documentOnly } = proposal;
+  const analysis = proposal.analysis ?? {};
+  const { contact, documentOnly } = proposal;
   const days = proposal.date ? daysBetween(today(), proposal.date) : 0;
   const cash = proposal.cash
     ? usd(proposal.cash)

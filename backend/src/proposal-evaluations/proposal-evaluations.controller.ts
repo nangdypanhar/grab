@@ -90,4 +90,21 @@ export class ProposalEvaluationsController {
   findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.evaluations.findOne(id);
   }
+
+  @Get('by-proposal/:proposalId')
+  @ApiOperation({ summary: 'Read the latest evaluation for a proposal' })
+  @ApiOkResponse({ type: ProposalEvaluationDto, nullable: true })
+  @ApiBadRequestResponse({ description: 'The id is not a UUID' })
+  findByProposal(@Param('proposalId', ParseUUIDPipe) proposalId: string) {
+    return this.evaluations.findByProposal(proposalId);
+  }
+
+  @Post('retry/:proposalId')
+  @HttpCode(202)
+  @ApiOperation({ summary: 'Retry a failed evaluation for a proposal' })
+  @ApiAcceptedResponse({ type: ProposalEvaluationDto })
+  @ApiBadRequestResponse({ description: 'The id is not a UUID' })
+  retry(@Param('proposalId', ParseUUIDPipe) proposalId: string) {
+    return this.evaluations.retryByProposal(proposalId);
+  }
 }

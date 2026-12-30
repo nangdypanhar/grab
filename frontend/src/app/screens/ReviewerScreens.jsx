@@ -19,6 +19,7 @@ import {
   useCaseCommand,
 } from '@/features/proposals/index.js';
 import {
+  AiEvaluationCard,
   BANDS,
   ScoreCell,
   declineReasons,
@@ -77,6 +78,7 @@ export function SummaryScreen() {
         <FileCard session={session} document={document} />
       )}
     >
+      {!isMock && <AiEvaluationCard proposalId={proposal.id} />}
       <ActionError error={analysis.error} />
       <DecisionBar proposal={proposal} tab="" action={analysis.data?.action} />
     </ReviewerSummary>
@@ -89,7 +91,7 @@ export function DeclineScreen() {
   usePageTitle(`Decline, ${proposal.name}`);
   if (analysis.isLoading || analysis.isError)
     return <ReadState query={analysis} label="Loading the analysis" />;
-  const { score } = proposal.analysis;
+  const { score } = proposal.analysis ?? {};
   return (
     <DeclineProposal
       proposal={proposal}
@@ -223,7 +225,7 @@ export function ReviewerDiscussionScreen() {
             <QuestionForm
               key={proposal.askedId}
               active={asking}
-              hasScore={proposal.analysis.score != null}
+              hasScore={proposal.analysis?.score != null}
               onAsk={ask}
               busy={command.isPending}
               error={command.error}
