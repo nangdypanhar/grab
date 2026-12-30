@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Discussion Feature — Architecture Diagram</title>
+<style>
+/* ── Tokens ── */
+:root, [data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #020617;
+  --grid: #1e293b;
+  --dot: rgba(148,163,184,0.16);
+  --text: #f1f5f9;
+  --text-muted: #94a3b8;
+  --text-dim: #64748b;
+  --panel: rgba(15,23,42,0.65);
+  --panel-border: #334155;
+
+  --frontend-fill: rgba(8,51,68,0.45);
+  --frontend-stroke: #22d3ee;
+  --backend-fill: rgba(6,78,59,0.45);
+  --backend-stroke: #34d399;
+  --database-fill: rgba(76,29,149,0.45);
+  --database-stroke: #a78bfa;
+  --realtime-fill: rgba(120,53,15,0.4);
+  --realtime-stroke: #fbbf24;
+  --new-fill: rgba(236,72,153,0.3);
+  --new-stroke: #f472b6;
+
+  --arrow: #94a3b8;
+  --arrow-emphasis: #34d399;
+  --arrow-realtime: #fbbf24;
+}
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f8fafc;
+  --grid: #e2e8f0;
+  --dot: #cbd5e1;
+  --text: #0f172a;
+  --text-muted: #475569;
+  --text-dim: #94a3b8;
+  --panel: rgba(255,255,255,0.85);
+  --panel-border: #e2e8f0;
+
+  --frontend-fill: rgba(34,211,238,0.12);
+  --frontend-stroke: #0891b2;
+  --backend-fill: rgba(52,211,153,0.12);
+  --backend-stroke: #059669;
+  --database-fill: rgba(167,139,250,0.12);
+  --database-stroke: #7c3aed;
+  --realtime-fill: rgba(251,191,36,0.12);
+  --realtime-stroke: #d97706;
+  --new-fill: rgba(244,114,182,0.1);
+  --new-stroke: #db2777;
+
+  --arrow: #64748b;
+  --arrow-emphasis: #059669;
+  --arrow-realtime: #d97706;
+}
+
+/* ── Reset & Canvas ── */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* ── Dot Grid ── */
+#canvas {
+  width: 100%; height: 100%;
+  position: relative;
+  overflow: hidden;
+  background-image: radial-gradient(circle, var(--dot) 1px, transparent 1px);
+  background-size: 24px 24px;
+  cursor: grab;
+}
+#canvas.dragging { cursor: grabbing; }
+
+#viewport {
+  position: absolute;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+/* ── Toolbar ── */
+.toolbar {
+  position: fixed;
+  top: 16px; left: 50%;
+  transform: translateX(-50%);
+  display: flex; align-items: center; gap: 2px;
+  background: var(--panel);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  padding: 4px 8px;
+  z-index: 100;
+  font-size: 12px;
+}
+.toolbar button {
+  background: none; border: none;
+  color: var(--text-muted);
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+  transition: background .15s, color .15s;
+}
+.toolbar button:hover { background: var(--panel-border); color: var(--text); }
+.toolbar .sep { width: 1px; height: 20px; background: var(--panel-border); margin: 0 4px; }
+.toolbar .title { font-weight: 600; color: var(--text); padding: 6px 12px; font-size: 13px; white-space: nowrap; }
+.zoom-label { color: var(--text-dim); padding: 2px 6px; min-width: 42px; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* ── Legend ── */
+.legend {
+  position: fixed;
+  bottom: 16px; left: 16px;
+  background: var(--panel);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  padding: 14px 18px;
+  font-size: 11px;
+  color: var(--text-muted);
+  z-index: 100;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.legend-row { display: flex; align-items: center; gap: 8px; }
+.legend-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+
+/* ── Info Panel ── */
+.info-panel {
+  position: fixed;
+  bottom: 16px; right: 16px;
+  background: var(--panel);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  padding: 18px 22px;
+  font-size: 12px;
+  color: var(--text-muted);
+  z-index: 100;
+  max-width: 340px;
+  line-height: 1.6;
+  display: none;
+}
+.info-panel.visible { display: block; }
+.info-panel h3 { color: var(--text); font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.info-panel code { font-size: 11px; background: rgba(148,163,184,0.1); padding: 1px 5px; border-radius: 3px; }
+.info-panel .tag { display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 6px; margin-bottom: 8px; }
+
+/* ── Node card ── */
+.node {
+  position: absolute;
+  border-radius: 10px;
+  border: 1.5px solid;
+  padding: 0;
+  cursor: pointer;
+  transition: filter .2s, box-shadow .2s;
+  user-select: none;
+}
+.node:hover { filter: brightness(1.15); }
+.node.selected { box-shadow: 0 0 0 2px var(--text), 0 0 24px rgba(148,163,184,0.15); }
+.node-head {
+  padding: 10px 16px 8px;
+  border-bottom: 1px solid rgba(148,163,184,0.12);
+  display: flex; align-items: center; gap: 8px;
+}
+.node-icon { font-size: 16px; }
+.node-title { font-size: 12px; font-weight: 600; color: var(--text); }
+.node-subtitle { font-size: 10px; color: var(--text-dim); margin-left: auto; white-space: nowrap; }
+.node-body { padding: 10px 16px 12px; font-size: 10.5px; color: var(--text-muted); line-height: 1.65; }
+.node-body .col { display: flex; justify-content: space-between; gap: 12px; padding: 1px 0; }
+.node-body .col-name { color: var(--text); font-weight: 500; }
+.node-body .col-type { color: var(--text-dim); }
+.node-body .col-pk { color: var(--frontend-stroke); font-weight: 600; }
+.node-body .divider { height: 1px; background: rgba(148,163,184,0.1); margin: 6px 0; }
+
+.node.frontend { background: var(--frontend-fill); border-color: var(--frontend-stroke); }
+.node.backend { background: var(--backend-fill); border-color: var(--backend-stroke); }
+.node.database { background: var(--database-fill); border-color: var(--database-stroke); }
+.node.realtime { background: var(--realtime-fill); border-color: var(--realtime-stroke); }
+.node.new-table { background: var(--new-fill); border-color: var(--new-stroke); }
+
+/* ── SVG edges ── */
+#edges { position: absolute; top: 0; left: 0; pointer-events: none; overflow: visible; }
+
+@media (max-width: 700px) {
+  .legend, .info-panel { display: none !important; }
+  .toolbar .title { display: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <span class="title">Discussion Feature Architecture</span>
+  <div class="sep"></div>
+  <button onclick="zoomBy(1.2)" title="Zoom in">+</button>
+  <span class="zoom-label" id="zoomLabel">100%</span>
+  <button onclick="zoomBy(0.8)" title="Zoom out">−</button>
+  <button onclick="resetView()" title="Fit to screen">Fit</button>
+  <div class="sep"></div>
+  <button onclick="toggleTheme()" id="themeBtn" title="Toggle theme">Light</button>
+</div>
+
+<div class="legend">
+  <div class="legend-row"><div class="legend-dot" style="background:var(--frontend-stroke)"></div>Frontend</div>
+  <div class="legend-row"><div class="legend-dot" style="background:var(--backend-stroke)"></div>Backend / API</div>
+  <div class="legend-row"><div class="legend-dot" style="background:var(--database-stroke)"></div>Database</div>
+  <div class="legend-row"><div class="legend-dot" style="background:var(--realtime-stroke)"></div>Supabase Realtime</div>
+  <div class="legend-row"><div class="legend-dot" style="background:var(--new-stroke)"></div>New (to build)</div>
+</div>
+
+<div class="info-panel" id="infoPanel"></div>
+
+<div id="canvas">
+  <svg id="edges" width="3000" height="2000"></svg>
+  <div id="viewport">
+
+    <!-- ═══ FRONTEND NODES ═══ -->
+    <div class="node frontend" style="left:60px;top:60px;width:220px" data-id="reviewer-ui"
+         data-info='{"title":"Reviewer Browser","type":"frontend","desc":"The reviewer opens the proposal, sees the discussion thread, and sends questions, messages, or internal notes. All commands go through the NestJS API.","tags":["Thread.jsx","Clarification.jsx","Notes.jsx","Composer.jsx"]}'>
+      <div class="node-head">
+        <span class="node-icon">💻</span>
+        <span class="node-title">Reviewer Browser</span>
+        <span class="node-subtitle">frontend</span>
+      </div>
+      <div class="node-body">
+        Thread.jsx<br>Clarification.jsx<br>Notes.jsx · Composer.jsx
+      </div>
+    </div>
+
+    <div class="node frontend" style="left:60px;top:520px;width:220px" data-id="organizer-ui"
+         data-info='{"title":"Organizer Browser","type":"frontend","desc":"The organizer sees incoming questions in real time, drafts answers (saved server-side), and sends replies or free-form messages. Internal notes are hidden from this view.","tags":["Thread.jsx","Clarification.jsx","Composer.jsx"]}'>
+      <div class="node-head">
+        <span class="node-icon">📱</span>
+        <span class="node-title">Organizer Browser</span>
+        <span class="node-subtitle">frontend</span>
+      </div>
+      <div class="node-body">
+        Thread.jsx<br>Clarification.jsx<br>Composer.jsx
+      </div>
+    </div>
+
+    <!-- ═══ BACKEND NODES ═══ -->
+    <div class="node backend" style="left:400px;top:120px;width:260px" data-id="commands"
+         data-info='{"title":"Commands Service","type":"backend","desc":"Registers 4 new commands in the ALLOWED map: asked, replied, message, note. Each validates the payload and calls commitCaseEvent() to insert into proposal_events. No new tables needed.","tags":["commands.service.ts","commitCaseEvent()","ALLOWED map"]}'>
+      <div class="node-head">
+        <span class="node-icon">⚡</span>
+        <span class="node-title">Commands Service</span>
+        <span class="node-subtitle">NEW commands</span>
+      </div>
+      <div class="node-body">
+        <div class="col"><span class="col-name">asked</span><span class="col-type">reviewer → questions</span></div>
+        <div class="col"><span class="col-name">replied</span><span class="col-type">organizer → answers</span></div>
+        <div class="col"><span class="col-name">message</span><span class="col-type">both → free text</span></div>
+        <div class="col"><span class="col-name">note</span><span class="col-type">reviewer → internal</span></div>
+      </div>
+    </div>
+
+    <div class="node backend" style="left:400px;top:380px;width:260px" data-id="drafts-api"
+         data-info='{"title":"Answer Draft Endpoints","type":"backend","desc":"GET / PATCH / DELETE on /api/v1/proposals/:id/answer-draft. Saves organizer draft answers server-side. Draft is auto-deleted when the replied command is committed.","tags":["GET /answer-draft","PATCH /answer-draft","DELETE /answer-draft"]}'>
+      <div class="node-head">
+        <span class="node-icon">📝</span>
+        <span class="node-title">Answer Draft API</span>
+        <span class="node-subtitle">NEW endpoints</span>
+      </div>
+      <div class="node-body">
+        <div class="col"><span class="col-name">GET</span><span class="col-type">load saved draft</span></div>
+        <div class="col"><span class="col-name">PATCH</span><span class="col-type">auto-save draft</span></div>
+        <div class="col"><span class="col-name">DELETE</span><span class="col-type">discard draft</span></div>
+      </div>
+    </div>
+
+    <div class="node backend" style="left:400px;top:540px;width:260px" data-id="view"
+         data-info='{"title":"View Layer (view.ts)","type":"backend","desc":"Derives questions, askedId, wantsFile, answers, answered from proposal events. Currently returns empty arrays — needs to scan events for the last asked/replied pair. Also hides note events from organizer responses.","tags":["view.ts","caseView()","viewFor()"]}'>
+      <div class="node-head">
+        <span class="node-icon">👁</span>
+        <span class="node-title">View Layer</span>
+        <span class="node-subtitle">FIX needed</span>
+      </div>
+      <div class="node-body">
+        Derive questions/answers<br>from events, not hardcoded.<br>Filter notes from organizer.
+      </div>
+    </div>
+
+    <!-- ═══ DATABASE NODES ═══ -->
+    <div class="node database" style="left:800px;top:100px;width:280px" data-id="events-table"
+         data-info='{"title":"proposal_events","type":"database","desc":"The immutable event log. Already supports all discussion types (asked, replied, message, note) via the type enum and data jsonb column. No schema changes needed.","tags":["id uuid PK","proposal_id uuid FK","type enum","data jsonb","seq integer","command_id uuid"]}'>
+      <div class="node-head">
+        <span class="node-icon">🗄</span>
+        <span class="node-title">proposal_events</span>
+        <span class="node-subtitle">EXISTS</span>
+      </div>
+      <div class="node-body">
+        <div class="col"><span class="col-pk">id</span><span class="col-type">uuid PK</span></div>
+        <div class="col"><span class="col-name">proposal_id</span><span class="col-type">uuid FK</span></div>
+        <div class="col"><span class="col-name">type</span><span class="col-type">enum</span></div>
+        <div class="col"><span class="col-name">data</span><span class="col-type">jsonb</span></div>
+        <div class="col"><span class="col-name">seq</span><span class="col-type">integer</span></div>
+        <div class="col"><span class="col-name">command_id</span><span class="col-type">uuid</span></div>
+        <div class="divider"></div>
+        <span style="color:var(--database-stroke);font-weight:500">NO CHANGES NEEDED</span>
+      </div>
+    </div>
+
+    <div class="node new-table" style="left:800px;top:400px;width:280px" data-id="drafts-table"
+         data-info='{"title":"answer_drafts","type":"new","desc":"NEW TABLE — Stores organizer draft answers before they send the reply. One draft per organizer per proposal. Deleted when replied event is committed. Needs migration with RLS enabled.","tags":["id uuid PK","proposal_id uuid FK","owner_id uuid FK","asked_id uuid FK → events","answers jsonb","document_id uuid FK","saved_at timestamptz"]}'>
+      <div class="node-head">
+        <span class="node-icon">✨</span>
+        <span class="node-title">answer_drafts</span>
+        <span class="node-subtitle">NEW TABLE</span>
+      </div>
+      <div class="node-body">
+        <div class="col"><span class="col-pk">id</span><span class="col-type">uuid PK</span></div>
+        <div class="col"><span class="col-name">proposal_id</span><span class="col-type">uuid FK</span></div>
+        <div class="col"><span class="col-name">owner_id</span><span class="col-type">uuid FK</span></div>
+        <div class="col"><span class="col-name">asked_id</span><span class="col-type">uuid FK → events</span></div>
+        <div class="col"><span class="col-name">answers</span><span class="col-type">jsonb</span></div>
+        <div class="col"><span class="col-name">document_id</span><span class="col-type">uuid FK</span></div>
+        <div class="col"><span class="col-name">saved_at</span><span class="col-type">timestamptz</span></div>
+        <div class="divider"></div>
+        <span style="color:var(--new-stroke);font-weight:500">UNIQUE (proposal_id, owner_id)</span>
+      </div>
+    </div>
+
+    <!-- ═══ REALTIME NODE ═══ -->
+    <div class="node realtime" style="left:460px;top:700px;width:280px" data-id="supabase-rt"
+         data-info='{"title":"Supabase Realtime","type":"realtime","desc":"Listens to PostgreSQL WAL for INSERTs on proposal_events. Pushes changes to all browsers viewing that proposal via WebSocket. Frontend invalidates TanStack Query cache on each event. No schema changes — enable in Supabase Dashboard.","tags":["WebSocket push","postgres_changes listener","filter: proposal_id=eq.$id","queryClient.invalidateQueries()"]}'>
+      <div class="node-head">
+        <span class="node-icon">📡</span>
+        <span class="node-title">Supabase Realtime</span>
+        <span class="node-subtitle">WebSocket</span>
+      </div>
+      <div class="node-body">
+        Listens to proposal_events INSERTs.<br>
+        Filters by proposal_id.<br>
+        Pushes to all connected browsers.<br>
+        <div class="divider"></div>
+        <span style="color:var(--realtime-stroke);font-weight:500">CONFIG ONLY — no code</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ── Pan & Zoom ──
+const canvas = document.getElementById('canvas');
+const vp = document.getElementById('viewport');
+let scale = 0.85, tx = 0, ty = 0;
+let dragging = false, lastX, lastY;
+
+function apply() {
+  vp.style.transform = `translate(${tx}px,${ty}px) scale(${scale})`;
+  document.getElementById('zoomLabel').textContent = Math.round(scale * 100) + '%';
+}
+
+canvas.addEventListener('pointerdown', e => {
+  if (e.target.closest('.node')) return;
+  dragging = true; lastX = e.clientX; lastY = e.clientY;
+  canvas.classList.add('dragging');
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  tx += e.clientX - lastX; ty += e.clientY - lastY;
+  lastX = e.clientX; lastY = e.clientY;
+  apply();
+});
+canvas.addEventListener('pointerup', () => { dragging = false; canvas.classList.remove('dragging'); });
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const r = e.deltaY > 0 ? 0.9 : 1.1;
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  tx = mx - r * (mx - tx); ty = my - r * (my - ty);
+  scale *= r;
+  scale = Math.max(0.2, Math.min(3, scale));
+  apply();
+}, { passive: false });
+
+function zoomBy(r) {
+  const cx = canvas.clientWidth / 2, cy = canvas.clientHeight / 2;
+  tx = cx - r * (cx - tx); ty = cy - r * (cy - ty);
+  scale = Math.max(0.2, Math.min(3, scale * r));
+  apply();
+}
+function resetView() {
+  scale = 0.85; tx = 80; ty = 20; apply();
+}
+
+// ── Theme ──
+function toggleTheme() {
+  const html = document.documentElement;
+  const next = html.dataset.theme === 'dark' ? 'light' : 'dark';
+  html.dataset.theme = next;
+  document.getElementById('themeBtn').textContent = next === 'dark' ? 'Light' : 'Dark';
+}
+
+// ── Node selection & info panel ──
+const panel = document.getElementById('infoPanel');
+let selected = null;
+
+document.querySelectorAll('.node').forEach(node => {
+  node.addEventListener('click', e => {
+    e.stopPropagation();
+    document.querySelectorAll('.node.selected').forEach(n => n.classList.remove('selected'));
+    node.classList.add('selected');
+    selected = node;
+    const info = JSON.parse(node.dataset.info);
+    const tagColor = {
+      frontend: 'var(--frontend-stroke)',
+      backend: 'var(--backend-stroke)',
+      database: 'var(--database-stroke)',
+      realtime: 'var(--realtime-stroke)',
+      new: 'var(--new-stroke)',
+    }[info.type];
+    panel.innerHTML = `
+      <span class="tag" style="background:${tagColor}22;color:${tagColor}">${info.type.toUpperCase()}</span>
+      <h3>${info.title}</h3>
+      <p>${info.desc}</p>
+      <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:4px">
+        ${info.tags.map(t => `<code>${t}</code>`).join('')}
+      </div>
+    `;
+    panel.classList.add('visible');
+  });
+});
+
+canvas.addEventListener('click', e => {
+  if (!e.target.closest('.node')) {
+    document.querySelectorAll('.node.selected').forEach(n => n.classList.remove('selected'));
+    panel.classList.remove('visible');
+    selected = null;
+  }
+});
+
+// ── Draw edges ──
+const svg = document.getElementById('edges');
+svg.innerHTML = `
+<defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <polygon points="0,1 10,5 0,9" fill="var(--arrow)"/>
+  </marker>
+  <marker id="ah-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <polygon points="0,1 10,5 0,9" fill="var(--arrow-emphasis)"/>
+  </marker>
+  <marker id="ah-y" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <polygon points="0,1 10,5 0,9" fill="var(--arrow-realtime)"/>
+  </marker>
+</defs>
+`;
+
+const edges = [
+  // Reviewer -> Commands (POST asked/message/note)
+  { from: [280, 180], to: [400, 200], label: 'POST /commands', color: 'var(--arrow)', marker: 'ah' },
+  // Commands -> Events table (INSERT)
+  { from: [660, 200], to: [800, 200], label: 'commitCaseEvent()', color: 'var(--arrow-emphasis)', marker: 'ah-g' },
+  // Organizer -> Commands (POST replied/message)
+  { from: [280, 580], to: [400, 240], label: 'POST replied', color: 'var(--arrow)', marker: 'ah' },
+  // Organizer -> Drafts API (PATCH)
+  { from: [280, 560], to: [400, 440], label: 'PATCH draft', color: 'var(--arrow)', marker: 'ah', dash: '6,4' },
+  // Drafts API -> Drafts table
+  { from: [660, 440], to: [800, 500], label: 'save/load', color: 'var(--new-stroke)', marker: 'ah', dash: '6,4' },
+  // Events table -> Supabase Realtime (WAL)
+  { from: [940, 350], to: [740, 720], label: 'WAL notify', color: 'var(--arrow-realtime)', marker: 'ah-y' },
+  // Supabase -> Reviewer (WebSocket)
+  { from: [460, 740], to: [170, 180], label: 'WebSocket push', color: 'var(--arrow-realtime)', marker: 'ah-y', dash: '6,4' },
+  // Supabase -> Organizer (WebSocket)
+  { from: [460, 760], to: [170, 520], label: 'WebSocket push', color: 'var(--arrow-realtime)', marker: 'ah-y', dash: '6,4' },
+  // View layer reads events
+  { from: [660, 580], to: [800, 260], label: 'read events', color: 'var(--database-stroke)', marker: 'ah', dash: '4,4' },
+  // Drafts table FK -> Events table
+  { from: [860, 400], to: [860, 350], label: 'asked_id FK', color: 'var(--new-stroke)', marker: 'ah', dash: '4,4' },
+];
+
+edges.forEach(e => {
+  const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+  line.setAttribute('x1', e.from[0]); line.setAttribute('y1', e.from[1]);
+  line.setAttribute('x2', e.to[0]); line.setAttribute('y2', e.to[1]);
+  line.setAttribute('stroke', e.color);
+  line.setAttribute('stroke-width', '1.5');
+  line.setAttribute('marker-end', `url(#${e.marker})`);
+  if (e.dash) line.setAttribute('stroke-dasharray', e.dash);
+  svg.appendChild(line);
+
+  if (e.label) {
+    const mx = (e.from[0] + e.to[0]) / 2, my = (e.from[1] + e.to[1]) / 2;
+    const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    txt.textContent = e.label;
+    txt.setAttribute('x', mx); txt.setAttribute('y', my - 4);
+    txt.setAttribute('text-anchor', 'middle');
+    txt.setAttribute('fill', 'var(--text-dim)');
+    txt.setAttribute('font-size', '10');
+    txt.setAttribute('font-family', 'inherit');
+    svg.appendChild(txt);
+  }
+});
+
+// ── Init ──
+tx = 80; ty = 20;
+apply();
+</script>
+
+</body>
+</html>
