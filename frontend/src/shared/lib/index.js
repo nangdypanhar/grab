@@ -8,3 +8,4 @@ export {
   STORE_PREFIX,
 } from './storage.js';
 export { fileDb } from './fileDb.js';
+export { useProposalRealtime } from './useRealtime.js';

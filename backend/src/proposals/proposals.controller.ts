@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   Headers,
   HttpCode,
@@ -17,6 +18,10 @@ import { z } from 'zod';
 import { CurrentPortal, CurrentUser, SignedIn } from '../identity/access.js';
 import type { Portal } from '../identity/portal.service.js';
 import type { SessionUser } from '../identity/sessions.service.js';
+import {
+  AnswerDraftsService,
+  answerDraftPatchSchema,
+} from './answer-drafts.service.js';
 import { CasesService } from './cases.service.js';
 import { CommandsService } from './commands.service.js';
 import { DraftsService } from './drafts.service.js';
@@ -53,6 +58,7 @@ const DRAFT_EXAMPLE = {
 @Controller({ version: '1' })
 export class ProposalsController {
   constructor(
+    private readonly answerDrafts: AnswerDraftsService,
     private readonly cases: CasesService,
     private readonly commands: CommandsService,
     private readonly drafts: DraftsService,
@@ -125,5 +131,36 @@ export class ProposalsController {
     @CurrentUser() user: SessionUser,
   ) {
     return this.commands.execute(user, id, body.type, body.data, key);
+  }
+
+  @Get('proposals/:id/answer-draft')
+  @SignedIn('organizer')
+  async answerDraft(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: SessionUser,
+    @Res() response: Response,
+  ) {
+    response.json(await this.answerDrafts.read(user, id));
+  }
+
+  @Patch('proposals/:id/answer-draft')
+  @SignedIn('organizer')
+  saveAnswerDraft(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body({ schema: answerDraftPatchSchema })
+    body: z.infer<typeof answerDraftPatchSchema>,
+    @CurrentUser() user: SessionUser,
+  ) {
+    return this.answerDrafts.save(user, id, body);
+  }
+
+  @Delete('proposals/:id/answer-draft')
+  @HttpCode(204)
+  @SignedIn('organizer')
+  deleteAnswerDraft(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: SessionUser,
+  ) {
+    return this.answerDrafts.remove(user, id);
   }
 }

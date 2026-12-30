@@ -4,6 +4,7 @@ import { createObserveModule } from '@nestjs/observe';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { RealtimeModule } from './common/realtime.module.js';
 import { CompaniesModule } from './companies/companies.module.js';
 import { CompanyConfigModule } from './company-config/company-config.module.js';
 import { DatabaseModule } from './database/database.module.js';
@@ -29,6 +30,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         autoLoadEntities: true,
       }),
     }),
+    RealtimeModule,
     DatabaseModule,
     IdentityModule,
     CompaniesModule,

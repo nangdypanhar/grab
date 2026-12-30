@@ -1,6 +1,10 @@
 import { Outlet, useParams } from 'react-router';
 import { ButtonLink, EmptyCard, ReadState } from '@/shared/ui/index.js';
-import { paths, usePageTitle } from '@/shared/lib/index.js';
+import {
+  paths,
+  usePageTitle,
+  useProposalRealtime,
+} from '@/shared/lib/index.js';
 import { useProposal } from '@/features/proposals/index.js';
 import { useSession } from '../session.js';
 
@@ -29,6 +33,7 @@ export function CaseLayout() {
   const { id } = useParams();
   const session = useSession();
   const query = useProposal(session, id);
+  useProposalRealtime(id);
   if (query.data === undefined)
     return <ReadState page="case" query={query} label="Loading the proposal" />;
   if (!query.data) return <Missing role={session.role} />;

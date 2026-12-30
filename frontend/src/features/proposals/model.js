@@ -340,9 +340,7 @@ const ALL_SORTS = {
 export const SORTS = isMock
   ? ALL_SORTS
   : { waiting: ALL_SORTS.waiting, date: ALL_SORTS.date };
-export const QUEUE_STAGES = Object.keys(STAGES).filter(
-  (stage) => isMock || (stage !== 'asked' && stage !== 'replied'),
-);
+export const QUEUE_STAGES = Object.keys(STAGES);
 /* Ahead, then without a date, then past */
 const dateRank = ({ date }) => (!date ? 1 : date >= today() ? 0 : 2);
 
