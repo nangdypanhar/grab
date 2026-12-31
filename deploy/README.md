@@ -71,6 +71,16 @@ Then go through the checks in step 6 of the handoff. Test a PDF of nearly 10 MB:
 
 ## 6. Deploy by itself on every push to main
 
+Each push deploys only what it changed:
+
+| Changed | Vercel (site) | GitHub Actions (server) |
+| --- | --- | --- |
+| `frontend/`, `vercel.json` | Builds | Nothing |
+| `backend/`, `ai-engine/`, `deploy/` | Skips, "Canceled by Ignored Build Step" | Tests, then deploys. Only containers that changed restart |
+| Both | Builds | Tests, then deploys |
+
+Vercel asks `frontend/scripts/vercel-should-build.sh`. After changing a setting in Vercel, use Redeploy on the version that is live.
+
 `.github/workflows/deploy.yml` tests the backend, then runs `deploy/deploy.sh` on the server. It stops without touching the running version when a migration is pending.
 
 On the server, make a key that can do nothing except run that script:
