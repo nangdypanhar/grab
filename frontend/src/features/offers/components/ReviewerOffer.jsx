@@ -27,7 +27,7 @@ function startOf({ mode, draft, proposal, suggested }) {
   if (draft) return [draft, 'Your draft was saved'];
   if (mode !== 'own') {
     if (proposal.offer) return [proposal.offer, 'Starts from the last offer'];
-    if (suggested && !proposal.analysis.stale)
+    if (suggested && !proposal.analysis?.stale)
       return [suggested, 'AI suggestion, you decide'];
   }
   return [EMPTY, 'Starts empty'];
@@ -98,7 +98,7 @@ function DraftedOffer({
         onSend={onSend}
         catalog={catalog}
         context={{
-          score: proposal.analysis.score,
+          score: proposal.analysis?.score,
           budgetNeedsApproval: proposal.budgetNeedsApproval,
           policy: catalog?.policy,
         }}

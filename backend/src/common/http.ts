@@ -4,8 +4,6 @@ import type { AppConfig } from '../config/config.js';
 export const SESSION_COOKIE = 'grab_session';
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
 
-const EVALUATIONS = '/api/v1/proposal-evaluations';
-
 export const hostOf = (request: Request) => (request.host ?? '').toLowerCase();
 
 /** The portal page that sent this request, or null. */
@@ -33,12 +31,7 @@ export const guardRequests =
   (request: Request, response: Response, next: NextFunction) => {
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('Cache-Control', 'no-store');
-    // Evaluations read no cookie, so there is nothing for another site to ride on.
-    // Remove this exception when they ask for a sign-in
-    const path = request.path.toLowerCase();
-    const usesCookie =
-      path !== EVALUATIONS && !path.startsWith(`${EVALUATIONS}/`);
-    if (!SAFE.has(request.method) && usesCookie && !originOf(request, config)) {
+    if (!SAFE.has(request.method) && !originOf(request, config)) {
       response.status(403).json({
         message:
           'This request did not come from the portal. Reload the page and try again',

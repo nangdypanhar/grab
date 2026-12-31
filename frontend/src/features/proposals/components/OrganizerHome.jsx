@@ -33,9 +33,10 @@ const COLUMNS = [
   ['Event', 'date', 'ascending'],
   ['Status', 'turn', 'ascending'],
   ['Last update', 'updated', 'descending'],
+  ['Submitted at', 'submitted', 'descending'],
 ];
 
-const Row = ({ to, date, name, note, status, at, onOpen }) => (
+const Row = ({ to, date, name, note, status, sent, at, onOpen }) => (
   <tr>
     <th scope="row">
       <Link className="event" to={to} onClick={onOpen}>
@@ -49,7 +50,11 @@ const Row = ({ to, date, name, note, status, at, onOpen }) => (
     <td>{status}</td>
     <td>
       {at && <span className="small-only">Last update </span>}
-      {at ? dayTime(at) : 'Not sent yet'}
+      {at ? dayTime(at) : '–'}
+    </td>
+    <td>
+      {sent && <span className="small-only">Submitted </span>}
+      {sent ? dayTime(sent) : 'Not sent yet'}
     </td>
   </tr>
 );
@@ -131,6 +136,7 @@ function OwnProposals({ proposals, draft, session }) {
             name={p.name}
             note={p.place || 'No place yet'}
             status={<StatusTag proposal={p} role="organizer" />}
+            sent={p.submittedAt}
             at={p.updatedAt}
             onOpen={() => openedFrom(p.id, here)}
           />

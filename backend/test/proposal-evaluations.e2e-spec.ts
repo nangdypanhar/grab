@@ -1,32 +1,33 @@
-import type { NestExpressApplication } from '@nestjs/platform-express';
-import { Test } from '@nestjs/testing';
-import request from 'supertest';
-import { AppModule } from './../src/app.module.js';
-import { configureApp } from './../src/app.setup.js';
 import {
   AiEngineClient,
   AiEngineError,
 } from './../src/proposal-evaluations/ai-engine.client.js';
 import type { ProposalEvaluationResponse } from './../src/proposal-evaluations/proposal-evaluations.service.js';
+import {
+  browser,
+  createApp,
+  organizer,
+  signedIn,
+  type Browser,
+  type TestApp,
+} from './support/app.js';
 
 describe('Proposal evaluations (e2e)', () => {
-  let app: NestExpressApplication;
+  let test: TestApp;
+  let staff: Browser;
   const evaluate = vi.fn();
 
   beforeAll(async () => {
-    const module = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(AiEngineClient)
-      .useValue({ evaluate })
-      .compile();
-    app = module.createNestApplication<NestExpressApplication>();
-    configureApp(app);
-    await app.init();
+    test = await createApp((builder) =>
+      builder.overrideProvider(AiEngineClient).useValue({ evaluate }),
+    );
+    staff = await signedIn(test, 'maly.s@example.com');
   });
 
-  afterAll(() => app.close());
+  afterAll(() => test.close());
 
   const upload = async (name: string) => {
-    const response = await request(app.getHttpServer())
+    const response = await staff
       .post('/api/v1/proposal-evaluations')
       .attach('file', Buffer.from('content'), name)
       .expect(202);
@@ -34,11 +35,27 @@ describe('Proposal evaluations (e2e)', () => {
   };
 
   const get = async (id: string) => {
-    const response = await request(app.getHttpServer())
+    const response = await staff
       .get(`/api/v1/proposal-evaluations/${id}`)
       .expect(200);
     return response.body as ProposalEvaluationResponse;
   };
+
+  it('is for staff only', async () => {
+    for (const [agent, status] of [
+      [browser(test), 401],
+      [await organizer(test), 403],
+    ] as const) {
+      await agent
+        .post('/api/v1/proposal-evaluations')
+        .attach('file', Buffer.from('content'), 'a.pdf')
+        .expect(status);
+      await agent
+        .get(`/api/v1/proposal-evaluations/${crypto.randomUUID()}`)
+        .expect(status);
+    }
+    expect(evaluate).not.toHaveBeenCalled();
+  });
 
   it('evaluates in the background and stores the result', async () => {
     let finish!: (result: unknown) => void;
@@ -84,8 +101,7 @@ describe('Proposal evaluations (e2e)', () => {
   });
 
   it('rejects bad requests', async () => {
-    const server = app.getHttpServer();
-    const post = () => request(server).post('/api/v1/proposal-evaluations');
+    const post = () => staff.post('/api/v1/proposal-evaluations');
 
     await post().expect(400);
     await post().attach('file', Buffer.from('x'), 'a.exe').expect(400);
@@ -93,8 +109,8 @@ describe('Proposal evaluations (e2e)', () => {
     await post()
       .attach('file', Buffer.alloc(50 * 1024 * 1024 + 1), 'a.pdf')
       .expect(413);
-    await request(server).get('/api/v1/proposal-evaluations/nope').expect(400);
-    await request(server)
+    await staff.get('/api/v1/proposal-evaluations/nope').expect(400);
+    await staff
       .get('/api/v1/proposal-evaluations/00000000-0000-4000-8000-000000000000')
       .expect(404);
   });

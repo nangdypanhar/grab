@@ -43,9 +43,7 @@ const STEPS = [
   [
     'eye',
     'Grab reviews it',
-    isMock
-      ? 'A reviewer reads it, and may ask you a few questions'
-      : 'A reviewer reads it',
+    'A reviewer reads it, and may ask you a few questions',
   ],
   [
     'ticket',
@@ -72,7 +70,7 @@ const WORDS = [
   ['changes', 'You asked for other terms. Grab prepares a new offer'],
   ['accepted', 'You accepted the offer. The partnership is on'],
   ['declined', 'One side said no. The proposal is closed'],
-].filter(([stage]) => isMock || stage !== 'asked');
+];
 
 export function HowItWorksScreen() {
   usePageTitle('How it works');

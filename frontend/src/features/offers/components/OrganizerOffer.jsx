@@ -76,8 +76,8 @@ function AnswerDialogs({ offer, open, onClose, onAnswer, command }) {
           {error}
           <div className="actions">
             {back}
-            <Button kind="main" type="submit" disabled={command.isPending}>
-              Send request
+            <Button kind="main" type="submit" loading={command.isPending}>
+              {command.isPending ? 'Sending…' : 'Send request'}
             </Button>
           </div>
         </Form>

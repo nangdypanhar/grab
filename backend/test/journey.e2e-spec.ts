@@ -391,7 +391,7 @@ describe('proposal journey with AI disabled', () => {
       .send({ parts: {}, duties: [], note: '' })
       .expect(409);
     await command(owner, two.id, 'analysis', { score: 100 }).expect(400);
-    await command(reviewer, two.id, 'note', { text: 'x' }).expect(400);
+    await command(owner, two.id, 'note', { text: 'x' }).expect(403);
     await command(owner, two.id, 'assign').expect(403);
   });
 

@@ -22,6 +22,8 @@ test('Riverside: answers, stale analysis, new score, offer, changes, second offe
   await expect(page.getByRole('button', { name: 'Send answers' })).toHaveCount(
     0,
   );
+  /* The button changes its name while it sends. This comes after the answers are stored */
+  await expect(page.getByText('Answers sent to Grab')).toBeVisible();
 
   await enter(page, 'reviewer', `${REV}/analysis`);
   const version = page.getByRole('combobox', { name: 'PDF version' });

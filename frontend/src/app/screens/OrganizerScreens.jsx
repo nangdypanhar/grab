@@ -28,6 +28,7 @@ import {
 import {
   AnswerForm,
   Composer,
+  LiveStatus,
   Thread,
   ThreadClosed,
   useAnswerDraft,
@@ -126,7 +127,7 @@ function AnswerQuestions({ proposal, session }) {
         (sampleFile ? await sample.mutateAsync(sampleFile) : null);
       await command.mutateAsync({
         type: 'replied',
-        data: { answers, document },
+        data: { answers, document: document ?? undefined },
       });
     } catch {
       return; /* the error is shown, and the answers stay */
@@ -139,7 +140,7 @@ function AnswerQuestions({ proposal, session }) {
     <AnswerForm
       questions={proposal.questions}
       draft={draft.data}
-      wantsFile={proposal.wantsFile}
+      wantsFile={isMock && proposal.wantsFile}
       hasFile={!!attachment.document}
       attach={<AttachButton session={session} attachment={attachment} />}
       onSave={(answers) => save.mutate({ answers })}
@@ -151,7 +152,7 @@ function AnswerQuestions({ proposal, session }) {
 }
 
 export function OrganizerDiscussionScreen() {
-  const { proposal, session } = useOutletContext();
+  const { proposal, session, connection } = useOutletContext();
   const say = useToast();
   const command = useCaseCommand(session, proposal.id);
   const attachment = useAttachment(session);
@@ -185,6 +186,7 @@ export function OrganizerDiscussionScreen() {
           />
           <Card className="slim">
             <h2>Discussion</h2>
+            {!isMock && <LiveStatus connection={connection} />}
             {thread}
           </Card>
         </div>
@@ -194,7 +196,7 @@ export function OrganizerDiscussionScreen() {
   const send = async (text) => {
     await command.mutateAsync({
       type: 'message',
-      data: { text, document: attachment.document },
+      data: { text, document: attachment.document ?? undefined },
     });
     attachment.sent();
     say('Message sent');
@@ -205,6 +207,7 @@ export function OrganizerDiscussionScreen() {
       <div className="work talk">
         <Card className="wide">
           <h2>Discussion</h2>
+          {!isMock && <LiveStatus connection={connection} />}
           {thread}
           {proposal.stage === 'declined' ? (
             <ThreadClosed />
@@ -215,7 +218,10 @@ export function OrganizerDiscussionScreen() {
               busy={command.isPending || attachment.isSaving}
               error={command.error}
               attach={
-                <AttachButton session={session} attachment={attachment} />
+                /* Live, a message cannot carry a file yet */
+                isMock && (
+                  <AttachButton session={session} attachment={attachment} />
+                )
               }
             />
           )}

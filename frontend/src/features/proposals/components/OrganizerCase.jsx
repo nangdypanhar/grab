@@ -10,7 +10,6 @@ import {
   Steps,
   WideTicket,
 } from '@/shared/ui/index.js';
-import { isMock } from '@/shared/api/index.js';
 import { capitalize, day, many, num, paths, usd } from '@/shared/lib/index.js';
 import { GIFT_ICONS, isYourTurn, lastEvent, wishes } from '../model.js';
 import { nextStepOf, progressOf } from '../nextStep.js';
@@ -242,9 +241,7 @@ export function ProposalSent({ proposal }) {
             },
             {
               title: 'Grab reads it',
-              note: isMock
-                ? 'A reviewer may ask you a few questions'
-                : 'A reviewer reads your PDF',
+              note: 'A reviewer may ask you a few questions',
             },
             { title: 'Grab sends you an offer, or tells you why not' },
             { state: 'mine', title: 'You accept, ask for changes or decline' },

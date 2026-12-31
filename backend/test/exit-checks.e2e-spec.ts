@@ -106,11 +106,9 @@ describe('exit checks', () => {
         'accounts',
         'proposals',
         'documents',
-        'proposal-evaluations-other',
+        'proposal-evaluations',
       ])
         await forged(`/api/v1/${path}`).expect(403);
-      // Past the origin check, stopped because there is no file
-      await forged('/api/v1/proposal-evaluations').expect(400);
     });
 
     it('describes health, the cookie and no credential', async () => {

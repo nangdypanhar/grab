@@ -14,10 +14,7 @@ async function person(browser, problems, baseURL = 'http://localhost:4175') {
   page.on('pageerror', (error) => problems.push(error.message));
   page.on('response', (response) => {
     const { pathname } = new URL(response.url());
-    if (
-      response.status() >= 500 ||
-      /^\/api\/.*(analys|discussion)/.test(pathname)
-    )
+    if (response.status() >= 500 || /^\/api\/.*analys/.test(pathname))
       problems.push(`${response.status()} ${pathname}`);
   });
   return page;
@@ -114,9 +111,7 @@ test('submit, review, offer and accept with AI disabled; nobody else gets in', a
   await reviewer.goto('/reviewer/proposals?stage=new');
   await reviewer.getByRole('link', { name: /Lantern Walk/ }).click();
   await expect(reviewer).toHaveURL(`/reviewer/proposals/${id}`);
-  await expect(
-    reviewer.getByText(/AI analysis|Discussion|AI score/),
-  ).toHaveCount(0);
+  await expect(reviewer.getByText(/AI analysis|AI score/)).toHaveCount(0);
   const file = await downloadOf(
     reviewer,
     reviewer.getByRole('button', { name: 'Download Lantern_Walk.pdf' }),
@@ -139,11 +134,9 @@ test('submit, review, offer and accept with AI disabled; nobody else gets in', a
     ).toBeVisible();
   }
 
-  /* Guarded addresses lead back */
-  for (const tab of ['analysis', 'discussion']) {
-    await reviewer.goto(`/reviewer/proposals/${id}/${tab}`);
-    await expect(reviewer).toHaveURL(`/reviewer/proposals/${id}`);
-  }
+  /* The analysis page is for the demo only, its address leads back */
+  await reviewer.goto(`/reviewer/proposals/${id}/analysis`);
+  await expect(reviewer).toHaveURL(`/reviewer/proposals/${id}`);
 
   await reviewer.getByRole('link', { name: 'Write offer' }).click();
   /* Cash has nobody to approve it, so it cannot leave */
@@ -417,5 +410,54 @@ test('the mailed links: join as a reviewer and choose a new password', async ({
     '/reviewer',
     'a-new-password',
   );
+  expect(problems).toEqual([]);
+});
+
+test('discuss, ask, answer and then offer', async ({ browser }) => {
+  const problems = [];
+  const organizer = await person(browser, problems);
+  const reviewer = await person(browser, problems);
+  await register(organizer, 'live.talk@example.com');
+  const id = await send(organizer, 'Talk_Night.pdf');
+  await signIn(reviewer, 'maly.s@example.com', '/reviewer');
+  await reviewer.goto(`/reviewer/proposals/${id}`);
+  await reviewer.getByRole('link', { name: 'Discussion', exact: true }).click();
+  /* This suite has no realtime keys. The page says so and still works */
+  await expect(
+    reviewer.getByText(/^Live updates are not set up/),
+  ).toBeVisible();
+  await expect(reviewer.getByText(/attach/i)).toHaveCount(0);
+
+  await reviewer.getByLabel(/^Message to/).fill('Hello from Grab');
+  await reviewer.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(reviewer.getByText('Hello from Grab')).toBeVisible();
+  await reviewer.getByLabel('New note').fill('For staff only');
+  await reviewer.getByRole('button', { name: 'Add note' }).click();
+  await expect(reviewer.getByText('For staff only')).toBeVisible();
+  await reviewer.getByRole('link', { name: 'Question list' }).click();
+  await reviewer.getByLabel('Question 1').fill('How many guests?');
+  await reviewer.getByRole('button', { name: 'Send questions' }).click();
+  await expect(reviewer.getByText('How many guests?')).toBeVisible();
+
+  /* The tab counts what is not read, until the discussion was open */
+  await organizer.goto(`/organizer/proposals/${id}`);
+  await organizer.getByRole('link', { name: 'Discussion 2 unread' }).click();
+  await expect(organizer.getByText('Hello from Grab')).toBeVisible();
+  await expect(organizer.getByText('For staff only')).toHaveCount(0);
+  await organizer.getByLabel('How many guests?').fill('About 300');
+  await organizer.getByRole('button', { name: 'Send answers' }).click();
+  await expect(organizer.getByText('About 300')).toBeVisible();
+
+  await organizer.waitForLoadState('networkidle');
+  await organizer.goto(`/organizer/proposals/${id}`);
+  await expect(
+    organizer.getByRole('link', { name: 'Discussion', exact: true }),
+  ).toBeVisible();
+
+  await reviewer.goto(`/reviewer/proposals/${id}`);
+  await reviewer.getByRole('link', { name: 'Discussion 1 unread' }).click();
+  await expect(reviewer.getByText('About 300')).toBeVisible();
+  await reviewer.goto(`/reviewer/proposals/${id}/offer`);
+  await sendRideOffer(reviewer, 1000);
   expect(problems).toEqual([]);
 });

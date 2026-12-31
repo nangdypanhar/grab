@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import type { EntityManager } from 'typeorm';
 import { z } from 'zod';
+import { RealtimeService } from '../common/realtime.js';
 import { Db, isStaff } from '../database/db.js';
 import type { SessionUser } from '../identity/sessions.service.js';
 import { CasesService } from './cases.service.js';
@@ -58,6 +59,7 @@ export class CommandsService implements OnModuleInit {
   constructor(
     private readonly db: Db,
     private readonly cases: CasesService,
+    private readonly realtime: RealtimeService,
   ) {}
 
   register<T>(command: Command<T>) {
@@ -65,6 +67,7 @@ export class CommandsService implements OnModuleInit {
   }
 
   onModuleInit() {
+    const OPEN: Stage[] = ['new', 'replied', 'changes', 'asked'];
     this.register({
       type: 'assign',
       by: 'reviewer',
@@ -75,16 +78,59 @@ export class CommandsService implements OnModuleInit {
     this.register({
       type: 'declined',
       by: 'reviewer',
-      from: ['new', 'changes'],
+      from: OPEN,
       schema: z.strictObject({
         reasons: z.array(z.string().max(200)).max(20).default([]),
         text: z.string().trim().max(4000),
       }),
       run: async (_, data) => data,
     });
+
+    const messageStages: Stage[] = [...OPEN, 'offer', 'accepted'];
+
+    this.register({
+      type: 'message',
+      by: 'reviewer',
+      from: messageStages,
+      schema: z.strictObject({ text: z.string().trim().min(1).max(4000) }),
+      run: async (_, data) => data,
+    });
+    this.register({
+      type: 'message',
+      by: 'organizer',
+      from: messageStages,
+      schema: z.strictObject({ text: z.string().trim().min(1).max(4000) }),
+      run: async (_, data) => data,
+    });
+    this.register({
+      type: 'asked',
+      by: 'reviewer',
+      from: OPEN,
+      schema: z.strictObject({
+        questions: z.array(z.string().trim().min(1).max(2000)).min(1).max(20),
+        wantsFile: z.boolean().default(false),
+      }),
+      run: async (_, data) => data,
+    });
+    this.register({
+      type: 'replied',
+      by: 'organizer',
+      from: ['asked'],
+      schema: z.strictObject({
+        answers: z.array(z.string().trim().min(1).max(4000)).min(1),
+      }),
+      run: async (_, data) => data,
+    });
+    this.register({
+      type: 'note',
+      by: 'reviewer',
+      from: ALL_STAGES,
+      schema: z.strictObject({ text: z.string().trim().min(1).max(4000) }),
+      run: async (_, data) => data,
+    });
   }
 
-  execute(
+  async execute(
     user: SessionUser,
     proposalId: string,
     type: string,
@@ -108,14 +154,13 @@ export class CommandsService implements OnModuleInit {
       );
     const request = fingerprint({ type, data: parsed.data });
 
-    return this.db.as(user, async (em) => {
+    const result = await this.db.as(user, async (em) => {
       const proposal = await this.cases.lock(em, user, proposalId);
       const events = await this.cases.history(em, user.companyId, proposalId);
       const earlier = events.find(
         (e) => e.commandId === commandId && e.actorId === user.userId,
       );
       if (earlier) {
-        // A retry gets the result of the first try, with today's view of the case
         if (earlier.requestFingerprint !== request)
           throw new ConflictException(
             'This request key was already used for something else',
@@ -151,5 +196,7 @@ export class CommandsService implements OnModuleInit {
       });
       return this.cases.view(em, user, proposalId);
     });
+    void this.realtime.changed(proposalId);
+    return result;
   }
 }

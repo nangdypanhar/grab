@@ -38,5 +38,10 @@ export const testEnv = {
   STORAGE_DRIVER: 'local',
   STORAGE_LOCAL_DIR: '.storage/test',
   MAIL_OUTBOX_DIR: '.outbox/test',
+  // Nothing listens here: a submission in a test must not reach a running engine and Gemini
+  AI_ENGINE_URL: 'http://127.0.0.1:9',
+  // The keys in backend/.env are not for tests
+  SUPABASE_URL: '',
+  SUPABASE_SERVICE_KEY: '',
   COOKIE_SECURE: 'false',
 };

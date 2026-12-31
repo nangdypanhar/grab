@@ -1,0 +1,27 @@
+# HTTPS certificates are made and renewed by Caddy itself
+{$API_DOMAIN} {
+	request_body {
+		max_size 55MB
+	}
+
+	# Open to everyone, to see that the server is up
+	handle /api/v1/health {
+		reverse_proxy api:3000
+	}
+
+	# People open the portal on Vercel, which passes /api on to here with this secret
+	@vercel header X-Origin-Secret {$ORIGIN_SECRET}
+	handle @vercel {
+		reverse_proxy api:3000 {
+			# Fixed, never taken from the request: the API picks the company by it
+			header_up X-Forwarded-Host {$PORTAL_HOST}
+			# The visitor, for the rate limits. Vercel sets it, and only Vercel gets this far
+			header_up X-Forwarded-For {http.request.header.X-Real-Ip}
+			header_up -X-Origin-Secret
+		}
+	}
+
+	handle {
+		respond "Not found" 404
+	}
+}

@@ -47,7 +47,7 @@ The API and the CLI print the database they use. For one command only, in PowerS
 
 ```bash
 cd frontend
-echo "VITE_DATA_MODE=live" > .env.development.local
+cp .env.example .env.development.local
 npm run dev              # http://localhost:5173
 ```
 
@@ -71,6 +71,7 @@ Only the database and `JWT_SECRET` are required in development. `.env.example` l
 | `STORAGE_LOCAL_DIR` | `.storage` | Private folder for local PDFs |
 | `S3_*` | none | Endpoint, region, bucket and key pair for `s3` |
 | `JWT_SECRET` | none | Signs the session cookie, a JWT. The API and the worker do not start without it. Changing it signs everyone out |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` | none | Live discussion updates. Without them people refresh the page |
 | `SESSION_TTL_HOURS` | 12 | |
 | `COOKIE_SECURE` | on in production | |
 | `TRUST_PROXY` | 0 | Number of reverse proxies in front of the API |

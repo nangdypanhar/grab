@@ -8,7 +8,7 @@ import {
   Select,
 } from '@/shared/ui/index.js';
 import { isMock } from '@/shared/api/index.js';
-import { daysBetween, many } from '@/shared/lib/index.js';
+import { dayTime, daysBetween, many } from '@/shared/lib/index.js';
 import {
   NO_FILTERS,
   QUEUE_STAGES,
@@ -34,6 +34,7 @@ const COLUMNS = [
   ['AI score', 'score', 'descending'],
   ['Waiting', 'waiting', 'descending'],
   ['Reviewer'],
+  ['Submitted at', 'submitted', 'descending'],
 ];
 /* Live has no AI score */
 const columns = COLUMNS.filter(([name]) => isMock || name !== 'AI score');
@@ -76,6 +77,10 @@ function QueueRow({ proposal, renderScore, onOpen }) {
           <Avatar name={reviewer?.name} light={!reviewer} size="small" />
           {reviewer?.name ?? 'Not assigned'}
         </span>
+      </td>
+      <td>
+        <span className="small-only">Submitted </span>
+        {dayTime(proposal.submittedAt)}
       </td>
     </tr>
   );

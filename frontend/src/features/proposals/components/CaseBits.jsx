@@ -70,7 +70,7 @@ export function ProposalHeader({ proposal, role, tab, children }) {
   const tabs = TABS[role].filter(
     ([key]) =>
       (isReviewer || key !== 'offer' || proposal.offer) &&
-      (isMock || (key !== 'analysis' && key !== 'discussion')),
+      (isMock || key !== 'analysis'),
   );
   return (
     <div className="head">
@@ -101,6 +101,14 @@ export function ProposalHeader({ proposal, role, tab, children }) {
             aria-current={key === tab ? 'page' : undefined}
           >
             {name}
+            {key === 'discussion' && proposal.unread > 0 && (
+              <>
+                <span className="tab-count" aria-hidden="true">
+                  {proposal.unread}
+                </span>
+                <span className="sr">{proposal.unread} unread</span>
+              </>
+            )}
           </Link>
         ))}
       </nav>

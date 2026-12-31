@@ -39,6 +39,11 @@ async function on(database, statements) {
 
 const env = {
   ...process.env,
+  // Nothing listens here: a submission in a test must not reach a running engine and Gemini
+  AI_ENGINE_URL: 'http://127.0.0.1:9',
+  // The keys in backend/.env are not for tests
+  SUPABASE_URL: '',
+  SUPABASE_SERVICE_KEY: '',
   NODE_ENV: 'test',
   DB_TARGET: 'local',
   JWT_SECRET: 'live-only-secret',

@@ -60,6 +60,15 @@ function detail(
       };
     case 'replied':
       return { answers: data.answers ?? [] };
+    case 'asked':
+      return {
+        questions: data.questions ?? [],
+        wantsFile: !!data.wantsFile,
+      };
+    case 'message':
+      return { text: data.text ?? '' };
+    case 'note':
+      return staff ? { text: data.text ?? '' } : {};
     default:
       return {};
   }
@@ -116,6 +125,8 @@ export function caseView(record: CaseRecord, staff: boolean) {
     .filter((e) => e.type === 'offer')
     .map((e) => offers.get(e.offerId!)!);
   const stage = stageOf(events);
+  const lastAsked = events.findLast((e) => e.type === 'asked');
+  const lastReplied = events.findLast((e) => e.type === 'replied');
   const assigned = events.findLast((e) => e.type === 'assign');
   return {
     id: proposal.id,
@@ -156,11 +167,24 @@ export function caseView(record: CaseRecord, staff: boolean) {
     documents,
     versions: documents,
     currentDocument: documents.at(-1),
-    questions: [],
-    askedId: null,
-    wantsFile: false,
-    answers: [],
-    answered: null,
+    questions: lastAsked?.data.questions ?? [],
+    askedId: lastAsked?.id ?? null,
+    wantsFile: !!lastAsked?.data.wantsFile,
+    answers: events
+      .filter((e) => e.type === 'replied')
+      .flatMap((e) => e.data.answers ?? []),
+    answered: lastReplied
+      ? {
+          questions:
+            events
+              .slice(
+                0,
+                events.findLastIndex((e) => e.type === 'replied') + 1,
+              )
+              .findLast((e) => e.type === 'asked')?.data.questions ?? [],
+          answers: lastReplied.data.answers ?? [],
+        }
+      : null,
     offer: sent.at(-1) ?? null,
     offers: sent,
     tasks: [],

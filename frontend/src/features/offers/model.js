@@ -140,7 +140,15 @@ export const allowedBy = ({ products, duties }, offer) => ({
 /* seq of the entry that last moved the case. Terms checked before it are out of date */
 export const stageSeqOf = ({ events }) =>
   events.findLast(({ type }) =>
-    ['sent', 'offer', 'changes', 'accepted', 'declined'].includes(type),
+    [
+      'sent',
+      'asked',
+      'replied',
+      'offer',
+      'changes',
+      'accepted',
+      'declined',
+    ].includes(type),
   )?.seq;
 
 /* Reviewers write when it is their turn, or when they change an offer that is not answered yet */

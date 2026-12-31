@@ -9,5 +9,6 @@ import { ProposalEvaluationsService } from './proposal-evaluations.service.js';
   imports: [TypeOrmModule.forFeature([ProposalEvaluation])],
   controllers: [ProposalEvaluationsController],
   providers: [ProposalEvaluationsService, AiEngineClient],
+  exports: [ProposalEvaluationsService],
 })
 export class ProposalEvaluationsModule {}

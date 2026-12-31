@@ -108,6 +108,20 @@ export function reviewStepOf(proposal) {
       'Your turn',
       since,
     ],
+    asked: () => [
+      'help-circle',
+      'You asked the organizer questions',
+      'You get a message when the organizer answers',
+      'With the organizer',
+      since,
+    ],
+    replied: () => [
+      'inbox',
+      'The organizer answered your questions',
+      'Read the answers, then continue the review',
+      'Your turn',
+      since,
+    ],
     changes: () => [
       'pencil-line',
       'The organizer asked for changes',

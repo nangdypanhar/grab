@@ -1,0 +1,89 @@
+# The API and the AI engine on one server. The site is on Vercel, the database on Supabase.
+# Steps: deploy/README.md
+name: grab-portal
+
+x-restart: &always
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: '5' }
+
+services:
+  # The only door to the internet
+  proxy:
+    <<: *always
+    image: caddy:2-alpine
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?}
+      PORTAL_HOST: ${PORTAL_HOST:?}
+      ORIGIN_SECRET: ${ORIGIN_SECRET:?}
+    ports: ['80:80', '443:443']
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on:
+      api: { condition: service_healthy }
+
+  # One copy only: the evaluation queue and the rate limits live in its memory
+  api:
+    <<: *always
+    image: grab-portal-api
+    build: ../backend
+    init: true
+    environment: &api
+      NODE_ENV: production
+      PORT: 3000
+      PORTALS: ${PORTAL_HOST:?}=${COMPANY_SLUG:-grab}
+      TRUST_PROXY: 1
+      RATE_LIMIT: ${RATE_LIMIT:-10}
+      DATABASE_RUNTIME_URL: ${DATABASE_RUNTIME_URL:?}
+      JWT_SECRET: ${JWT_SECRET:?}
+      AI_ENGINE_URL: http://ai-engine:8000
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-s3}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_REGION: ${S3_REGION:-}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_SERVICE_KEY: ${SUPABASE_SERVICE_KEY:-}
+    volumes:
+      - pdfs:/app/.storage
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3000/api/v1/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  # No published port and no sign-in: only the API can reach it
+  ai-engine:
+    <<: *always
+    build: ../ai-engine
+    init: true
+    mem_limit: 6g
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:?}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+    healthcheck:
+      test: ['CMD', 'python', '-c', "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 60s
+      retries: 10
+
+  # One-off commands with the owner of the database: docker compose run --rm tools <command>
+  tools:
+    profiles: [tools]
+    # The image of the API, made by `docker compose build`
+    image: grab-portal-api
+    pull_policy: never
+    environment:
+      <<: *api
+      DATABASE_URL: ${DATABASE_URL:?}
+      API_DB_PASSWORD: ${API_DB_PASSWORD:-}
+      WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD:-}
+    command: ['npx', 'typeorm', 'migration:show', '-d', 'dist/database/data-source.js']
+
+volumes:
+  caddy-data:
+  pdfs:

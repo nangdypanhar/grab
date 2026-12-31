@@ -60,6 +60,27 @@
 }
 
 /* ---------- Discussion ---------- */
+.live-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.live-status .icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.live-status.live .icon {
+  color: var(--primary);
+}
+.live-status.failed,
+.live-status.off {
+  color: var(--danger);
+}
 .thread {
   flex: 1;
   display: grid;
@@ -69,7 +90,7 @@
   margin: 16px 0 4px;
   padding: 0;
 }
-.thread li:not(.moment, .asked li) {
+.thread li:not(.moment, .day-line, .asked li) {
   display: flex;
   align-items: flex-start;
   gap: 12px;
@@ -126,8 +147,22 @@
 .moment > .icon {
   color: var(--primary);
 }
-.moment .file {
+.moment .file-view {
   margin: 0 0 0 auto;
+}
+.day-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.day-line::before,
+.day-line::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--border);
 }
 .compose .actions,
 .write .actions,
@@ -225,7 +260,7 @@
     height: 32px;
     font-size: 12px;
   }
-  .moment .file {
+  .moment .file-view {
     margin-left: 30px;
   }
 }

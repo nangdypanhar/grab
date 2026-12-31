@@ -19,6 +19,7 @@ import {
   useCaseCommand,
 } from '@/features/proposals/index.js';
 import {
+  AiEvaluationCard,
   BANDS,
   ScoreCell,
   declineReasons,
@@ -34,6 +35,7 @@ import {
 import {
   Composer,
   InternalNotes,
+  LiveStatus,
   QuestionForm,
   Thread,
   ThreadClosed,
@@ -77,6 +79,7 @@ export function SummaryScreen() {
         <FileCard session={session} document={document} />
       )}
     >
+      {!isMock && <AiEvaluationCard proposalId={proposal.id} />}
       <ActionError error={analysis.error} />
       <DecisionBar proposal={proposal} tab="" action={analysis.data?.action} />
     </ReviewerSummary>
@@ -89,7 +92,7 @@ export function DeclineScreen() {
   usePageTitle(`Decline, ${proposal.name}`);
   if (analysis.isLoading || analysis.isError)
     return <ReadState query={analysis} label="Loading the analysis" />;
-  const { score } = proposal.analysis;
+  const { score } = proposal.analysis ?? {};
   return (
     <DeclineProposal
       proposal={proposal}
@@ -160,7 +163,7 @@ export function ReviewerOfferScreen() {
 }
 
 export function ReviewerDiscussionScreen() {
-  const { proposal, session } = useOutletContext();
+  const { proposal, session, connection } = useOutletContext();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const say = useToast();
@@ -176,7 +179,7 @@ export function ReviewerDiscussionScreen() {
   const send = async (text) => {
     await command.mutateAsync({
       type: 'message',
-      data: { text, document: attachment.document },
+      data: { text, document: attachment.document ?? undefined },
     });
     attachment.sent();
     say('Message sent');
@@ -223,7 +226,9 @@ export function ReviewerDiscussionScreen() {
             <QuestionForm
               key={proposal.askedId}
               active={asking}
-              hasScore={proposal.analysis.score != null}
+              hasScore={proposal.analysis?.score != null}
+              /* Live, an answer cannot carry a file yet */
+              withFile={isMock}
               onAsk={ask}
               busy={command.isPending}
               error={command.error}
@@ -236,7 +241,11 @@ export function ReviewerDiscussionScreen() {
             onSend={send}
             busy={command.isPending || attachment.isSaving}
             error={command.error}
-            attach={<AttachButton session={session} attachment={attachment} />}
+            attach={
+              isMock && (
+                <AttachButton session={session} attachment={attachment} />
+              )
+            }
           />
         </div>
       </div>
@@ -247,6 +256,7 @@ export function ReviewerDiscussionScreen() {
       <div className="work talk">
         <Card className="wide">
           <h2>Discussion</h2>
+          {!isMock && <LiveStatus connection={connection} />}
           <Thread
             events={proposal.events}
             documents={proposal.documents}

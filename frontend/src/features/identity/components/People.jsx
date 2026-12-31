@@ -200,8 +200,8 @@ export function People({ session, role }) {
           <ActionError error={invite.error} />
           <div className="actions">
             <Button onClick={() => setInviting(false)}>Go back</Button>
-            <Button kind="main" type="submit">
-              Send invitation
+            <Button kind="main" type="submit" loading={invite.isPending}>
+              {invite.isPending ? 'Sending…' : 'Send invitation'}
             </Button>
           </div>
         </Form>

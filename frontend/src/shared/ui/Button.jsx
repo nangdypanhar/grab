@@ -26,14 +26,24 @@ export function Button({
   after,
   className,
   type = 'button',
+  loading,
   children,
   ...rest
 }) {
   return (
-    <Base {...look(kind, className)} type={type} {...rest}>
-      {icon && <Icon name={icon} />}
+    <Base
+      {...look(kind, className)}
+      type={type}
+      disabled={loading || rest.disabled}
+      {...rest}
+    >
+      {loading ? (
+        <Icon name="loader" className="btn-spinner" />
+      ) : (
+        icon && <Icon name={icon} />
+      )}
       {children}
-      {after && <Icon name={after} />}
+      {!loading && after && <Icon name={after} />}
     </Base>
   );
 }

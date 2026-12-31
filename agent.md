@@ -1,6 +1,6 @@
 # Grab Partnership Portal
 
-A prototype for Grab Cambodia's event partnership workflow. Organizers submit proposals, and Grab admins review, score, and respond — all in one portal. This is a **demo/ideation prototype**. The React app in `frontend/` runs a complete demo on its own and keeps its data in the browser (mock mode, the default). In live mode (`VITE_DATA_MODE=live`) it uses the NestJS API in `backend/`: accounts, private PDFs, proposals, manual offers and decisions. See `backend/README.md`. The API also has AI proposal evaluation (`/api/v1/proposal-evaluations`), which uses the Python service in `ai-engine/`; the frontend does not call it.
+A prototype for Grab Cambodia's event partnership workflow. Organizers submit proposals, and Grab admins review, score, and respond — all in one portal. This is a **demo/ideation prototype**. The React app in `frontend/` runs a complete demo on its own and keeps its data in the browser (mock mode, the default). In live mode (`VITE_DATA_MODE=live`) it uses the NestJS API in `backend/`: accounts, private PDFs, proposals, manual offers and decisions. See `backend/README.md`. The API also has AI proposal evaluation (`/api/v1/proposal-evaluations`), which uses the Python service in `ai-engine/`; in live mode the reviewer's Summary page shows the result.
 
 ## Quick start
 
@@ -170,10 +170,16 @@ There is one sign-in: a JWT in an `HttpOnly` cookie, signed with `JWT_SECRET`. E
 
 ## Backend: AI proposal evaluation
 
+All of these are for signed-in staff only.
+
 | Endpoint | What it does |
 |---|---|
 | `POST /api/v1/proposal-evaluations` | Multipart upload, field `file` (PDF, DOCX or PPTX, up to 50 MB). Answers `202` at once with an `id` and `status: "processing"` |
 | `GET /api/v1/proposal-evaluations/:id` | The evaluation. Poll it until `status` is `completed` or `failed` |
+| `GET /api/v1/proposal-evaluations/by-proposal/:proposalId` | The latest evaluation of a proposal, `204` when it has none |
+| `POST /api/v1/proposal-evaluations/retry/:proposalId` | Evaluates a proposal that has no evaluation, or a failed one |
+
+Submitting a proposal starts its evaluation. In live mode the reviewer's Summary page shows it (`AiEvaluationCard`).
 
 - `AiEngineClient` sends the file to `POST /evaluate` on the engine (`AI_ENGINE_URL`). Its `EngineResult` type mirrors the engine's response, so change both together. Fields inside `information` and `evaluation` keep the engine's snake_case names.
 - `information` holds what was extracted (organizer, budget, timeline...) with page evidence and missing fields. `evaluation` holds the score out of 100, recommendation, and the reason and quotes for each check.
@@ -312,8 +318,9 @@ Frontend:
 
 ## What is NOT built yet
 
-- Discussion, clarification rounds, private notes, messages and post-acceptance tasks exist in the demo only
-- No AI and no PDF parsing in the frontend. Only `POST /api/v1/proposal-evaluations` reads and scores real documents, and it is open to everyone. The `evaluation/` worker has the interfaces and a queue, with no service connected (`backend/README.md`)
+- Post-acceptance tasks exist in the demo only
+- Live, the discussion (messages, questions, answers, internal notes) has no file attachments yet. Open pages update by themselves through Supabase Realtime when `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` (`backend/.env`) and `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (`frontend/.env.development.local`) are set. The channel is public and only says that something changed
+- No AI and no PDF parsing in the frontend. Only `POST /api/v1/proposal-evaluations` reads and scores real documents. The `evaluation/` worker has the interfaces and a queue, with no service connected (`backend/README.md`)
 - No mail provider and no email verification: invitation and password links are written to `backend/.outbox` in development
 - No approval by leadership. Cash offers are refused in live mode; the demo simulates the approval
 - Nothing is deployed

@@ -7,9 +7,9 @@ import * as api from '../api.js';
    A recorded result never changes, a new run gets a new id */
 export function useAnalysis(session, state) {
   /* Live has no route for a result yet, so nothing is asked for */
-  const enabled = isMock && state.score != null && !!state.id;
+  const enabled = isMock && !!state && state.score != null && !!state.id;
   return useQuery({
-    queryKey: ['analysis', session.accountId, state.id],
+    queryKey: ['analysis', session.accountId, state?.id],
     queryFn: () => api.getAnalysis(session, state.id),
     enabled,
     staleTime: Infinity,
@@ -18,6 +18,18 @@ export function useAnalysis(session, state) {
 
 export const useRunAnalysis = (session) =>
   useMutation({ mutationFn: (input) => api.runAnalysis(session, input) });
+
+export function useAiEvaluation(proposalId) {
+  return useQuery({
+    queryKey: ['ai-evaluation', proposalId],
+    queryFn: () => api.getAiEvaluation(proposalId),
+    enabled: !isMock && !!proposalId,
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+      return status === 'processing' ? 5000 : false;
+    },
+  });
+}
 
 export const RUN_STEPS = [
   'Reading the answers',

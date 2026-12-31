@@ -2,6 +2,7 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   PrimaryGeneratedColumn,
 } from 'typeorm';
 import type { EngineResult } from './ai-engine.client.js';
@@ -12,6 +13,10 @@ export type EvaluationStatus = 'processing' | 'completed' | 'failed';
 export class ProposalEvaluation {
   @PrimaryGeneratedColumn('uuid')
   id: string;
+
+  @Column('uuid', { nullable: true })
+  @Index()
+  proposalId: string | null;
 
   @Column('text', { name: 'fileName' })
   fileName: string;

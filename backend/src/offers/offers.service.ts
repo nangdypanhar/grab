@@ -61,7 +61,7 @@ export class OffersService implements OnModuleInit {
     this.commands.register({
       type: 'offer',
       by: 'reviewer',
-      from: ['new', 'changes', 'offer'],
+      from: ['new', 'asked', 'replied', 'changes', 'offer'],
       schema: sendSchema,
       run: (context, data) => this.send(context, data),
     });
