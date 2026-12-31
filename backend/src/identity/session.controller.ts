@@ -15,7 +15,7 @@ import { ApiOkResponse } from '@nestjs/swagger';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
-import { Db } from '../database/db.js';
+import type { EntityManager } from 'typeorm';
 import { AuthProvider } from './auth-provider.js';
 import { PortalService, type Portal } from './portal.service.js';
 import { signInSchema } from './schemas.js';
@@ -38,7 +38,6 @@ export class SessionController {
     private readonly portals: PortalService,
     private readonly sessions: SessionsService,
     private readonly auth: AuthProvider,
-    private readonly db: Db,
   ) {}
 
   /* Signed out is an answer, not a failure: the body is JSON null */
@@ -63,12 +62,8 @@ export class SessionController {
     const userId = await this.auth.verify(body.email, body.password);
     if (!userId)
       throw new UnauthorizedException('Email or password is not correct');
-    return this.sessions.start(
-      request,
-      response,
-      portal,
-      userId,
-      await this.kindOf(portal, userId),
+    return this.sessions.start(request, response, portal, userId, (em) =>
+      this.kindOf(em, portal, userId),
     );
   }
 
@@ -82,12 +77,10 @@ export class SessionController {
   }
 
   /* Staff of this workspace, or an organizer. Removed staff are refused, not demoted */
-  private async kindOf(portal: Portal, userId: string) {
-    const [membership] = await this.db.anonymous((em) =>
-      em.query('SELECT * FROM app_private.membership_of($1, $2)', [
-        portal.id,
-        userId,
-      ]),
+  private async kindOf(em: EntityManager, portal: Portal, userId: string) {
+    const [membership] = await em.query(
+      'SELECT * FROM app_private.membership_of($1, $2)',
+      [portal.id, userId],
     );
     if (!membership) return 'organizer' as const;
     if (membership.status !== 'active')

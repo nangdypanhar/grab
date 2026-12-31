@@ -44,6 +44,8 @@ export function databaseOptions(url?: string) {
     // Encrypted, but the server certificate is not verified. For production, pass Supabase's CA as `ca`.
     ssl: isSupabase ? { rejectUnauthorized: false } : false,
     synchronize: false,
+    // A new connection to a database far away takes many round trips, so quiet ones stay open
+    extra: { max: 10, min: 4, idleTimeoutMillis: 600_000, keepAlive: true },
     // gen_random_uuid() is built in, so restricted roles need no extension schema
     uuidExtension: 'pgcrypto' as const,
     installExtensions: false,

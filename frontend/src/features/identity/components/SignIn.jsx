@@ -20,6 +20,8 @@ const read = (data) =>
 
 function SignInForm({ viewLink, demo, onDone }) {
   const signIn = useSignIn();
+  /* Still busy while the page fades into the app */
+  const busy = signIn.isPending || signIn.isSuccess;
   return (
     <>
       <h1>Sign in</h1>
@@ -50,8 +52,8 @@ function SignInForm({ viewLink, demo, onDone }) {
           </Link>
         </p>
         <ActionError error={signIn.error} />
-        <Button kind="main" type="submit" loading={signIn.isPending}>
-          {signIn.isPending ? 'Signing in…' : 'Sign in'}
+        <Button kind="main" type="submit" loading={busy}>
+          {busy ? 'Signing in…' : 'Sign in'}
         </Button>
       </Form>
       <div className="door-divider">
@@ -101,6 +103,7 @@ function ForgotForm({ viewLink, onView }) {
 
 function CreateForm({ viewLink, onDone }) {
   const create = useCreateAccount();
+  const busy = create.isPending || create.isSuccess;
   return (
     <>
       <h1>Create an account</h1>
@@ -143,8 +146,8 @@ function CreateForm({ viewLink, onDone }) {
           minLength={8}
         />
         <ActionError error={create.error} />
-        <Button kind="main" type="submit" loading={create.isPending}>
-          {create.isPending ? 'Creating…' : 'Create account'}
+        <Button kind="main" type="submit" loading={busy}>
+          {busy ? 'Creating…' : 'Create account'}
         </Button>
       </Form>
       <p>

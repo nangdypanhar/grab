@@ -281,7 +281,7 @@ The parts are shadcn/ui in the Grab colours. `design-prototype-v2/` is the older
 - The notches of a white ticket are real holes (`ui.css`). Do not paint them in the colour of the page.
 - The font is Inter, served from `src/shared/styles/`.
 - An icon button needs hidden text (`.sr`) and `data-tip="View"`, which shows its name as a tooltip. Do not use `title`.
-- Motion lives in `src/shared/styles/motion.css`, the gauge apart. It is CSS only, short, plays once (the skeleton of a loading page repeats), and is off for people who ask for reduced motion. New cards in `main` or `.work`, dialogs and buttons get it without extra code.
+- Motion lives in `src/shared/styles/motion.css`, the gauge apart. It is CSS only, short, plays once (light moves over the skeleton of a loading page for as long as it loads), and is off for people who ask for reduced motion. Signing in and out fades from page to page with `navigate(to, { viewTransition: true })`. New cards in `main` or `.work`, dialogs and buttons get it without extra code.
 - Reuse the parts in `src/shared/ui` (Button, Field, Form, Select, Dialog, WideTicket, Tag, Notice and more) before you write a new one. Every dropdown is `Select`, never a native `<select>`. If one is missing, add it from shadcn/ui (`npx shadcn@latest add <name>` in `frontend/`), then wrap it in `src/shared/ui`. Do not add another UI library.
 - Corners: 12px for buttons, fields, dropdowns, filters and inner boxes, 16px for cards and menus. Round only for avatars and tags. Buttons and fields are 44px high.
 - The line of a field or a dropdown is `--border-field`, a light grey. No dark lines around buttons and fields.

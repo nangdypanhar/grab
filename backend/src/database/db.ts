@@ -25,14 +25,18 @@ export class Db {
 
   as<T>(actor: Actor, work: (em: EntityManager) => Promise<T>): Promise<T> {
     return this.source.transaction(async (em) => {
+      // One statement, because the database can be far away. Setting role is SET LOCAL ROLE
       await em.query(
-        `SET LOCAL ROLE ${actor.role === 'worker' ? 'grab_worker' : 'grab_api'}`,
-      );
-      await em.query(
-        `SELECT set_config('app.company_id', $1, true),
-                set_config('app.user_id', $2, true),
-                set_config('app.role', $3, true)`,
-        [actor.companyId, actor.userId, actor.role],
+        `SELECT set_config('role', $1, true),
+                set_config('app.company_id', $2, true),
+                set_config('app.user_id', $3, true),
+                set_config('app.role', $4, true)`,
+        [
+          actor.role === 'worker' ? 'grab_worker' : 'grab_api',
+          actor.companyId,
+          actor.userId,
+          actor.role,
+        ],
       );
       return work(em);
     });

@@ -28,7 +28,8 @@ export function SignInScreen() {
   const next = params.get('next');
   const search = (view) =>
     `?${new URLSearchParams({ ...(view && { view }), ...(next && { next }) })}`;
-  const enter = (session) => navigate(landing(session, next));
+  const enter = (session) =>
+    navigate(landing(session, next), { viewTransition: true });
   const as = (role, text) => (
     <button
       className="link"

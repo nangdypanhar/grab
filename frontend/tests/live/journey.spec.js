@@ -454,9 +454,10 @@ test('discuss, ask, answer and then offer', async ({ browser }) => {
     organizer.getByRole('link', { name: 'Discussion', exact: true }),
   ).toBeVisible();
 
-  await reviewer.goto(`/reviewer/proposals/${id}`);
-  await reviewer.getByRole('link', { name: 'Discussion 1 unread' }).click();
-  await expect(reviewer.getByText('About 300')).toBeVisible();
+  /* Nobody refreshed this page: without live updates it looks for news by itself */
+  await expect(reviewer.getByText('About 300')).toBeVisible({
+    timeout: 15_000,
+  });
   await reviewer.goto(`/reviewer/proposals/${id}/offer`);
   await sendRideOffer(reviewer, 1000);
   expect(problems).toEqual([]);

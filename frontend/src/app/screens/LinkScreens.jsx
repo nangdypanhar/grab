@@ -15,7 +15,9 @@ export function InvitationScreen() {
   return (
     <AcceptInvitation
       token={params.get('token') ?? ''}
-      onDone={() => navigate(paths.reviewer.home, { replace: true })}
+      onDone={() =>
+        navigate(paths.reviewer.home, { replace: true, viewTransition: true })
+      }
     />
   );
 }

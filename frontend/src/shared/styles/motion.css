@@ -51,6 +51,54 @@
     animation: rise 0.36s var(--ease) backwards;
   }
 
+  /* Signing in and out: one page fades into the other */
+  ::view-transition-old(root) {
+    animation: leave 0.18s ease-in both;
+  }
+  ::view-transition-new(root) {
+    animation: arrive 0.36s 0.08s var(--ease) both;
+  }
+  @keyframes leave {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      scale: 0.99;
+    }
+  }
+
+  /* ---------- A loading page: light moves over the shapes, so it never looks stuck ---------- */
+  .loading [data-slot='skeleton'],
+  .opening [data-slot='skeleton'] {
+    background-image: linear-gradient(
+      100deg,
+      transparent 30%,
+      rgb(255 255 255 / 0.65) 50%,
+      transparent 70%
+    );
+    background-size: 250% 100%;
+    animation: shine 1.5s linear infinite;
+  }
+  .opening .sidebar [data-slot='skeleton'] {
+    background-image: linear-gradient(
+      100deg,
+      transparent 30%,
+      rgb(255 255 255 / 0.12) 50%,
+      transparent 70%
+    );
+  }
+  @keyframes shine {
+    from {
+      background-position: 150% 0;
+    }
+    to {
+      background-position: -100% 0;
+    }
+  }
+
   /* ---------- Buttons and links ---------- */
   .btn {
     transition:
@@ -156,6 +204,11 @@
 }
 /* The motion that shadcn/ui brings along */
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
   [data-slot] {
     animation: none !important;
   }
