@@ -3,7 +3,13 @@ name: Test and deploy the server
 on:
   push:
     branches: [main]
-    paths: ['backend/**', 'ai-engine/**', 'deploy/**', '.github/workflows/deploy.yml']
+    # Only what runs on the server. The site is built by Vercel, when it changed
+    paths:
+      - 'backend/**'
+      - 'ai-engine/**'
+      - 'deploy/**'
+      - '.github/workflows/deploy.yml'
+      - '!**/*.md'
   workflow_dispatch:
 
 permissions:

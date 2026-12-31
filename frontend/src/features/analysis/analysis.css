@@ -586,6 +586,14 @@
   color: var(--danger);
 }
 
+/* A phone has no room for the score next to the list */
+@media (max-width: 639px) {
+  .ai-layout,
+  .ai-list-col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* Criteria cells */
 .ai-row-wrap {
   border: 1px solid var(--border);
@@ -650,11 +658,11 @@
   display: grid;
   grid-template-rows: 0fr;
   transition: grid-template-rows 0.25s ease;
-  border-top: 0 solid var(--border);
 }
+/* One line under the title of the group */
 .ai-checks-open {
   grid-template-rows: 1fr;
-  border-top-width: 1px;
+  border-top: 1px solid var(--border);
 }
 .ai-checks > :first-child {
   overflow: hidden;
@@ -662,14 +670,18 @@
 .ai-checks-inner {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  background: var(--border);
 }
+/* Space keeps the checks apart, not lines */
 .ai-check {
   display: flex;
   gap: 8px;
-  padding: 8px 12px;
-  background: var(--surface);
+  padding: 6px 12px;
+}
+.ai-check:first-child {
+  padding-top: 14px;
+}
+.ai-check:last-child {
+  padding-bottom: 14px;
 }
 .ai-check > .icon {
   width: 16px;
