@@ -6,11 +6,11 @@ const WORDS = {
   connecting: ['loader', 'Connecting to live updates…'],
   failed: [
     'wifi-off',
-    'Not connected. You can still send messages. Refresh the page to see new ones',
+    'Not connected to live updates. New messages still show within 10 seconds',
   ],
   off: [
     'wifi-off',
-    'Live updates are not set up. You can still send messages. Refresh the page to see new ones',
+    'Live updates are not set up. New messages still show within 10 seconds',
   ],
 };
 

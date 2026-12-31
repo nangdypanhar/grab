@@ -645,7 +645,7 @@ button.nav-item {
 /* ---------- The frame while the session is loading ---------- */
 /* On the dark sidebar the bars are lighter than the ground */
 .opening .sidebar [data-slot] {
-  background: var(--nav-hover);
+  background-color: var(--nav-hover);
 }
 .opening-nav {
   padding-top: 44px;

@@ -136,7 +136,8 @@ export function Sidebar({ role, session, count, menuOpen }) {
               type="button"
               onClick={() =>
                 signOut.mutate(undefined, {
-                  onSuccess: () => navigate(paths.signIn),
+                  onSuccess: () =>
+                    navigate(paths.signIn, { viewTransition: true }),
                 })
               }
             >

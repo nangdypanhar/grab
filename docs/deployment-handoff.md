@@ -45,7 +45,7 @@ Set these in the host's secret store. Never put them in the repository or in a `
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | From Supabase Storage. The bucket is private |
 | `PORT` | Usually set by the host, 3000 otherwise |
 | `AI_ENGINE_URL` | The private address of the AI engine |
-| `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` | For live discussion updates. Without them people refresh the page. The key has full access to the project: API only, never the frontend |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` | Optional, for live discussion updates. Without them, open pages look for new messages every 10 seconds. The key has full access to the project: API only, never the frontend |
 | `OBSERVE_APP_KEY`, `OBSERVE_APP_SECRET` | Optional tracing |
 
 Leave `DB_TARGET` unset. It is a development switch.

@@ -4,6 +4,7 @@ import { JwtService } from '@nestjs/jwt';
 import type { Request, Response } from 'express';
 import { readCookie, SESSION_COOKIE } from '../common/http.js';
 import { APP_CONFIG, type AppConfig } from '../config/config.js';
+import type { EntityManager } from 'typeorm';
 import { Db, type Actor } from '../database/db.js';
 import type { Portal } from './portal.service.js';
 import { digest } from './tokens.js';
@@ -39,6 +40,8 @@ export const sessionView = (user: SessionUser) => ({
   permissions: PERMISSIONS[user.role as keyof typeof PERMISSIONS],
 });
 
+type Kind = 'staff' | 'organizer';
+
 @Injectable()
 export class SessionsService {
   constructor(
@@ -73,36 +76,42 @@ export class SessionsService {
     };
   }
 
-  /** A sign-in always starts a new session and ends the one the browser held. */
+  /**
+   * A sign-in always starts a new session and ends the one the browser held.
+   * All in one transaction, so a database far away does not make people wait.
+   */
   async start(
     request: Request,
     response: Response,
     portal: Portal,
     userId: string,
-    kind: 'staff' | 'organizer',
+    kindOf: Kind | ((em: EntityManager) => Promise<Kind>),
   ) {
-    await this.revoke(request);
     const maxAge = this.config.sessionHours * 3_600_000;
     // The id keeps two sign-ins of the same second apart
     const token = await this.jwt.signAsync(
       { sub: userId },
       { expiresIn: maxAge / 1000, jwtid: randomUUID() },
     );
-    await this.db.anonymous((em) =>
-      em.query('SELECT app_private.session_create($1, $2, $3, $4, $5)', [
+    const held = readCookie(request, SESSION_COOKIE);
+    const { kind, row } = await this.db.anonymous(async (em) => {
+      const kind = typeof kindOf === 'string' ? kindOf : await kindOf(em);
+      if (held)
+        await em.query('SELECT app_private.session_revoke($1)', [digest(held)]);
+      await em.query('SELECT app_private.session_create($1, $2, $3, $4, $5)', [
         portal.id,
         userId,
         kind,
         digest(token),
         new Date(Date.now() + maxAge),
-      ]),
-    );
+      ]);
+      const [row] = await em.query(
+        'SELECT * FROM app_private.session_resolve($1)',
+        [digest(token)],
+      );
+      return { kind, row };
+    });
     response.cookie(SESSION_COOKIE, token, { ...this.cookie(), maxAge });
-    const [row] = await this.db.anonymous((em) =>
-      em.query('SELECT * FROM app_private.session_resolve($1)', [
-        digest(token),
-      ]),
-    );
     return sessionView({
       companyId: portal.id,
       userId,

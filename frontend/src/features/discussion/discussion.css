@@ -77,8 +77,7 @@
 .live-status.live .icon {
   color: var(--primary);
 }
-.live-status.failed,
-.live-status.off {
+.live-status.failed {
   color: var(--danger);
 }
 .thread {

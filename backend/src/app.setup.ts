@@ -1,11 +1,8 @@
-import {
-  StandardSchemaValidationPipe,
-  BadRequestException,
-  VersioningType,
-} from '@nestjs/common';
+import { StandardSchemaValidationPipe, VersioningType } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ErrorFilter } from './common/errors.js';
+import { refused } from './common/validation.js';
 import { guardRequests, SESSION_COOKIE } from './common/http.js';
 import { APP_CONFIG, type AppConfig } from './config/config.js';
 
@@ -20,15 +17,7 @@ export function configureApp(app: NestExpressApplication) {
   app.enableVersioning({ type: VersioningType.URI });
   app.useGlobalPipes(
     new StandardSchemaValidationPipe({
-      exceptionFactory: (issues) => {
-        const [first] = issues;
-        const field = first?.path
-          ?.map((part) => (typeof part === 'object' ? part.key : part))
-          .join('.');
-        return new BadRequestException(
-          `Check the ${field || 'form'} and try again: ${first?.message}`,
-        );
-      },
+      exceptionFactory: refused,
     }),
   );
   app.useGlobalFilters(new ErrorFilter());

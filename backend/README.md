@@ -71,7 +71,7 @@ Only the database and `JWT_SECRET` are required in development. `.env.example` l
 | `STORAGE_LOCAL_DIR` | `.storage` | Private folder for local PDFs |
 | `S3_*` | none | Endpoint, region, bucket and key pair for `s3` |
 | `JWT_SECRET` | none | Signs the session cookie, a JWT. The API and the worker do not start without it. Changing it signs everyone out |
-| `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` | none | Live discussion updates. Without them people refresh the page |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` | none | Optional: live discussion updates. Without them, open pages look for new messages every 10 seconds |
 | `SESSION_TTL_HOURS` | 12 | |
 | `COOKIE_SECURE` | on in production | |
 | `TRUST_PROXY` | 0 | Number of reverse proxies in front of the API |

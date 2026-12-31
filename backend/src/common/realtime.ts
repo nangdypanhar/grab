@@ -9,12 +9,19 @@ export class RealtimeService {
   constructor() {
     const url = process.env.SUPABASE_URL;
     const key = process.env.SUPABASE_SERVICE_KEY;
-    if (url && key) {
-      this.client = createClient(url, key);
-      this.logger.log('Supabase Realtime connected');
-    } else {
+    // An extra: without the keys, or with wrong ones, everything else has to work
+    if (!url || !key) {
       this.logger.warn(
-        'SUPABASE_URL or SUPABASE_SERVICE_KEY missing — Realtime disabled',
+        'Live discussion updates are off: SUPABASE_URL or SUPABASE_SERVICE_KEY is not set. Open pages look for new messages every 10 seconds',
+      );
+      return;
+    }
+    try {
+      this.client = createClient(url, key);
+      this.logger.log('Live discussion updates are on');
+    } catch (error) {
+      this.logger.warn(
+        `Live discussion updates are off: ${(error as Error).message}`,
       );
     }
   }

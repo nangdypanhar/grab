@@ -98,7 +98,9 @@ export function DemoStart() {
   const say = useToast();
   const signIn = useDemoSignIn();
   const enter = (role, to = paths[role].home) =>
-    signIn.mutate(role, { onSuccess: () => navigate(to) });
+    signIn.mutate(role, {
+      onSuccess: () => navigate(to, { viewTransition: true }),
+    });
   const reset = async () => {
     clearStores();
     await fileDb.clear().catch(() => {});

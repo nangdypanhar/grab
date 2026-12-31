@@ -1463,10 +1463,10 @@ main > .pair {
   gap: var(--gap);
   width: 100%;
 }
-/* A fast answer never flashes a loading text */
+/* A very fast answer never flashes the shapes, a slower one never leaves the page empty */
 @media (prefers-reduced-motion: no-preference) {
   .loading {
-    animation: appear 0.2s 0.4s backwards;
+    animation: appear 0.2s 0.1s backwards;
   }
   @keyframes appear {
     from {
