@@ -1,19 +1,19 @@
 import { Icon } from '@/shared/ui/index.js';
 import { useDownload } from '../hooks/useDocuments.js';
+import { PdfPreview } from './PdfPreview.jsx';
 import '../documents.css';
 
-/* The name of a file. A stored file downloads, a sample has no file behind it */
+/* The name of a file. A stored file downloads, a sample has no file behind it.
+   chip: a box with the eye next to it, to read the PDF here */
 export function FileLink({ session, document, chip }) {
   const download = useDownload(session);
   const icon = chip && <Icon name="file-text" />;
-  if (document.sample)
-    return (
-      <span className={chip ? 'file' : undefined}>
-        {icon}
-        {document.name}
-      </span>
-    );
-  return (
+  const name = document.sample ? (
+    <span className={chip ? 'file' : undefined}>
+      {icon}
+      {document.name}
+    </span>
+  ) : (
     <button
       type="button"
       className={chip ? 'file' : 'link'}
@@ -23,5 +23,12 @@ export function FileLink({ session, document, chip }) {
       {document.name}
       <span className="sr">, download</span>
     </button>
+  );
+  if (!chip) return name;
+  return (
+    <span className="file-view">
+      {name}
+      <PdfPreview session={session} document={document} />
+    </span>
   );
 }

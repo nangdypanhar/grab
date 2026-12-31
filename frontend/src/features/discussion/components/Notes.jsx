@@ -7,7 +7,7 @@ import {
   Icon,
   Lines,
 } from '@/shared/ui/index.js';
-import { day } from '@/shared/lib/index.js';
+import { dayTime } from '@/shared/lib/index.js';
 import '../discussion.css';
 
 /* Only reviewers get these entries. The case leaves them out of everything that an organizer can read */
@@ -36,7 +36,7 @@ export function InternalNotes({ notes, onAdd, busy, error }) {
               <Lines text={note.text} />
             </p>
             <p className="muted">
-              {note.actor.name}, {day(note.at)}
+              {note.actor.name}, {dayTime(note.at)}
             </p>
           </li>
         ))}

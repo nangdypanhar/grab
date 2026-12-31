@@ -91,7 +91,7 @@ function choices({ proposal, tab, action, writing, form, onRerun, rerunning }) {
   ];
 }
 
-/* Live: a person reads the PDF and decides. No analysis, no questions, no discussion */
+/* Live: a person reads the PDF and decides. No analysis */
 function liveChoices({ proposal, tab, writing }) {
   const to = (name) => paths.reviewer.proposal(proposal.id, name);
   const link = (key, href, text, kind = 'line') => (
@@ -100,26 +100,38 @@ function liveChoices({ proposal, tab, writing }) {
     </ButtonLink>
   );
   const { stage } = proposal;
+  const elsewhere = tab !== 'discussion';
+  const talk = (kind) =>
+    elsewhere && link('talk', to('discussion'), 'Open discussion', kind);
+  const question =
+    elsewhere &&
+    canAsk(proposal) &&
+    link(
+      'ask',
+      paths.reviewer.proposal(proposal.id, 'discussion', '?write=questions'),
+      'Ask a question',
+    );
   /* Only before an offer is waiting for its answer */
   const decline =
-    (stage === 'new' || stage === 'changes') &&
-    link('decline', to('decline'), 'Decline', 'quiet');
+    stage !== 'offer' && link('decline', to('decline'), 'Decline', 'quiet');
   if (writing)
     return [
-      [decline],
+      [decline, question],
       <Button key="check" kind="main" type="submit" form="terms">
         Check and send
       </Button>,
     ];
+  if (stage === 'asked')
+    return [[decline, link('draft', to('offer'), 'Write offer')], talk('main')];
   if (stage === 'offer')
     return [
-      [],
+      [talk()],
       tab === 'offer'
         ? link('change', `${to('offer')}?mode=change`, 'Change offer')
         : link('offer', to('offer'), 'Open the offer', 'main'),
     ];
   return [
-    [decline],
+    [decline, question],
     link(
       'draft',
       to('offer'),

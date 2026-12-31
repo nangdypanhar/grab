@@ -29,7 +29,7 @@ const STEPS = [
   ['In discussion', ['replied', 'asked']],
   ['Offer', ['changes', 'offer']],
   ['Finished', ['accepted', 'declined']],
-].filter(([name]) => isMock || name !== 'In discussion');
+];
 
 function Stat({ icon, name, value, part, whole, priority, children }) {
   return (

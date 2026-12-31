@@ -12,8 +12,10 @@ async function bootstrap() {
     instrument: ObserveInstrument,
   });
   configureApp(app);
-  setupSwagger(app);
-  await app.listen(app.get<AppConfig>(APP_CONFIG).port);
+  const config = app.get<AppConfig>(APP_CONFIG);
+  // The description of the API is for development only
+  if (!config.production) setupSwagger(app);
+  await app.listen(config.port);
   // Host and database only: which one this process is writing to
   const { url, host } = app.get(DataSource).options as {
     url?: string;

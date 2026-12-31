@@ -35,6 +35,7 @@ import {
 import {
   Composer,
   InternalNotes,
+  LiveStatus,
   QuestionForm,
   Thread,
   ThreadClosed,
@@ -162,7 +163,7 @@ export function ReviewerOfferScreen() {
 }
 
 export function ReviewerDiscussionScreen() {
-  const { proposal, session } = useOutletContext();
+  const { proposal, session, connection } = useOutletContext();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const say = useToast();
@@ -178,7 +179,7 @@ export function ReviewerDiscussionScreen() {
   const send = async (text) => {
     await command.mutateAsync({
       type: 'message',
-      data: { text, document: attachment.document },
+      data: { text, document: attachment.document ?? undefined },
     });
     attachment.sent();
     say('Message sent');
@@ -226,6 +227,8 @@ export function ReviewerDiscussionScreen() {
               key={proposal.askedId}
               active={asking}
               hasScore={proposal.analysis?.score != null}
+              /* Live, an answer cannot carry a file yet */
+              withFile={isMock}
               onAsk={ask}
               busy={command.isPending}
               error={command.error}
@@ -238,7 +241,11 @@ export function ReviewerDiscussionScreen() {
             onSend={send}
             busy={command.isPending || attachment.isSaving}
             error={command.error}
-            attach={<AttachButton session={session} attachment={attachment} />}
+            attach={
+              isMock && (
+                <AttachButton session={session} attachment={attachment} />
+              )
+            }
           />
         </div>
       </div>
@@ -249,6 +256,7 @@ export function ReviewerDiscussionScreen() {
       <div className="work talk">
         <Card className="wide">
           <h2>Discussion</h2>
+          {!isMock && <LiveStatus connection={connection} />}
           <Thread
             events={proposal.events}
             documents={proposal.documents}

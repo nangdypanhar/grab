@@ -265,8 +265,13 @@ export function nextStepPath(proposal, role) {
           changes: 'offer',
           asked: 'discussion',
         }[proposal.stage] ?? '');
-  const demoOnly = tab === 'analysis' || tab === 'discussion';
-  return paths[role].proposal(proposal.id, !isMock && demoOnly ? '' : tab);
+  if (isMock || tab !== 'analysis')
+    return paths[role].proposal(proposal.id, tab);
+  /* Live has no page for the analysis. The answers of the organizer are in the discussion */
+  return paths[role].proposal(
+    proposal.id,
+    proposal.stage === 'replied' ? 'discussion' : '',
+  );
 }
 
 /* The number next to the main item of the menu */
@@ -331,15 +336,23 @@ const ALL_SORTS = {
     'Highest score',
     (a, b) => (b.analysis.score ?? -1) - (a.analysis.score ?? -1),
   ],
+  submitted: [
+    'Latest submitted',
+    (a, b) => b.submittedAt.localeCompare(a.submittedAt),
+  ],
   date: [
     'Next event',
     (a, b) => dateRank(a) - dateRank(b) || a.date.localeCompare(b.date),
   ],
 };
-/* Live has no score to sort by, and no question rounds */
+/* Live has no score to sort by */
 export const SORTS = isMock
   ? ALL_SORTS
-  : { waiting: ALL_SORTS.waiting, date: ALL_SORTS.date };
+  : {
+      waiting: ALL_SORTS.waiting,
+      submitted: ALL_SORTS.submitted,
+      date: ALL_SORTS.date,
+    };
 export const QUEUE_STAGES = Object.keys(STAGES);
 /* Ahead, then without a date, then past */
 const dateRank = ({ date }) => (!date ? 1 : date >= today() ? 0 : 2);
@@ -362,6 +375,7 @@ export const OWN_SORTS = {
       a.date.localeCompare(b.date),
   ],
   updated: ['Last update', (a, b) => b.updatedAt.localeCompare(a.updatedAt)],
+  submitted: SORTS.submitted,
   date: SORTS.date,
 };
 /* Organizers see one name for some stages: [name, stages] */

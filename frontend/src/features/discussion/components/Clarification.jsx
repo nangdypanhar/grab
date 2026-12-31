@@ -112,7 +112,14 @@ export function AnswersCard({ name, questions, answers }) {
 }
 
 /* Reviewer, in the discussion: a list of questions, each with its own answer box. active: the form is in view */
-export function QuestionForm({ hasScore, onAsk, busy, error, active }) {
+export function QuestionForm({
+  hasScore,
+  withFile,
+  onAsk,
+  busy,
+  error,
+  active,
+}) {
   const [boxes, setBoxes] = useState(['']);
   const [used, setUsed] = useState([]);
   const focus = useRef(0);
@@ -152,7 +159,11 @@ export function QuestionForm({ hasScore, onAsk, busy, error, active }) {
           error="Write a question"
         />
       ))}
-      {suggestions.length > 0 && <p className="label">Suggested by the AI</p>}
+      {suggestions.length > 0 && (
+        <p className="label">
+          {hasScore ? 'Suggested by the AI' : 'Suggested questions'}
+        </p>
+      )}
       <div className="specs">
         {suggestions.map((text) => (
           <button
@@ -166,7 +177,7 @@ export function QuestionForm({ hasScore, onAsk, busy, error, active }) {
           </button>
         ))}
       </div>
-      <Checkbox name="file">Also ask for an updated PDF</Checkbox>
+      {withFile && <Checkbox name="file">Also ask for an updated PDF</Checkbox>}
       <ActionError error={error} />
       <div className="actions">
         <Button

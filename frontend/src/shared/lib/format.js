@@ -20,14 +20,29 @@ export function day(value) {
   const { year, month, date } = dateParts(value);
   return `${date}\u00a0${month}\u00a0${year}`;
 }
-/* 11 Dec 2026, 04:00AM, in the time of the reader. A value without a time stays a date */
-export function dayTime(value) {
+/* The day of a moment, in the time of the reader. A value without a time stays that date */
+export function localDay(value) {
   if (value.length <= 10) return day(value);
+  const at = new Date(value);
+  return `${at.getDate()}\u00a0${MONTHS[at.getMonth()]}\u00a0${at.getFullYear()}`;
+}
+/* 04:00AM, in the time of the reader. Empty for a value without a time */
+export function clock(value) {
+  if (value.length <= 10) return '';
   const at = new Date(value);
   const two = (n) => String(n).padStart(2, '0');
   const hour = at.getHours();
-  const date = `${at.getDate()}\u00a0${MONTHS[at.getMonth()]}\u00a0${at.getFullYear()}`;
-  return `${date}, ${two(hour % 12 || 12)}:${two(at.getMinutes())}${hour < 12 ? 'AM' : 'PM'}`;
+  return `${two(hour % 12 || 12)}:${two(at.getMinutes())}${hour < 12 ? 'AM' : 'PM'}`;
+}
+/* 11 Dec 2026, 04:00AM */
+export const dayTime = (value) =>
+  [localDay(value), clock(value)].filter(Boolean).join(', ');
+/* Today, Yesterday or 11 Dec 2026 */
+export function dayName(value) {
+  const name = localDay(value);
+  if (name === localDay(now())) return 'Today';
+  const before = new Date(Date.parse(now()) - DAY).toISOString();
+  return name === localDay(before) ? 'Yesterday' : name;
 }
 export const daysBetween = (from, to = today()) =>
   Math.round((Date.parse(dateOf(to)) - Date.parse(dateOf(from))) / DAY);

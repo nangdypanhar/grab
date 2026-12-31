@@ -67,6 +67,7 @@ export class CommandsService implements OnModuleInit {
   }
 
   onModuleInit() {
+    const OPEN: Stage[] = ['new', 'replied', 'changes', 'asked'];
     this.register({
       type: 'assign',
       by: 'reviewer',
@@ -77,7 +78,7 @@ export class CommandsService implements OnModuleInit {
     this.register({
       type: 'declined',
       by: 'reviewer',
-      from: ['new', 'changes'],
+      from: OPEN,
       schema: z.strictObject({
         reasons: z.array(z.string().max(200)).max(20).default([]),
         text: z.string().trim().max(4000),
@@ -85,7 +86,6 @@ export class CommandsService implements OnModuleInit {
       run: async (_, data) => data,
     });
 
-    const OPEN: Stage[] = ['new', 'replied', 'changes', 'asked'];
     const messageStages: Stage[] = [...OPEN, 'offer', 'accepted'];
 
     this.register({
@@ -196,11 +196,7 @@ export class CommandsService implements OnModuleInit {
       });
       return this.cases.view(em, user, proposalId);
     });
-    this.realtime.broadcast(proposalId, 'event', {
-      type,
-      by,
-      actor: user.name,
-    });
+    void this.realtime.changed(proposalId);
     return result;
   }
 }

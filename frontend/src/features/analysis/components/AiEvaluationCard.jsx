@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Card, Icon, ReadState, Tag } from '@/shared/ui/index.js';
+import {
+  ActionError,
+  Button,
+  Card,
+  Icon,
+  Loading,
+  Tag,
+} from '@/shared/ui/index.js';
 import { retryAiEvaluation } from '../api.js';
 import { useAiEvaluation } from '../hooks/useAnalysis.js';
 import '../analysis.css';
@@ -174,6 +181,14 @@ function CriterionRow({ criterion }) {
   );
 }
 
+const CardTitle = () => (
+  <div className="ai-header">
+    <h2 className="ai-title">
+      <Icon name="sparkles" /> AI Evaluation
+    </h2>
+  </div>
+);
+
 function EvaluationResult({ data }) {
   const { evaluation, information } = data;
   if (!evaluation) return null;
@@ -181,11 +196,7 @@ function EvaluationResult({ data }) {
   const missing = information?.validation?.missing_fields ?? [];
   return (
     <div className="ai-result">
-      <div className="ai-header">
-        <h2 className="ai-title">
-          <Icon name="sparkles" /> AI Evaluation
-        </h2>
-      </div>
+      <CardTitle />
       <div className="ai-layout">
         <div className="ai-score-col">
           <ScoreRing score={evaluation.overall_score} kind={kind} />
@@ -222,9 +233,52 @@ export function AiEvaluationCard({ proposalId }) {
       }),
   });
 
-  if (query.isLoading || !query.data) return null;
-
   const { data } = query;
+  const run = (label) => (
+    <>
+      <ActionError error={retry.error} />
+      <Button
+        icon="refresh-cw"
+        loading={retry.isPending}
+        onClick={() => retry.mutate()}
+      >
+        {label}
+      </Button>
+    </>
+  );
+
+  if (query.isLoading)
+    return (
+      <Card>
+        <Loading label="Loading the AI evaluation" />
+      </Card>
+    );
+  if (query.isError && !data)
+    return (
+      <Card>
+        <div className="ai-result">
+          <CardTitle />
+          <ActionError error={query.error} />
+          <Button
+            icon="refresh-cw"
+            loading={query.isFetching}
+            onClick={() => query.refetch()}
+          >
+            Try again
+          </Button>
+        </div>
+      </Card>
+    );
+  if (!data)
+    return (
+      <Card>
+        <div className="ai-result">
+          <CardTitle />
+          <p>This proposal has not been evaluated yet.</p>
+          {run('Run AI evaluation')}
+        </div>
+      </Card>
+    );
   return (
     <Card>
       {data.status === 'processing' && (
@@ -237,20 +291,14 @@ export function AiEvaluationCard({ proposalId }) {
           )}
         </>
       )}
-      {data.status === 'completed' && false}
       {data.status === 'failed' && (
-        <>
+        <div className="ai-result">
+          <CardTitle />
           <p className="error">
             <Icon name="circle-alert" /> {data.error || 'Evaluation failed'}
           </p>
-          <button
-            className="btn btn-sm"
-            disabled={retry.isPending}
-            onClick={() => retry.mutate()}
-          >
-            <Icon name="refresh-cw" /> {retry.isPending ? 'Retrying…' : 'Retry'}
-          </button>
-        </>
+          {run('Retry')}
+        </div>
       )}
       {data.status === 'completed' && <EvaluationResult data={data} />}
     </Card>

@@ -8,8 +8,6 @@ Settings are described in [backend/README.md](../backend/README.md#settings). Th
 
 | Problem | Effect | What to do |
 | --- | --- | --- |
-| `/api/v1/proposal-evaluations` asks for no sign-in | Anyone can upload files and spend the Gemini quota | Block `/api/v1/proposal-evaluations` at the proxy, or add a guard first |
-| Swagger UI at `/docs` is on in production | The API description is public | Block `/docs`, `/docs-json` and `/docs-yaml` at the proxy |
 | No mail provider | Invitations and password links are not sent | Choose one, or use the workaround in step 4 |
 | The Supabase database holds development accounts with a weak shared password, two of them administrators | Anyone who knows the addresses can sign in as administrator | Before deploying on this database, set new passwords for them or deactivate them, or use a fresh project |
 | Registration does not verify email addresses | Someone can register with another person's address | Accept for a pilot, or build verification |
@@ -24,7 +22,7 @@ Settings are described in [backend/README.md](../backend/README.md#settings). Th
 | API: NestJS, Node 24 or newer | A host that keeps a process running. Not a serverless function | Yes |
 | PostgreSQL | Supabase | Yes |
 | Private file storage | Supabase Storage through its S3 interface | Yes |
-| AI engine: Python 3.12, `ai-engine/` | A private host with enough memory for Docling and Torch | Only for AI evaluation, which the frontend does not use yet |
+| AI engine: Python 3.12, `ai-engine/` | A private host with enough memory for Docling and Torch | Yes, for the AI evaluation on the reviewer's Summary page. Everything else works without it |
 | Evaluation worker | Next to the API | No. It has no AI service connected |
 
 Run **one API instance**. The evaluation queue and the rate limits live in memory, and a restart marks unfinished evaluations as failed.
@@ -46,7 +44,8 @@ Set these in the host's secret store. Never put them in the repository or in a `
 | `STORAGE_DRIVER` | `s3`. Local files are lost when the host is replaced |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | From Supabase Storage. The bucket is private |
 | `PORT` | Usually set by the host, 3000 otherwise |
-| `AI_ENGINE_URL` | Only with the AI engine |
+| `AI_ENGINE_URL` | The private address of the AI engine |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` | For live discussion updates. Without them people refresh the page. The key has full access to the project: API only, never the frontend |
 | `OBSERVE_APP_KEY`, `OBSERVE_APP_SECRET` | Optional tracing |
 
 Leave `DB_TARGET` unset. It is a development switch.
@@ -105,7 +104,11 @@ Keep it under a supervisor that restarts it. The health check is `GET /api/v1/he
 ```
 VITE_DATA_MODE=live
 VITE_API_URL=/api/v1
+VITE_SUPABASE_URL=https://<project>.supabase.co
+VITE_SUPABASE_ANON_KEY=<publishable key>
 ```
+
+The last two are for live discussion updates and are safe to be public.
 
 Add the API to `vercel.json`, **above** the catch-all:
 
@@ -123,9 +126,11 @@ Add the API to `vercel.json`, **above** the catch-all:
 - [ ] An organizer uploads a PDF of nearly 10 MB, and a reviewer opens it.
 - [ ] A reviewer sends an offer and the organizer accepts it.
 - [ ] The bucket is private: `<project>/storage/v1/object/public/<bucket>/<key>` without signing in gives an error.
+- [ ] A submitted proposal gets its AI evaluation on the reviewer's Summary page.
+- [ ] A message shows on the other person's screen without a refresh, and the discussion says "Live".
 - [ ] A direct reload of an inner page works.
 
-## AI engine (optional)
+## AI engine
 
 From `ai-engine/`: `pip install -r requirements.txt`, set `GEMINI_API_KEY`, then `python -m uvicorn api:app --port 8000`. It has no sign-in, so only the API may reach it. It sends proposal text to Google's Gemini API; get that approved before real documents go through it.
 
@@ -136,5 +141,5 @@ Back up, run `npm run migration:run`, then deploy the new API and frontend. Migr
 ## Still open
 
 - No approval flow for cash offers, so cash sends stay switched off.
-- No discussion, clarification rounds or task lists in live mode.
-- No AI score in live mode.
+- No file attachments in the live discussion, and no task lists.
+- The AI score says how complete a proposal is. It does not set the cash limit.

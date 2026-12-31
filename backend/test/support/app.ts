@@ -138,7 +138,15 @@ export const command = (
 
 export const stageSeq = (view: { events: { type: string; seq: number }[] }) =>
   view.events.findLast((e) =>
-    ['sent', 'offer', 'changes', 'accepted', 'declined'].includes(e.type),
+    [
+      'sent',
+      'asked',
+      'replied',
+      'offer',
+      'changes',
+      'accepted',
+      'declined',
+    ].includes(e.type),
   )!.seq;
 
 export const rideOffer = (value = 1000, note = '') => ({

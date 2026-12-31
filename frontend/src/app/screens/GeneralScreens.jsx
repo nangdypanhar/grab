@@ -43,9 +43,7 @@ const STEPS = [
   [
     'eye',
     'Grab reviews it',
-    isMock
-      ? 'A reviewer reads it, and may ask you a few questions'
-      : 'A reviewer reads it',
+    'A reviewer reads it, and may ask you a few questions',
   ],
   [
     'ticket',
