@@ -16,6 +16,8 @@ from document_reader.main import (
 from information_extractor import process_information
 from information_extractor.extractor import client, prepare_document
 from proposal_evaluator import evaluate_proposal
+from sponsorship_recommender import recommend_sponsorship
+from sponsorship_recommender.schemas import RecommendRequest
 
 
 logger = logging.getLogger("uvicorn.error")
@@ -80,4 +82,24 @@ def evaluate(file: UploadFile = File(...)):
         logger.exception("Could not evaluate the document")
         raise HTTPException(
             502, "The AI service could not evaluate the document. Try again."
+        ) from error
+
+
+@app.post("/recommend-sponsorship")
+def recommend(request: RecommendRequest):
+    """On-demand Grab Cambodia sponsorship recommendation (hybrid + rules fallback)."""
+    try:
+        return recommend_sponsorship(
+            information=request.information,
+            evaluation=request.evaluation,
+            company_config=request.company_config,
+            mode=request.mode,
+            reference_date=request.reference_date,
+        )
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+    except Exception as error:
+        logger.exception("Could not generate sponsorship recommendation")
+        raise HTTPException(
+            502, "The AI service could not generate a sponsorship recommendation."
         ) from error

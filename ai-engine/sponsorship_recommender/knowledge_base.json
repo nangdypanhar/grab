@@ -1,0 +1,500 @@
+{
+  "kb_version": "1.0.0-cambodia-baseline",
+  "market": "Cambodia",
+  "data_status": "research_baseline_v1",
+  "currency_config": {
+    "reporting_currency": "USD",
+    "local_currency": "KHR",
+    "khr_per_usd": 4100
+  },
+  "policy": {
+    "currency": "USD",
+    "max_value": 1000000,
+    "min_score_for_offer": 45,
+    "cash": {
+      "sends_enabled": false,
+      "university_min_attendees_for_cash": 1000,
+      "tiers": [
+        { "min_score": 0, "max_score": 54, "limit": 0 },
+        { "min_score": 55, "max_score": 74, "limit": 3000 },
+        { "min_score": 75, "max_score": 100, "limit": 5000 }
+      ]
+    }
+  },
+  "tiers": [
+    {
+      "id": "decline",
+      "name": "Not Recommended / Need Info",
+      "min_score": 0,
+      "max_score": 44,
+      "max_total_in_kind_usd": 0,
+      "recommended_product_count": [0, 0],
+      "default_duties": []
+    },
+    {
+      "id": "basic",
+      "name": "Basic Partnership",
+      "min_score": 45,
+      "max_score": 59,
+      "max_total_in_kind_usd": 800,
+      "recommended_product_count": [1, 2],
+      "default_duties": ["logo", "social", "codes", "report"]
+    },
+    {
+      "id": "standard",
+      "name": "Standard Partnership",
+      "min_score": 60,
+      "max_score": 79,
+      "max_total_in_kind_usd": 2500,
+      "recommended_product_count": [2, 3],
+      "default_duties": ["logo", "social", "mc", "codes", "report"]
+    },
+    {
+      "id": "premium",
+      "name": "Premium Partnership",
+      "min_score": 80,
+      "max_score": 100,
+      "max_total_in_kind_usd": 6000,
+      "recommended_product_count": [3, 4],
+      "default_duties": ["logo", "social", "booth", "mc", "only", "codes", "report"]
+    }
+  ],
+  "cities": {
+    "phnom_penh": {
+      "label": "Phnom Penh",
+      "coverage_tier": "full",
+      "aliases": [
+        "phnom penh",
+        "pp",
+        "koh pich",
+        "diamond island",
+        "chroy changvar",
+        "toul kork",
+        "tuol kork",
+        "daun penh",
+        "chamkar mon",
+        "chamkarmon",
+        "sen sok",
+        "chbar ampov",
+        "7 makara",
+        "bkk",
+        "boeng keng kang",
+        "aeon",
+        "olympic stadium",
+        "morodok techo",
+        "rupp",
+        "itc",
+        "cadt",
+        "aupp",
+        "paragon",
+        "camtech",
+        "num",
+        "setec"
+      ]
+    },
+    "siem_reap": {
+      "label": "Siem Reap",
+      "coverage_tier": "core",
+      "aliases": [
+        "siem reap",
+        "sr",
+        "angkor",
+        "angkor wat",
+        "pub street"
+      ]
+    },
+    "sihanoukville": {
+      "label": "Sihanoukville",
+      "coverage_tier": "limited",
+      "aliases": [
+        "sihanoukville",
+        "preah sihanouk",
+        "kampong som",
+        "koh rong"
+      ]
+    },
+    "kampot": {
+      "label": "Kampot",
+      "coverage_tier": "limited",
+      "aliases": [
+        "kampot",
+        "kep"
+      ]
+    },
+    "battambang": {
+      "label": "Battambang",
+      "coverage_tier": "limited",
+      "aliases": [
+        "battambang"
+      ]
+    },
+    "online": {
+      "label": "Online / Virtual",
+      "coverage_tier": "digital_only",
+      "aliases": [
+        "online",
+        "virtual",
+        "zoom",
+        "webinar",
+        "livestream",
+        "remote"
+      ]
+    }
+  },
+  "products": [
+    {
+      "key": "cash",
+      "name": "Cash",
+      "category": "cash",
+      "description": "Direct financial sponsorship paid after event deliverables are verified.",
+      "best_for": [
+        "Large flagship national events (1,000+ attendees)",
+        "High-scoring strategic partnerships with strong measurable ROI"
+      ],
+      "supported_coverage_tiers": ["full", "core", "limited", "digital_only"],
+      "min_lead_days": 14,
+      "default_value_usd": 1000,
+      "min_value_usd": 200,
+      "max_value_usd": 5000,
+      "rate_card": {
+        "payment_terms": "Paid after the event, when agreed deliverables and post-event report are completed"
+      },
+      "default_terms": "Paid after the event, when your part is done"
+    },
+    {
+      "key": "ride",
+      "name": "GrabRide",
+      "category": "in_kind",
+      "description": "Official Transport Partner offering GrabCar, GrabTukTuk/Remorque, and GrabBike promo codes for attendees.",
+      "best_for": [
+        "In-person concerts, expos, festivals, and conferences",
+        "University events and campus fairs in Phnom Penh or Siem Reap",
+        "Marathons, sports events, and tourism festivals with high attendee travel"
+      ],
+      "supported_coverage_tiers": ["full", "core", "limited"],
+      "min_lead_days": 7,
+      "default_value_usd": 1000,
+      "min_value_usd": 150,
+      "max_value_usd": 3000,
+      "rate_card": {
+        "discount_pct_range": [20, 50],
+        "default_discount_pct": 30,
+        "cap_khr_range": [5000, 8000],
+        "default_cap_khr": 6000,
+        "redemptions_by_tier": {
+          "basic": 150,
+          "standard": 400,
+          "premium": 800
+        }
+      },
+      "default_terms": "500 rides at 50% off\nMax KHR 8,000 per ride\n1 ride per person"
+    },
+    {
+      "key": "food",
+      "name": "GrabFood",
+      "category": "in_kind",
+      "description": "Food delivery promo codes or meal vouchers for attendees, students, or volunteers.",
+      "best_for": [
+        "University hackathons, tech camps, and all-day student events",
+        "Youth festivals, gaming tournaments, and lifestyle events",
+        "Online or hybrid events in Phnom Penh and Siem Reap"
+      ],
+      "supported_coverage_tiers": ["full", "core", "digital_only"],
+      "min_lead_days": 7,
+      "default_value_usd": 600,
+      "min_value_usd": 150,
+      "max_value_usd": 2000,
+      "rate_card": {
+        "discount_pct_range": [25, 50],
+        "default_discount_pct": 30,
+        "cap_khr_range": [6000, 10000],
+        "default_cap_khr": 6000,
+        "redemptions_by_tier": {
+          "basic": 120,
+          "standard": 350,
+          "premium": 700
+        }
+      },
+      "default_terms": "400 orders at 30% off\nMax KHR 6,000 per order\n3 days around the event"
+    },
+    {
+      "key": "express",
+      "name": "GrabExpress",
+      "category": "in_kind",
+      "description": "On-demand parcel and document delivery vouchers for event logistics, race kits, or merchandise.",
+      "best_for": [
+        "Marathons and fun runs needing race-kit delivery",
+        "Exhibitions, trade shows, and pop-up markets with exhibitor deliveries",
+        "Events shipping invitations, certificates, or giveaway kits"
+      ],
+      "supported_coverage_tiers": ["full", "core"],
+      "min_lead_days": 7,
+      "default_value_usd": 300,
+      "min_value_usd": 100,
+      "max_value_usd": 1200,
+      "rate_card": {
+        "discount_pct_range": [30, 50],
+        "default_discount_pct": 50,
+        "cap_khr_range": [6000, 8000],
+        "default_cap_khr": 8000,
+        "redemptions_by_tier": {
+          "basic": 60,
+          "standard": 150,
+          "premium": 300
+        }
+      },
+      "default_terms": "150 deliveries at 50% off\nMax KHR 8,000 per delivery"
+    },
+    {
+      "key": "mart",
+      "name": "GrabMart",
+      "category": "in_kind",
+      "description": "On-demand grocery and essentials vouchers for snacks, refreshments, and daily goods (Phnom Penh primary).",
+      "best_for": [
+        "Community, family, wellness, or sustainability events in Phnom Penh",
+        "Workshops, campus clubs, or lifestyle events needing snacks/refreshments"
+      ],
+      "supported_coverage_tiers": ["full"],
+      "min_lead_days": 7,
+      "default_value_usd": 300,
+      "min_value_usd": 100,
+      "max_value_usd": 1000,
+      "rate_card": {
+        "discount_pct_range": [20, 35],
+        "default_discount_pct": 25,
+        "cap_khr_range": [6000, 10000],
+        "default_cap_khr": 8000,
+        "redemptions_by_tier": {
+          "basic": 60,
+          "standard": 150,
+          "premium": 300
+        }
+      },
+      "default_terms": "150 GrabMart orders at 25% off\nMax KHR 8,000 per order\nPhnom Penh only, 3 days around the event"
+    },
+    {
+      "key": "gifts",
+      "name": "GrabGifts",
+      "category": "in_kind",
+      "description": "Digital GrabGifts vouchers redeemable across Grab services, ideal for competition prizes, VIP speakers, and lucky draws.",
+      "best_for": [
+        "Competitions, hackathons, pitch nights, and award ceremonies",
+        "Conferences and summits needing speaker or VIP thank-you gifts",
+        "Online webinars and youth contests with lucky draws"
+      ],
+      "supported_coverage_tiers": ["full", "core", "digital_only"],
+      "min_lead_days": 5,
+      "default_value_usd": 250,
+      "min_value_usd": 50,
+      "max_value_usd": 1500,
+      "rate_card": {
+        "denominations_usd": [5, 10, 20, 50],
+        "default_denomination_usd": 10,
+        "vouchers_by_tier": {
+          "basic": 15,
+          "standard": 30,
+          "premium": 60
+        }
+      },
+      "default_terms": "25 GrabGifts digital vouchers at $10 each\nValid for GrabRide and GrabFood\nFor winners, speakers, or lucky draw"
+    },
+    {
+      "key": "app",
+      "name": "In-App Visibility",
+      "category": "media",
+      "description": "GrabAds in-app banner placement or promotional feature inside the Grab Cambodia app.",
+      "best_for": [
+        "Large public festivals, concerts, expos, and city-wide events (1,000+ attendees)",
+        "Tourism, cultural, or national events in Phnom Penh or Siem Reap",
+        "High-brand-fit events with strong media reach"
+      ],
+      "supported_coverage_tiers": ["full", "core", "digital_only"],
+      "min_lead_days": 14,
+      "default_value_usd": 1000,
+      "min_value_usd": 500,
+      "max_value_usd": 3000,
+      "rate_card": {
+        "usd_per_day": 500,
+        "days_by_tier": {
+          "basic": 1,
+          "standard": 2,
+          "premium": 4
+        }
+      },
+      "default_terms": "Banner in the Grab app, 2 days"
+    }
+  ],
+  "duties": [
+    {
+      "key": "logo",
+      "text": "Put the Grab logo on all event materials and backdrops"
+    },
+    {
+      "key": "social",
+      "text": "Mention Grab in social posts before, during and after the event"
+    },
+    {
+      "key": "booth",
+      "text": "Give Grab a booth or promotional area at the venue"
+    },
+    {
+      "key": "mc",
+      "text": "Have the MC mention and thank Grab during the event"
+    },
+    {
+      "key": "only",
+      "text": "Name Grab as your only transport partner"
+    },
+    {
+      "key": "codes",
+      "text": "Give the Grab promo codes to all guests"
+    },
+    {
+      "key": "report",
+      "text": "Send a short report after the event"
+    }
+  ],
+  "special_cases": [
+    {
+      "id": "merch",
+      "route_to": "Brand Team",
+      "severity": "escalation",
+      "keywords": [
+        "merchandise",
+        "merch",
+        "t-shirt",
+        "tshirt",
+        "lanyard",
+        "tote bag",
+        "swag",
+        "goodie bag",
+        "uniform",
+        "jersey printing"
+      ],
+      "message": "Proposal requests branded merchandise or physical swag; route to Brand Team for separate approval."
+    },
+    {
+      "id": "recruitment",
+      "route_to": "HR / Talent Acquisition",
+      "severity": "escalation",
+      "keywords": [
+        "career fair",
+        "job fair",
+        "hiring booth",
+        "recruitment",
+        "talent acquisition",
+        "internship booth"
+      ],
+      "message": "Proposal includes a recruitment or career booth; coordinate with HR / Talent Acquisition."
+    },
+    {
+      "id": "merchant_onboarding",
+      "route_to": "GrabFood Merchant Team",
+      "severity": "escalation",
+      "keywords": [
+        "food vendor booth",
+        "restaurant partner",
+        "merchant onboarding",
+        "f&b stalls",
+        "food court partner"
+      ],
+      "message": "Proposal involves on-site F&B vendors or merchant booths; coordinate with GrabFood Merchant Team."
+    },
+    {
+      "id": "government_public",
+      "route_to": "Public Affairs & Government Relations",
+      "severity": "escalation",
+      "keywords": [
+        "ministry",
+        "royal government",
+        "municipality",
+        "provincial hall",
+        "sea festival",
+        "river festival"
+      ],
+      "message": "Proposal involves a government or public-sector body; loop in Public Affairs."
+    },
+    {
+      "id": "competitor_conflict",
+      "route_to": "Partnerships Lead / Compliance",
+      "severity": "disqualifier",
+      "keywords": [
+        "passapp exclusive",
+        "tada exclusive",
+        "nham24 exclusive",
+        "foodpanda exclusive",
+        "exclusive ride partner: passapp",
+        "exclusive ride partner: tada"
+      ],
+      "message": "Potential competitor exclusivity conflict detected; verify Grab exclusivity before offering."
+    },
+    {
+      "id": "sensitive_category",
+      "route_to": "Compliance / Legal",
+      "severity": "disqualifier",
+      "keywords": [
+        "gambling",
+        "casino",
+        "online betting",
+        "tobacco",
+        "vape",
+        "e-cigarette",
+        "political rally"
+      ],
+      "message": "Sensitive or restricted event category detected; requires Compliance review before any sponsorship."
+    }
+  ],
+  "guidelines": [
+    "Default to in-kind Grab ecosystem products (GrabRide, GrabFood, GrabExpress, GrabMart, GrabGifts, In-App Visibility) before recommending Cash.",
+    "For university or student events under 1,000 attendees, do not recommend Cash; prioritize GrabRide, GrabFood, and GrabGifts (for competition prizes).",
+    "Recommend GrabRide for in-person events in Phnom Penh or Siem Reap with clear attendee travel demand, and pair it with the 'only' (exclusive transport partner) duty for standard/premium tiers.",
+    "Recommend GrabExpress when the event has logistics needs such as race-kit distribution, exhibitor materials, or giveaway deliveries.",
+    "Recommend GrabMart only for Phnom Penh events where groceries, snacks, or essentials fit the audience.",
+    "Recommend GrabGifts when the event features competitions, hackathons, lucky draws, or VIP speakers.",
+    "Recommend In-App Visibility (GrabAds) only for events with at least 14 days lead time and meaningful public reach (typically 500+ attendees or high digital reach).",
+    "Never invent event facts or attendee numbers not present in the proposal; if key details (location, date, audience size) are missing, keep the package conservative and list what needs clarification.",
+    "Use KHR caps (5,000 to 10,000 KHR) in Cambodia promo terms and report estimated monetary values as whole USD integers."
+  ],
+  "examples": [
+    {
+      "id": "ex_uni_hackathon_pp",
+      "source": "research_baseline_v1",
+      "event_summary": "Annual University Tech Hackathon at CADT Phnom Penh, 300 university students, 2-day coding competition with prizes, 30 days lead time, score 72.",
+      "recommended_products": ["food", "ride", "gifts"],
+      "rationale": "Strong youth/student fit in Phnom Penh; all-day hackathon drives meal demand (GrabFood), campus commute (GrabRide), and competition winner prizes (GrabGifts). Under 1,000 attendees so no Cash.",
+      "duties": ["logo", "social", "mc", "codes", "report"]
+    },
+    {
+      "id": "ex_koh_pich_festival",
+      "source": "research_baseline_v1",
+      "event_summary": "Phnom Penh Youth Music & Lifestyle Festival at Koh Pich, 5,000 attendees, 25 days lead time, score 86.",
+      "recommended_products": ["ride", "food", "app"],
+      "rationale": "High mobility congestion at Koh Pich makes GrabRide the anchor sponsorship; GrabFood fits the youth crowd; 5,000-person public reach and >14 days lead time justify In-App Visibility.",
+      "duties": ["logo", "social", "booth", "mc", "only", "codes", "report"]
+    },
+    {
+      "id": "ex_siem_reap_marathon",
+      "source": "research_baseline_v1",
+      "event_summary": "Siem Reap Charity Half Marathon near Angkor, 2,000 runners and tourists, race kit distribution, 40 days lead time, score 82.",
+      "recommended_products": ["ride", "express", "app"],
+      "rationale": "Siem Reap has strong GrabTukTuk/GrabCar demand for runners and tourists; GrabExpress supports race-kit delivery; GrabMart is excluded because Siem Reap is not full-coverage for GrabMart.",
+      "duties": ["logo", "social", "booth", "mc", "only", "codes", "report"]
+    },
+    {
+      "id": "ex_urgent_workshop_pp",
+      "source": "research_baseline_v1",
+      "event_summary": "Startup Pitch Night in BKK Phnom Penh, 180 founders and students, event is 6 days away, score 65.",
+      "recommended_products": ["gifts", "ride"],
+      "rationale": "Short lead time (<14 days) disqualifies In-App Visibility and flags tight setup for promo codes; GrabGifts (5-day lead time) is ideal for pitch winners alongside a small GrabRide package if fast-tracked.",
+      "duties": ["logo", "social", "codes", "report"]
+    },
+    {
+      "id": "ex_online_webinar",
+      "source": "research_baseline_v1",
+      "event_summary": "Cambodia Digital Marketing Webinar on Zoom, 600 Phnom Penh & Siem Reap registrants, 21 days lead time, score 68.",
+      "recommended_products": ["food", "gifts"],
+      "rationale": "Virtual event has zero physical transport demand so GrabRide and GrabExpress are excluded; GrabFood vouchers and GrabGifts lucky draw prizes drive strong digital engagement.",
+      "duties": ["logo", "social", "codes", "report"]
+    }
+  ]
+}
