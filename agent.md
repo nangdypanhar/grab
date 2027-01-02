@@ -36,7 +36,7 @@ The backend needs the AI engine running to evaluate proposals (everything else w
 cd ai-engine
 python3.12 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-cp .env.example .env   # then set GEMINI_API_KEY
+cp .env.example .env   # then set GROQ_API_KEY
 .venv/bin/python -m uvicorn api:app --port 8000   # http://127.0.0.1:8000
 ```
 
@@ -71,7 +71,7 @@ Requires Node 24+ (`.tool-versions` pins 26). The frontend needs no env vars; `V
 
 ### AI engine
 
-Python 3.12, FastAPI, Docling with RapidOCR (reads documents), Gemini via `google-genai` (extracts and checks). See `ai-engine/README.md`.
+Python 3.12, FastAPI, Docling with RapidOCR (reads documents), Groq via `groq` (extracts and checks). See `ai-engine/README.md`.
 
 ### Frontend state and navigation
 
@@ -146,6 +146,8 @@ Docs (at the project root):
 docs/
 ├── flow.jpg                  # User flow diagram
 ├── frontend-architecture.md  # Standard for work on the frontend
+├── ai-engine-api.md         # Every endpoint of the AI engine, and how to show and store its data
+├── ai-engine-integration.md # Steps to connect and deploy the AI engine
 ├── frontend-migration.md     # Move from the prototype to React, known gaps
 └── partnership-schemes.md    # Non-technical partnership scheme documentation
 ```
@@ -186,7 +188,10 @@ Submitting a proposal starts its evaluation. In live mode the reviewer's Summary
 - `error` says why an evaluation failed and is safe to show to users.
 - Documents are evaluated one at a time from an in-memory queue. Unfinished ones are marked `failed` when the API restarts, so run a single API instance. The uploaded file itself is not stored.
 - The engine scores how complete a proposal is (7 criteria in `ai-engine/proposal_evaluator/criteria.py`). This is not the frontend's score, which rates fit with Grab (4 criteria in `src/features/analysis/model.js`) and sets the cash limit (`cashLimitFor` in `src/features/offers/model.js`). Do not swap one for the other.
-- The proposal text is sent to Google's Gemini API.
+- The proposal text is sent to Groq's API.
+- The engine can also score with an evaluation framework (`evaluation_framework_engine/`) and advise reviewers, learning from their decisions (`reviewer_advisor/`). The backend and frontend do not use either yet. To connect them, follow [`docs/ai-engine-integration.md`](docs/ai-engine-integration.md). Every engine endpoint is in [`docs/ai-engine-api.md`](docs/ai-engine-api.md).
+- When you change an endpoint or a field of the engine, update `docs/ai-engine-api.md` and `EngineResult` in the same task, and run `.venv/bin/python -m pytest -q` in `ai-engine/` (`pip install -r requirements-dev.txt` first). GitHub Actions does not run these tests.
+- The engine saves frameworks, advice and decisions in `ai-engine/data` (the `ai-data` volume on the server).
 
 ## Backend: database and migrations
 
@@ -323,4 +328,5 @@ Frontend:
 - No AI and no PDF parsing in the frontend. Only `POST /api/v1/proposal-evaluations` reads and scores real documents. The `evaluation/` worker has the interfaces and a queue, with no service connected (`backend/README.md`)
 - No mail provider and no email verification: invitation and password links are written to `backend/.outbox` in development
 - No approval by leadership. Cash offers are refused in live mode; the demo simulates the approval
+- Evaluation frameworks and advice for reviewers exist in the AI engine only, without backend routes or screens (`docs/ai-engine-integration.md`)
 - Nothing is deployed

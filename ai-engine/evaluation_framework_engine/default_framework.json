@@ -1,0 +1,57 @@
+{
+  "framework_id": "FW-DEFAULT",
+  "framework_name": "Default Event Proposal Evaluation",
+  "framework_version": "1.1",
+  "evaluation_mode": "default",
+  "source_type": "platform_default",
+  "scoring_scale": 10,
+  "scoring_method": "weighted",
+  "purpose": "Evaluate event proposals when no other guideline is given.",
+  "final_evaluation_type": "both",
+  "status": "approved",
+  "scoring_rules": [
+    "Each criterion describes levels. Find the highest level that the proposal meets completely and give that score. Add 1 only if it also meets part of the next level, or for level 9 if everything is specific and detailed."
+  ],
+  "criteria": [
+    {
+      "criterion_id": "C001",
+      "name": "Event objectives and relevance",
+      "description": "How clear the objectives are, and why the event is needed.",
+      "weight": 20,
+      "instructions": "Levels: 1 = no objectives. 3 = only general wishes, such as raising awareness. 5 = clear objectives, without numbers or a reason for the event. 7 = clear objectives, and either measurable targets or an explained need. 9 = measurable targets and an explained need.",
+      "required": true
+    },
+    {
+      "criterion_id": "C002",
+      "name": "Project feasibility",
+      "description": "Whether the event can realistically be delivered.",
+      "weight": 20,
+      "instructions": "Count which of these four are stated: a date, a venue, the activities, the team. Levels: 1 = none. 3 = one. 5 = two. 7 = three. 9 = all four, and realistic for the size of the event.",
+      "required": true
+    },
+    {
+      "criterion_id": "C003",
+      "name": "Budget and financial management",
+      "description": "How complete and reasonable the budget is.",
+      "weight": 20,
+      "instructions": "First decide what the amounts are. Costs are only what the organizer will spend to run the event, such as venue, staff or equipment. Prices of sponsorship packages, and the value of advertising, branding or other benefits offered to a sponsor, are not costs, even when they are itemized with a total. Ignore them. Levels: 1 = no costs, or only amounts that are not costs. 3 = only a total cost. 5 = some costs with amounts. 7 = itemized costs with amounts and a total. 9 = itemized costs, a total and the funding sources.",
+      "required": true
+    },
+    {
+      "criterion_id": "C004",
+      "name": "Target audience and impact",
+      "description": "Who the event reaches and what it achieves for them.",
+      "weight": 20,
+      "instructions": "Levels: 1 = no audience. 3 = the audience is only named in general, such as the public. 5 = a defined audience or an expected number of people. 7 = a defined audience and an expected number. 9 = both, and how the results will be measured.",
+      "required": true
+    },
+    {
+      "criterion_id": "C005",
+      "name": "Implementation and risk management",
+      "description": "How the event will be carried out and how risks are handled.",
+      "weight": 20,
+      "instructions": "Levels: 1 = no work plan and no risks. 3 = only a list of dates or phases. 5 = a work plan with responsibilities, or risks with actions. 7 = a work plan with responsibilities, and risks without actions. 9 = a work plan with responsibilities, and risks with actions.",
+      "required": true
+    }
+  ]
+}

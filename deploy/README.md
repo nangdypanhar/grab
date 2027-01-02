@@ -112,6 +112,7 @@ If the repository is private, the server needs its own read-only key to pull: ma
 | Logs | `docker compose logs -f api` (or `ai-engine`, `proxy`) |
 | Update | `./deploy.sh`, or push to `main` after step 6 |
 | After changing `.env` | `docker compose up -d` |
+| Back up what the AI learned | `docker compose cp ai-engine:/app/data ./ai-data-backup` |
 | Save money | Stop the instance in the AWS console. Everything starts by itself when it is started again. The disk and the address still cost money |
 
 An evaluation that was running when the server stopped is marked as failed. A reviewer can press Retry.

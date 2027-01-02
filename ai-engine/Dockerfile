@@ -10,7 +10,7 @@ RUN pip install --no-cache-dir $(grep -E '^torch(vision)?==' requirements.txt) -
 COPY . .
 # Download the reading models now, so the first proposal does not wait for them
 RUN python -c "from docling.datamodel.base_models import InputFormat; from document_reader.ocr import create_converter; create_converter().initialize_pipeline(InputFormat.PDF)" \
- && useradd --create-home engine && mkdir -p uploads outputs && chown engine uploads outputs
+ && useradd --create-home engine && mkdir -p uploads outputs data && chown engine uploads outputs data
 ENV HF_HUB_OFFLINE=1
 USER engine
 EXPOSE 8000

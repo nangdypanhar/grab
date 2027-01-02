@@ -1,5 +1,11 @@
+from statistics import median
+
+from evaluation_framework_engine.schemas import EvaluationFramework
+from information_extractor.evidence import is_quoted, text_by_page
+from information_extractor.schemas import Evidence
+
 from .evaluator import check_ids
-from .schemas import Criterion, EvaluationResponse
+from .schemas import Criterion, EvaluationResponse, ScoringResponse
 
 
 # Lowest overall score (out of 100) for each recommendation
@@ -9,28 +15,9 @@ RECOMMENDATIONS = [
     (0, "not_recommended")
 ]
 
-
-def _normalize(text: str) -> str:
-    """Keep only letters and digits, so spacing and punctuation don't matter."""
-
-    return "".join(char for char in text.lower() if char.isalnum())
-
-
-def _text_by_page(document_data: dict) -> dict:
-
-    pages = {}
-
-    for item in document_data.get("text_content", []):
-        pages.setdefault(item["page"], []).append(item["text"])
-
-    for table in document_data.get("tables", []):
-        for row in table["data"]:
-            pages.setdefault(table["page"], []).extend(row)
-
-    return {
-        page: _normalize("".join(parts))
-        for page, parts in pages.items()
-    }
+# Scores for one criterion that differ by more than this share of the scale
+# are reported as inconsistent
+MAX_SPREAD = 0.2
 
 
 def _recommendation(overall: float) -> str:
@@ -38,6 +25,18 @@ def _recommendation(overall: float) -> str:
     return next(
         label for minimum, label in RECOMMENDATIONS if overall >= minimum
     )
+
+
+def _verify(evidence: list[Evidence], pages: dict) -> list[dict]:
+    """Check that each quote really appears on the page it cites."""
+
+    return [
+        {
+            **quote.model_dump(),
+            "verified": is_quoted(quote.text, quote.page, pages)
+        }
+        for quote in evidence
+    ]
 
 
 def _overall_score(met: set, criteria: list[Criterion]) -> float:
@@ -59,9 +58,9 @@ def build_report(
     criteria: list[Criterion],
     document_data: dict
 ) -> dict:
-    """Turn Gemini's yes/no answers into a score calculated in Python."""
+    """Turn Groq's yes/no answers into a score calculated in Python."""
 
-    pages = _text_by_page(document_data)
+    pages = text_by_page(document_data)
 
     passes = [
         {item.check_id: item for item in assessment.checks}
@@ -97,14 +96,7 @@ def build_report(
                     "Please check it yourself."
                 )
 
-            # Check that each quote really appears on the page it cites
-            evidence = []
-            for quote in item.evidence:
-                text = _normalize(quote.text)
-                evidence.append({
-                    **quote.model_dump(),
-                    "verified": bool(text) and text in pages.get(quote.page, "")
-                })
+            evidence = _verify(item.evidence, pages)
 
             if answer == "yes" and not any(q["verified"] for q in evidence):
                 warnings.append(
@@ -149,4 +141,137 @@ def build_report(
         "recommendation": _recommendation(overall),
         "criteria": results,
         "warnings": warnings
+    }
+
+
+def _framework_total(
+    scores: dict[str, float], framework: EvaluationFramework
+) -> float:
+    """Weighted total out of 100, from the score of each criterion."""
+
+    weights = _weights(framework)
+    points = sum(
+        weights[criterion_id] * score / framework.scoring_scale
+        for criterion_id, score in scores.items()
+    )
+
+    return round(points / sum(weights.values()) * 100, 1)
+
+
+def _weights(framework: EvaluationFramework) -> dict[str, float]:
+
+    return {
+        item.criterion_id: (
+            1 if framework.scoring_method == "average" else item.weight
+        )
+        for item in framework.criteria
+    }
+
+
+def build_framework_report(
+    assessments: list[ScoringResponse],
+    framework: EvaluationFramework,
+    document_data: dict
+) -> dict:
+    """Turn Groq's scores per criterion into a total calculated in Python."""
+
+    pages = text_by_page(document_data)
+    scale = framework.scoring_scale
+    weights = _weights(framework)
+    total_weight = sum(weights.values())
+
+    passes = [
+        {item.criterion_id: item for item in assessment.criteria}
+        for assessment in assessments
+    ]
+
+    results = []
+    warnings = []
+    final = {}
+
+    for criterion in framework.criteria:
+
+        criterion_id = criterion.criterion_id
+        answers = [answered[criterion_id] for answered in passes]
+        scores = [item.score for item in answers]
+
+        score = median(scores)
+        final[criterion_id] = score
+
+        # Explain the result with the pass that is closest to it
+        item = min(answers, key=lambda answer: abs(answer.score - score))
+        evidence = _verify(item.evidence, pages)
+
+        if max(scores) - min(scores) > MAX_SPREAD * scale:
+            warnings.append(
+                f"{criterion.name}: the AI was not consistent, with scores "
+                f"from {min(scores)} to {max(scores)} out of {scale}. "
+                "Please check it yourself."
+            )
+
+        if score > 1 and not any(quote["verified"] for quote in evidence):
+            warnings.append(
+                f"{criterion.name}: no quote could be confirmed for this "
+                "score. Please check it yourself."
+            )
+
+        if criterion.required and not item.addressed:
+            warnings.append(
+                f"{criterion.name}: this criterion is required, but the "
+                "proposal does not address it."
+            )
+
+        share = weights[criterion_id] / total_weight * 100
+
+        results.append({
+            "id": criterion_id,
+            "name": criterion.name,
+            "weight": criterion.weight,
+            "required": criterion.required,
+            "addressed": item.addressed,
+            "score": score,
+            "max_score": scale,
+            "pass_scores": scores,
+            # Points out of 100 that this criterion adds to the total
+            "weighted_score": round(share * score / scale, 2),
+            "reason": item.reason,
+            "evidence": evidence,
+            "missing_information": item.missing_information
+        })
+
+    overall = _framework_total(final, framework)
+
+    pass_totals = [
+        _framework_total(
+            {key: item.score for key, item in answered.items()}, framework
+        )
+        for answered in passes
+    ]
+    lowest = min(overall, *pass_totals)
+    highest = max(overall, *pass_totals)
+
+    if _recommendation(lowest) != _recommendation(highest):
+        warnings.append(
+            f"The total was between {lowest} and {highest} when the AI scored "
+            "the proposal several times, which changes the recommendation."
+        )
+
+    return {
+        "overall_score": overall,
+        "score_range": [lowest, highest],
+        "recommendation": _recommendation(overall),
+        "criteria": results,
+        "warnings": warnings,
+        # What was used, so that the result can be explained later
+        "framework": framework.model_dump(
+            include={
+                "framework_id",
+                "framework_name",
+                "framework_version",
+                "evaluation_mode",
+                "scoring_scale",
+                "scoring_method",
+                "final_evaluation_type"
+            }
+        )
     }
