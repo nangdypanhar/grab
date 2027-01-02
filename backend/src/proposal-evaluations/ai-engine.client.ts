@@ -7,6 +7,11 @@ export interface ProposalFile {
   buffer: Buffer;
 }
 
+export interface NumberField {
+  value: number | null;
+  evidence: { page: number | null; text: string }[];
+}
+
 export interface ExtractedField {
   value: string | string[] | null;
   status: 'found' | 'missing' | 'partial' | 'unclear';
@@ -19,6 +24,15 @@ export interface EngineResult {
   information: {
     document_information: Record<string, ExtractedField>;
     proposal_information: Record<string, ExtractedField>;
+    /** Null when it could not be read, missing in older evaluations. Amounts are in US dollars. */
+    partnership_information?: {
+      event_type: string;
+      expected_attendance: NumberField;
+      cash_requested: NumberField;
+      event_budget: NumberField;
+      requested_support: string[];
+      benefits_for_grab: string[];
+    } | null;
     validation: {
       overall_status: 'complete' | 'incomplete';
       missing_fields: string[];

@@ -4,3 +4,5 @@
 output
 outputs
 uploads
+data
+.pytest_cache

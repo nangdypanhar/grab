@@ -17,7 +17,7 @@ class Criterion(BaseModel):
     checks: list[str] = Field(min_length=1)
 
 
-# ---- What Gemini returns ----
+# ---- What Groq returns ----
 
 class CheckAnswer(BaseModel):
     check_id: str
@@ -34,3 +34,18 @@ class CheckAnswer(BaseModel):
 
 class EvaluationResponse(BaseModel):
     checks: list[CheckAnswer]
+
+
+class CriterionScore(BaseModel):
+    criterion_id: str
+
+    # Before the score for the same reason as above
+    evidence: list[Evidence]
+    missing_information: list[str]
+    addressed: bool
+    reason: str
+    score: int
+
+
+class ScoringResponse(BaseModel):
+    criteria: list[CriterionScore]

@@ -42,7 +42,7 @@ sample_document = {
 }
 
 
-# Guarded so that importing this file does not call the Gemini API
+# Guarded so that importing this file does not call the Groq API
 if __name__ == "__main__":
 
     result = process_information(sample_document)

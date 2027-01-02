@@ -62,8 +62,11 @@ services:
     init: true
     mem_limit: 6g
     environment:
-      GEMINI_API_KEY: ${GEMINI_API_KEY:?}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      GROQ_API_KEY: ${GROQ_API_KEY:?}
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}
+    # Frameworks, advice and the decisions that the AI learns from
+    volumes:
+      - ai-data:/app/data
     healthcheck:
       test: ['CMD', 'python', '-c', "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
       interval: 15s
@@ -87,3 +90,4 @@ services:
 volumes:
   caddy-data:
   pdfs:
+  ai-data:

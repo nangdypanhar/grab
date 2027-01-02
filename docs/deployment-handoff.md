@@ -132,7 +132,7 @@ Add the API to `vercel.json`, **above** the catch-all:
 
 ## AI engine
 
-From `ai-engine/`: `pip install -r requirements.txt`, set `GEMINI_API_KEY`, then `python -m uvicorn api:app --port 8000`. It has no sign-in, so only the API may reach it. It sends proposal text to Google's Gemini API; get that approved before real documents go through it.
+From `ai-engine/`: `pip install -r requirements.txt`, set `GROQ_API_KEY`, then `python -m uvicorn api:app --port 8000`. It has no sign-in, so only the API may reach it. It sends proposal text to Groq's API; get that approved before real documents go through it.
 
 ## Later updates
 

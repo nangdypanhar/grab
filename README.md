@@ -36,7 +36,7 @@ To evaluate proposals, also run the AI engine (Python 3.12):
 cd ai-engine
 python3.12 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-cp .env.example .env   # then set GEMINI_API_KEY
+cp .env.example .env   # then set GROQ_API_KEY
 .venv/bin/python -m uvicorn api:app --port 8000
 ```
 
@@ -54,7 +54,7 @@ To use the frontend with this API, add accounts and set `VITE_DATA_MODE=live`: s
 | Language  | JavaScript (JSX) in the frontend, TypeScript in the backend |
 | Data      | TanStack Query, zod; demo data in localStorage and IndexedDB |
 | Backend   | NestJS 12, TypeORM, PostgreSQL; used in live mode |
-| AI engine | Python, FastAPI, Docling, Gemini |
+| AI engine | Python, FastAPI, Docling, Groq |
 
 ---
 
