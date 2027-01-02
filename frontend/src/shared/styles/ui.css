@@ -402,35 +402,38 @@ main {
   align-items: center;
   gap: 4px 16px;
 }
+/* A row of its own under the title. The line under the current page sits on the hairline */
+.head:has(> .tabs) {
+  flex-wrap: wrap;
+  gap: 12px;
+}
 .tabs {
   display: flex;
-  gap: 4px;
-  padding: 4px;
-  border: 1px solid transparent;
-  border-radius: 16px;
-  background: var(--surface);
-  box-shadow: var(--shadow-surface);
+  flex: 1 0 100%;
+  gap: 36px;
+  border-bottom: 1px solid var(--border-field);
 }
 .tabs a {
   display: flex;
   align-items: center;
-  height: 44px;
+  gap: 8px;
+  height: 52px;
+  margin-bottom: -1px;
+  border-bottom: 3px solid transparent;
   white-space: nowrap;
-  padding: 0 20px;
-  border-radius: 12px;
-  font-weight: 500;
+  font-size: 16px;
+  font-weight: 600;
   color: var(--text-secondary);
   transition:
-    background-color 0.16s,
+    border-color 0.16s,
     color 0.16s;
 }
 .tabs a:hover {
-  background: var(--page);
+  border-bottom-color: var(--border-strong);
   color: var(--text);
 }
 .tab-count {
   min-width: 20px;
-  margin-left: 8px;
   padding: 0 6px;
   border-radius: 999px;
   background: var(--primary);
@@ -441,9 +444,8 @@ main {
   text-align: center;
 }
 .tabs a[aria-current] {
-  background: var(--primary-soft);
+  border-bottom-color: var(--primary);
   color: var(--primary);
-  font-weight: 600;
 }
 
 /* ---------- Wide ticket: facts on the left, the answer on the stub ---------- */
@@ -795,10 +797,6 @@ main {
     padding: 28px;
     border-radius: 0 0 16px 16px;
   }
-  .head:has(.tabs) {
-    flex-wrap: wrap;
-    gap: 12px;
-  }
   .pair {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -850,15 +848,15 @@ main {
     flex-basis: 100%;
   }
   .tabs {
-    width: 100%;
-    flex-wrap: wrap;
+    justify-content: space-between;
     gap: 0;
-    border-radius: 16px;
   }
   .tabs a {
-    flex: 1;
-    justify-content: center;
-    padding: 0 3px;
+    gap: 4px;
+    font-size: 14px;
+  }
+  .tabs .icon {
+    display: none;
   }
 }
 @media (max-width: 639px) {
@@ -1057,42 +1055,6 @@ main {
 .rows dd {
   font-weight: 500;
   overflow-wrap: anywhere;
-}
-.facts.big {
-  flex-wrap: wrap;
-  margin: 20px 0 0;
-  padding: 0;
-  gap: 16px 32px;
-}
-.facts.big dt {
-  font-size: 14px;
-  line-height: 20px;
-}
-.facts.big dd {
-  font-size: 44px;
-  line-height: 52px;
-  font-weight: 500;
-}
-.facts.big .word {
-  font-size: 20px;
-}
-.details {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 20px 24px;
-  margin-top: 12px;
-}
-.details dt {
-  color: var(--text-muted);
-}
-.details dd {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.details dd.muted {
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 500;
 }
 .duties .none {
   font-size: 14px;
@@ -1294,9 +1256,6 @@ main > .pair {
   .work > form.wide ~ .slim {
     grid-column: 1 / -1;
   }
-  .details {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 @media (max-width: 899px) {
   .table:not(.plain),
@@ -1346,9 +1305,6 @@ main > .pair {
   }
   .field-grid,
   .checks,
-  .details {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .stages:not(.slim .stages) {
     flex-direction: column;
   }
@@ -1368,17 +1324,6 @@ main > .pair {
   }
   .slim .stages li:not(:last-child)::after {
     bottom: 4px;
-  }
-  .facts.big {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-  .facts.big dd {
-    font-size: 36px;
-    line-height: 44px;
-  }
-  .facts.big .word {
-    font-size: 20px;
   }
   .filters {
     gap: 6px;

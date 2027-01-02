@@ -873,12 +873,6 @@ main:has(.decide):not(.review) > :not(.decide, dialog) {
 }
 
 /* ---------- The details that a reviewer reads ---------- */
-.details-file {
-  margin-top: 12px;
-}
-.details-file + .details {
-  margin-top: 20px;
-}
 
 /* ---------- The organizer's own proposal ---------- */
 /* The steps keep their own height next to the taller card */

@@ -7,7 +7,7 @@
 .review {
   max-width: none;
   min-height: calc(100vh - 76px);
-  padding-block: 20px 0;
+  padding-bottom: 0;
 }
 .desk {
   flex: 1;
