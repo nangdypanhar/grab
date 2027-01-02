@@ -19,12 +19,16 @@ export const runAnalysis = async (session, input) =>
         schema: runSchema,
       });
 
-export const getAiEvaluation = async (proposalId) =>
-  request(
-    `/proposal-evaluations/by-proposal/${encodeURIComponent(proposalId)}`,
-  );
+export const getAiEvaluation = async (proposalId, analysisId) =>
+  isMock
+    ? (await mock()).getAiEvaluation(analysisId)
+    : request(
+        `/proposal-evaluations/by-proposal/${encodeURIComponent(proposalId)}`,
+      );
 
 export const retryAiEvaluation = async (proposalId) =>
-  request(`/proposal-evaluations/retry/${encodeURIComponent(proposalId)}`, {
-    method: 'POST',
-  });
+  isMock
+    ? (await mock()).retryAiEvaluation()
+    : request(`/proposal-evaluations/retry/${encodeURIComponent(proposalId)}`, {
+        method: 'POST',
+      });

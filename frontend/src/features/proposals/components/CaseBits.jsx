@@ -43,15 +43,15 @@ export function DateTile({ date }) {
 
 const TABS = {
   reviewer: [
-    ['', 'Summary'],
-    ['analysis', 'AI analysis'],
-    ['discussion', 'Discussion'],
-    ['offer', 'Offer'],
+    ['', 'Summary', 'file-text'],
+    ['analysis', 'AI analysis', 'sparkles'],
+    ['discussion', 'Discussion', 'message-circle'],
+    ['offer', 'Offer', 'ticket'],
   ],
   organizer: [
-    ['', 'Overview'],
-    ['offer', 'Offer'],
-    ['discussion', 'Discussion'],
+    ['', 'Overview', 'file-text'],
+    ['offer', 'Offer', 'ticket'],
+    ['discussion', 'Discussion', 'message-circle'],
   ],
 };
 
@@ -94,12 +94,13 @@ export function ProposalHeader({ proposal, role, tab, children }) {
         </p>
       </div>
       <nav className="tabs" aria-label={proposal.name}>
-        {tabs.map(([key, name]) => (
+        {tabs.map(([key, name, icon]) => (
           <Link
             key={key}
             to={paths[role].proposal(proposal.id, key)}
             aria-current={key === tab ? 'page' : undefined}
           >
+            <Icon name={icon} />
             {name}
             {key === 'discussion' && proposal.unread > 0 && (
               <>

@@ -96,7 +96,7 @@ export function progressOf(proposal, role) {
   });
 }
 
-/* Live: the same for the reviewer. The buttons for it are in the decision bar */
+/* The same for the reviewer. The buttons for it are in the decision bar */
 export function reviewStepOf(proposal) {
   const { stage, offer, updatedAt } = proposal;
   const since = `Since ${day(updatedAt)}`;
@@ -109,7 +109,7 @@ export function reviewStepOf(proposal) {
       since,
     ],
     asked: () => [
-      'help-circle',
+      'message-circle-question-mark',
       'You asked the organizer questions',
       'You get a message when the organizer answers',
       'With the organizer',
@@ -153,7 +153,15 @@ export function reviewStepOf(proposal) {
       `On ${day(updatedAt)}`,
     ],
   };
-  const [icon, title, text, state, note] = steps[stage]();
+  const [icon, title, text, state, note] = proposal.pendingApproval
+    ? [
+        'hourglass',
+        'The offer waits for approval',
+        'You can send it when it is approved',
+        'With leadership',
+        since,
+      ]
+    : steps[stage]();
   return { icon, title, text, state, note };
 }
 

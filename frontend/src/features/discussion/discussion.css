@@ -195,11 +195,31 @@
 .write .label {
   margin-top: 20px;
 }
+/* A switch between two forms, not pages: a pill, unlike the tabs under the title */
 .tabs.small {
   width: max-content;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-surface);
 }
 .tabs.small a {
+  height: 44px;
+  margin: 0;
   padding: 0 16px;
+  border: 0;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 12px;
+}
+.tabs.small a:hover {
+  background: var(--page);
+}
+.tabs.small a[aria-current] {
+  background: var(--primary-soft);
+  font-weight: 600;
 }
 .talk > .slim {
   align-self: start;

@@ -77,6 +77,28 @@ test('other roles, other owners and wrong addresses get no case', async ({
   }
 });
 
+test('the summary has the live layout, filled with sample data', async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await enter(page, 'reviewer', '/reviewer/proposals/tech-startup-summit');
+  const main = page.locator('main');
+  await expect(main).toContainText('This proposal is ready for review');
+  await expect(main.locator('.stages li')).toHaveCount(4);
+  for (const name of ['History', /^Details/, 'AI Evaluation'])
+    await expect(main.getByRole('heading', { name })).toBeVisible();
+  await expect(main.locator('.ai-ring-num')).toHaveText('65');
+  await expect(main.locator('.ai-row')).toHaveCount(4);
+  await main.getByRole('button', { name: /Audience fit/ }).click();
+  await expect(main.locator('.ai-row-open .ai-check').first()).toBeVisible();
+
+  /* No recorded result: the card says so, and the button explains it */
+  await page.goto('/reviewer/proposals/riverside-music-weekend');
+  await main.getByRole('button', { name: 'Run AI evaluation' }).click();
+  await expect(main).toContainText('The demo has no AI');
+  expect(problems).toEqual([]);
+});
+
 test('the filters of the queue live in the address', async ({ page }) => {
   await enter(page, 'reviewer', '/reviewer/proposals');
   const count = page.locator('.pager p');

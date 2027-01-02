@@ -19,11 +19,11 @@ export function useAnalysis(session, state) {
 export const useRunAnalysis = (session) =>
   useMutation({ mutationFn: (input) => api.runAnalysis(session, input) });
 
-export function useAiEvaluation(proposalId) {
+export function useAiEvaluation(proposalId, analysisId) {
   return useQuery({
-    queryKey: ['ai-evaluation', proposalId],
-    queryFn: () => api.getAiEvaluation(proposalId),
-    enabled: !isMock && !!proposalId,
+    queryKey: ['ai-evaluation', proposalId, analysisId],
+    queryFn: () => api.getAiEvaluation(proposalId, analysisId),
+    enabled: !!proposalId,
     refetchInterval: (query) => {
       const status = query.state.data?.status;
       return status === 'processing' ? 5000 : false;

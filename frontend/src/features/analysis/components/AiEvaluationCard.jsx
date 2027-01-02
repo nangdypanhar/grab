@@ -222,8 +222,9 @@ function EvaluationResult({ data }) {
   );
 }
 
-export function AiEvaluationCard({ proposalId }) {
-  const query = useAiEvaluation(proposalId);
+/* analysisId: the recorded result to show in the demo. Live finds its own by the proposal */
+export function AiEvaluationCard({ proposalId, analysisId }) {
+  const query = useAiEvaluation(proposalId, analysisId);
   const queryClient = useQueryClient();
   const retry = useMutation({
     mutationFn: () => retryAiEvaluation(proposalId),

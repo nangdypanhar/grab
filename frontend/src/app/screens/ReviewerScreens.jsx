@@ -73,13 +73,14 @@ export function SummaryScreen() {
     <ReviewerSummary
       proposal={proposal}
       session={session}
-      scoreText={scoreText}
-      verdict={analysis.data?.verdict}
       renderFile={(document) => (
         <FileCard session={session} document={document} />
       )}
     >
-      {!isMock && <AiEvaluationCard proposalId={proposal.id} />}
+      <AiEvaluationCard
+        proposalId={proposal.id}
+        analysisId={proposal.analysis?.id}
+      />
       <ActionError error={analysis.error} />
       <DecisionBar proposal={proposal} tab="" action={analysis.data?.action} />
     </ReviewerSummary>
