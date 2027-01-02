@@ -94,10 +94,11 @@ def answer_checks(
 
             seed=seed,
 
-            # Wait and retry when Gemini is busy or rate limited
+            # Wait and retry when Gemini is busy or rate limited. The waits add up to
+            # about two minutes, because the free tier limit is counted per minute
             http_options=types.HttpOptions(
                 retry_options=types.HttpRetryOptions(
-                    attempts=4,
+                    attempts=6,
                     initial_delay=4
                 )
             )

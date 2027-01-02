@@ -1,6 +1,6 @@
 # Grab Partnership Portal
 
-A prototype for Grab Cambodia's event partnership workflow. Organizers submit proposals, and Grab admins review, score, and respond — all in one portal. This is a **demo/ideation prototype**. The React app in `frontend/` still keeps all its data in React state. The NestJS API in `backend/` has one feature, AI proposal evaluation, which uses the Python service in `ai-engine/`. The frontend is not connected to it yet.
+A prototype for Grab Cambodia's event partnership workflow. Organizers submit proposals, and Grab admins review, score, and respond — all in one portal. This is a **demo/ideation prototype**. The React app in `frontend/` runs a complete demo on its own and keeps its data in the browser (mock mode, the default). In live mode (`VITE_DATA_MODE=live`) it uses the NestJS API in `backend/`: accounts, private PDFs, proposals, manual offers and decisions. See `backend/README.md`. The API also has AI proposal evaluation (`/api/v1/proposal-evaluations`), which uses the Python service in `ai-engine/`; in live mode the reviewer's Summary page shows the result.
 
 ## Quick start
 
@@ -11,7 +11,9 @@ cd frontend
 npm install
 npm run dev      # Vite dev server → http://localhost:5173
 npm run build    # production build → dist/
-npm run lint     # oxlint
+npm run lint     # oxlint and the import-boundary check
+npm test         # unit tests (node --test)
+npm run test:e2e # browser tests against the build (Playwright)
 npm run preview  # preview production build
 ```
 
@@ -24,7 +26,7 @@ npm run migration:run  # apply pending migrations
 npm run start:dev      # API with reload → http://localhost:3001
 npm run lint           # oxlint
 npm test               # unit tests (Vitest)
-npm run test:e2e       # e2e tests, need the database running
+npm run test:e2e       # e2e tests on their own local database grab_test
 npm run db:down        # stop PostgreSQL, data is kept
 ```
 
@@ -38,7 +40,7 @@ cp .env.example .env   # then set GEMINI_API_KEY
 .venv/bin/python -m uvicorn api:app --port 8000   # http://127.0.0.1:8000
 ```
 
-Requires Node 24+ (`.tool-versions` pins 26). The frontend needs no env vars. The backend needs `.env`, plus Docker when using the local database.
+Requires Node 24+ (`.tool-versions` pins 26). The frontend needs no env vars; `VITE_DATA_MODE` and `VITE_API_URL` are optional (see `README.md`). The backend needs `.env`, plus Docker when using the local database.
 
 ## Tech stack
 
@@ -48,11 +50,13 @@ Requires Node 24+ (`.tool-versions` pins 26). The frontend needs no env vars. Th
 |-------------|-----------------------------------|
 | Framework   | React 19 (JSX, no TypeScript)     |
 | Bundler     | Vite 8                            |
-| Styling     | Tailwind CSS 3 + custom theme     |
-| UI components | shadcn/ui (Tailwind 3 version, themed with Grab colors) |
+| Routing     | React Router 7 (`src/app/routes.jsx`) |
+| Data        | TanStack Query 5, zod 4           |
+| UI parts    | shadcn/ui on Radix (`src/shared/ui/shadcn`), used through `src/shared/ui` |
+| Styling     | Tailwind CSS 4, and plain CSS with tokens (`src/shared/styles/tokens.css`) |
 | Linter      | oxlint                            |
-| Icons       | Inline SVGs; `lucide-react` only with shadcn/ui |
-| Rich text   | TipTap 3 (`@tiptap/react`, StarterKit, Highlight) |
+| Icons       | `lucide-react` through `Icon` in `src/shared/ui` |
+| Tests       | `node --test`, Playwright         |
 
 ### Backend
 
@@ -71,7 +75,7 @@ Python 3.12, FastAPI, Docling with RapidOCR (reads documents), Gemini via `googl
 
 ### Frontend state and navigation
 
-No router — navigation is managed via a `view` state string in `App.jsx`. No state management library — plain `useState` / `useCallback`.
+React Router gives every page an address, and proposals keep theirs by ID. The filters, the order and the page of the queue are in the address too. TanStack Query holds what the features read. Forms use local `useState`.
 
 ## Folder structure
 
@@ -91,89 +95,109 @@ Backend:
 backend/
 ├── .env.example              # Copy to .env (never commit .env)
 ├── docker-compose.yml        # Local PostgreSQL
+├── test/                     # e2e tests, with their setup in test/support
 └── src/
     ├── main.ts               # Starts the API on PORT
-    ├── app.module.ts         # Root module: config + database connection
-    ├── proposal-evaluations/ # Upload a proposal, evaluate it with the AI engine, read the result
-    └── database/
-        ├── database.options.ts   # Connection settings shared by the app and the CLI
-        ├── data-source.ts        # Used only by the TypeORM CLI
-        └── migrations/           # Migration files, committed to git
+    ├── worker.ts             # Starts the evaluation worker
+    ├── app.module.ts         # Root module
+    ├── app.setup.ts          # HTTP boundary: prefix, versioning, origin check, validation, errors, OpenAPI
+    ├── config/, common/      # Settings and HTTP helpers
+    ├── database/             # Connection, restricted-role transactions (db.ts), migrations
+    ├── cli/                  # seed, provision, logins, cleanup
+    ├── proposal-evaluations/ # AI evaluation with ai-engine (/api/v1/proposal-evaluations)
+    └── identity/, companies/, memberships/, company-config/, documents/,
+        proposals/, notifications/, offers/, evaluation/   # one module each
 ```
 
 Frontend (inside `frontend/`; other `src/...` paths in this guide are relative to it too, except in the backend section):
 
 ```
 src/
-├── main.jsx                  # Entry point, renders <App />
-├── App.jsx                   # Root component: all state, role switching, demo mode, navigation
-├── index.css                 # Tailwind directives + custom animations
-├── components/
-│   ├── admin/                # Grab admin-only components
-│   │   ├── AdminReview.jsx       # Admin detail view: AI scoring, discussion, offer builder, approve/decline
-│   │   └── AdminOverview.jsx     # Admin dashboard overview with pipeline stats
-│   ├── organizer/            # Event organizer-only components
-│   │   ├── EventForm.jsx         # 2-step form: (1) Contact info + Upload document → (2) Review & Submit
-│   │   ├── EventSubmitted.jsx    # Confirmation screen after submission with progress tracker
-│   │   └── EventStatus.jsx       # Organizer view of a single submission's status and discussion
-│   ├── ui/                   # shadcn/ui components, added with its CLI
-│   └── shared/               # Components used by both roles
-│       ├── Navbar.jsx            # Top nav bar with logo, role switcher, notifications, demo toggle
-│       ├── Dashboard.jsx         # Home view: stat tiles, submission table, admin overview toggle
-│       ├── DiscussionThread.jsx  # Chat-style discussion thread between organizer and admin
-│       ├── DocumentList.jsx      # File list display with preview modal
-│       ├── PartnershipFlow.jsx   # Visual partnership lifecycle flowchart
-│       ├── GrabLogo.jsx          # SVG Grab logo + GrabPartnership lockup
-│       ├── Ticket.jsx            # Reusable ticket-card UI (header, sections, tear line, fields)
-│       ├── Toast.jsx             # Toast notification system (SplitToast for demo mode)
-│       ├── NotificationBell.jsx  # Bell icon with notification dropdown
-│       ├── StatTile.jsx          # Stat card used in dashboard
-│       ├── CollapsibleText.jsx   # Expandable text block
-│       ├── RichTextEditor.jsx    # TipTap editor with toolbar (offer letters)
-│       └── RichText.jsx          # Sanitized read-only renderer for editor HTML
-├── lib/
-│   └── utils.js              # cn(): merges Tailwind classes, used by shadcn/ui
-├── data/
-│   ├── discussion.js         # Discussion thread helpers, default clarification questions
-│   ├── scoring.js            # AI scoring criteria and weights (4 dimensions, total 100)
-│   ├── partnershipSchemes.js # Partnership levels (Basic/Standard/Premium), budget rules
-│   └── ticketFormat.js       # Date formatting utility for ticket-style display
-public/
-├── favicon.svg
+├── main.jsx            # Entry point
+├── app/                # Routes, layouts, screens that combine features, demo start page
+├── features/           # One folder per part of the product
+│   ├── identity/       # Session, account, people
+│   ├── proposals/      # The case: its history, stages, queue, both dashboards, intake
+│   ├── documents/      # PDF field, storage, viewer
+│   ├── analysis/       # Score, criteria, evidence
+│   ├── offers/         # Offer rules, builder, letter
+│   ├── discussion/     # Thread, questions, answers, internal notes
+│   └── notifications/  # Bell and read state
+└── shared/             # api (client, errors, mode), ui, lib, styles
+scripts/check-boundaries.mjs
+tests/unit, tests/e2e
+public/                 # Logo, favicon, sample PDFs
 ```
+
+Read [`docs/frontend-architecture.md`](docs/frontend-architecture.md) before you change the frontend. It is the full standard; this is the short version.
+
+Import rules, checked by `npm run lint`:
+
+- `app` may import `shared` and the `index.js` of a feature, nothing deeper.
+- A feature may import `shared` and itself. Two features meet in `app/screens`.
+- `shared` imports only `shared` and packages.
+- `@/` points to `src/`. Files that run in the unit tests (`model.js`, `mock.js` and what they use) import with relative paths.
+
+Inside a feature: components call hooks, hooks call `api.js`, and `api.js` alone decides between `mock.js` and the backend. `model.js` holds the rules without React, `types.js` the data contracts as JSDoc.
 
 Docs (at the project root):
 
 ```
 docs/
 ├── flow.jpg                  # User flow diagram
-├── partnership-schemes.md    # Non-technical partnership scheme documentation
+├── frontend-architecture.md  # Standard for work on the frontend
+├── frontend-migration.md     # Move from the prototype to React, known gaps
+└── partnership-schemes.md    # Non-technical partnership scheme documentation
 ```
 
-## Backend: AI proposal evaluation
+Every endpoint is under `/api/v1`, set in `src/app.setup.ts`. Every controller names its version and leaves the prefix out: `@Controller({ path: 'session', version: '1' })` answers on `/api/v1/session`. For a breaking change, add a second controller with `version: '2'` and keep the first one. E2e tests call `configureApp(app)` before `app.init()`.
+
+Interactive API docs (Swagger) are on `http://localhost:3001/docs`, set up in `src/swagger.ts`. Give every new endpoint its `@Api...` decorators.
+
+## Backend: sign-in
+
+There is one sign-in: a JWT in an `HttpOnly` cookie, signed with `JWT_SECRET`. Endpoints and settings are in `backend/README.md`.
 
 | Endpoint | What it does |
 |---|---|
-| `POST /proposal-evaluations` | Multipart upload, field `file` (PDF, DOCX or PPTX, up to 50 MB). Answers `202` at once with an `id` and `status: "processing"` |
-| `GET /proposal-evaluations/:id` | The evaluation. Poll it until `status` is `completed` or `failed` |
+| `POST /api/v1/accounts` | Creates an organizer account and signs it in |
+| `POST /api/v1/session`, `GET`, `DELETE` | Signs in, says who is signed in, signs out |
+
+- Protect a route with `@SignedIn()` or `@SignedIn('staff')`, and read the caller with `@CurrentUser()`; both are in `src/identity/access.ts`.
+- Sessions are stored, so signing out and removing access take effect on the next request.
+- Passwords are scrypt hashes in `local_credentials`, apart from `users`.
+- A write request needs the `Origin` of a configured portal (CSRF protection).
+
+## Backend: AI proposal evaluation
+
+All of these are for signed-in staff only.
+
+| Endpoint | What it does |
+|---|---|
+| `POST /api/v1/proposal-evaluations` | Multipart upload, field `file` (PDF, DOCX or PPTX, up to 50 MB). Answers `202` at once with an `id` and `status: "processing"` |
+| `GET /api/v1/proposal-evaluations/:id` | The evaluation. Poll it until `status` is `completed` or `failed` |
+| `GET /api/v1/proposal-evaluations/by-proposal/:proposalId` | The latest evaluation of a proposal, `204` when it has none |
+| `POST /api/v1/proposal-evaluations/retry/:proposalId` | Evaluates a proposal that has no evaluation, or a failed one |
+
+Submitting a proposal starts its evaluation. In live mode the reviewer's Summary page shows it (`AiEvaluationCard`).
 
 - `AiEngineClient` sends the file to `POST /evaluate` on the engine (`AI_ENGINE_URL`). Its `EngineResult` type mirrors the engine's response, so change both together. Fields inside `information` and `evaluation` keep the engine's snake_case names.
 - `information` holds what was extracted (organizer, budget, timeline...) with page evidence and missing fields. `evaluation` holds the score out of 100, recommendation, and the reason and quotes for each check.
 - `error` says why an evaluation failed and is safe to show to users.
 - Documents are evaluated one at a time from an in-memory queue. Unfinished ones are marked `failed` when the API restarts, so run a single API instance. The uploaded file itself is not stored.
-- The engine scores how complete a proposal is (7 criteria in `ai-engine/proposal_evaluator/criteria.py`). This is not the frontend's score, which rates fit with Grab (4 criteria in `scoring.js`) and sets the cash limit. Do not swap one for the other.
+- The engine scores how complete a proposal is (7 criteria in `ai-engine/proposal_evaluator/criteria.py`). This is not the frontend's score, which rates fit with Grab (4 criteria in `src/features/analysis/model.js`) and sets the cash limit (`cashLimitFor` in `src/features/offers/model.js`). Do not swap one for the other.
 - The proposal text is sent to Google's Gemini API.
 
 ## Backend: database and migrations
 
 ### Which database is used
 
-`backend/.env` decides, for the app, the e2e tests and every `migration:*` command. `DATABASE_URL` is used when it is set; otherwise the separate `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD` and `DB_NAME` values are.
+`backend/.env` decides, for the app and every `migration:*` command (the e2e tests always use their own local database). `DATABASE_URL` is used when it is set; otherwise the separate `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD` and `DB_NAME` values are.
 
 - **Supabase**: the URL from the Supabase dashboard (host `aws-1-ap-southeast-1.pooler.supabase.com`). The `db.<ref>.supabase.co` host needs IPv6. SSL is turned on automatically, without verifying the server certificate (add Supabase's CA in `database.options.ts` before production); do not add `?sslmode=...`.
 - **Local Docker** (`npm run db:up`): `postgresql://postgres:1234@localhost:5433/grab-db`, the default in `.env.example`, which also lists the same connection as `DB_*` values.
 
-Supabase gives its public API roles (`anon`, `authenticated`) access to new tables in `public`. Every migration that creates a table must also run `ALTER TABLE "<table>" ENABLE ROW LEVEL SECURITY`, added by hand to the generated `up`. The backend still has full access because it owns the tables. On a new Supabase project, do the same once for TypeORM's own `migrations` table after the first `migration:run`.
+Supabase gives its public API roles (`anon`, `authenticated`) access to new tables in `public`. Every migration that creates a table must also run `ALTER TABLE "<table>" ENABLE ROW LEVEL SECURITY`, revoke those two roles, and give `grab_api` or `grab_worker` the grants and policies it needs, all added by hand to the generated `up` (see any of the existing migrations). Without a grant and a policy the application cannot read the new table: it works as those restricted roles, through `Db.as` in `src/database/db.ts`. On a new Supabase project, do the same once for TypeORM's own `migrations` table after the first `migration:run`.
 
 ### Required for AI agents
 
@@ -239,130 +263,64 @@ The task is not finished while an entity change has no migration. Supabase is th
 - Relative imports in the backend end in `.js` (ESM), even for `.ts` files.
 - `Submission` above is only an example; it does not exist.
 
-## Design system / color codes
+## Design system
 
-Defined in `frontend/tailwind.config.js` under `theme.extend.colors.grab`:
+The parts are shadcn/ui in the Grab colours. `design-prototype-v2/` is the older design: it still shows what is on each page, not how buttons, fields and cards look. `src/shared/styles/theme.css` gives our colours to the names of shadcn/ui. All colors, shadows and spacing are variables in `src/shared/styles/tokens.css`:
 
-| Token                | Hex       | Usage                                    |
-|----------------------|-----------|------------------------------------------|
-| `grab-green`         | `#00B14F` | Primary brand green, buttons, links       |
-| `grab-green-hover`   | `#009E47` | Button hover state                        |
-| `grab-green-active`  | `#00873D` | Button active/pressed state               |
-| `grab-green-dark`    | `#006C31` | Dark green accents                        |
-| `grab-green-darker`  | `#005339` | Admin header background (`#00875A` also used) |
-| `grab-green-50`      | `#E5F7ED` | Light green backgrounds                   |
-| `grab-dark`          | `#1C1C1C` | Primary text color                        |
-| `grab-neutral-700`   | `#6E6E6E` | Secondary text                            |
-| `grab-neutral-500`   | `#9A9A9A` | Placeholder text                          |
-| `grab-neutral-200`   | `#E5E5E5` | Borders                                   |
-| `grab-neutral-50`    | `#F7F7F7` | Page background                           |
-| `grab-error`         | `#D93A2B` | Error states                              |
-| `grab-warning`       | `#9A6A00` | Warning states                            |
-| `grab-info`          | `#1A6ED8` | Info states                               |
-| `grab-success`       | `#00873D` | Success states                            |
-| `grab-yellow`        | `#FFD84D` | Accent yellow                             |
+| Token | Value | Use |
+|---|---|---|
+| `--primary`, `--primary-hover`, `--primary-active` | `#007a3d`, `#006633`, `#005229` | Buttons, links, active items |
+| `--primary-soft`, `--green-300` | `#e5f5ec`, `#a6e0be` | Soft green areas |
+| `--page`, `--surface`, `--sunken` | `#f6f8f7`, `#ffffff`, `#eef2f0` | Page, cards, inner areas |
+| `--text`, `--text-secondary`, `--text-muted` | `#17211c`, `#4a5750`, `#5f6c65` | Text |
+| `--border`, `--border-field`, `--border-strong`, `--focus` | `#dce3df`, `#c9d2cd`, `#7c8a83`, `#0b5cc4` | Lines, fields, empty steps, focus ring |
+| `--info-*`, `--warning-*`, `--success-*`, `--offer-*`, `--danger`, `--danger-bg` | see the file | States. Declined is red |
 
-Additional hardcoded colors used in components:
-- Admin header green: `#00875A`
-- Potential badges: High `#10b981`, Medium `#f59e0b`, Low `#ef4444`
-- Purple accent (sponsorship): `#8b5cf6`
-
-**Border radius tokens**: `grab-sm` (4px), `grab-md` (8px), `grab-lg` (12px), `grab-xl` (16px).
-
-**Font**: Inter (via system fallback stack). The GrabPartnership logo uses Poppins for the word mark.
-
-## UI components (shadcn/ui)
-
-shadcn/ui is the UI component library for the frontend. Its components are copied into `frontend/src/components/ui/`, so they are our code and can be edited.
-
-Add a component (run in `frontend/`):
-
-```bash
-yes '' | npx shadcn@2.3.0 add dialog --yes
-```
-
-`yes ''` answers the CLI's React 19 question, which otherwise waits for a key press.
-
-Use it:
-
-```jsx
-import { Button } from '@/components/ui/button';
-
-<Button onClick={onSave}>Save</Button>
-<Button variant="outline" size="sm">Cancel</Button>
-```
-
-Rules:
-
-- Always use `shadcn@2.3.0`. `shadcn@latest` is for Tailwind 4 and this project uses Tailwind 3. Do not run `shadcn init`; it is already set up (`components.json`).
-- Before building a standard control by hand, check `components/ui/` first, then add it from shadcn/ui. Do not add another UI library (MUI, Ant Design, Chakra).
-- Keep `Ticket` for summary/review cards. Do not rewrite existing screens to shadcn/ui unless the user asks.
-- Colors come from the variables in `src/index.css`, set to the Grab palette (`primary` is Grab green). Use `bg-primary`, `text-muted-foreground` and so on, not new hex values. If a Grab color changes in `tailwind.config.js`, change the variable too.
-- Pass extra classes through `className`; components merge them with `cn()` from `@/lib/utils`.
-- `@/` points to `frontend/src/`.
-- After adding a component, check `git diff` for unexpected changes to `tailwind.config.js` and `src/index.css`, then run `npm run build`.
+- Score bands: Low 0 to 39, Fair 40 to 59, Good 60 to 79, Excellent 80 to 100 (`BANDS` in `src/features/analysis/model.js`). The striped gauge means that there is no score. A color never stands alone, the name of the band is always next to it.
+- Dark green is for small areas such as the stub of a ticket. Cards are white.
+- The notches of a white ticket are real holes (`ui.css`). Do not paint them in the colour of the page.
+- The font is Inter, served from `src/shared/styles/`.
+- An icon button needs hidden text (`.sr`) and `data-tip="View"`, which shows its name as a tooltip. Do not use `title`.
+- Motion lives in `src/shared/styles/motion.css`, the gauge apart. It is CSS only, short, plays once (light moves over the skeleton of a loading page for as long as it loads), and is off for people who ask for reduced motion. Signing in and out fades from page to page with `navigate(to, { viewTransition: true })`. New cards in `main` or `.work`, dialogs and buttons get it without extra code.
+- Reuse the parts in `src/shared/ui` (Button, Field, Form, Select, Dialog, WideTicket, Tag, Notice and more) before you write a new one. Every dropdown is `Select`, never a native `<select>`. If one is missing, add it from shadcn/ui (`npx shadcn@latest add <name>` in `frontend/`), then wrap it in `src/shared/ui`. Do not add another UI library.
+- Corners: 12px for buttons, fields, dropdowns, filters and inner boxes, 16px for cards and menus. Round only for avatars and tags. Buttons and fields are 44px high.
+- The line of a field or a dropdown is `--border-field`, a light grey. No dark lines around buttons and fields.
+- Our CSS files are stronger than Tailwind classes. Never name a class like a Tailwind one (`grid`, `flex`): a unit test checks this.
 
 ## Key features
 
-### Dual-role system
-The app has two roles toggled via the navbar dropdown:
-- **Organizer**: submits proposals, views status, responds to questions, accepts/declines offers
-- **Grab Admin**: reviews submissions, sends clarification questions, builds offers, approves/declines
+### Roles and access
+Organizers see their own proposals only. Reviewers see all. `viewFor` in `src/features/proposals/model.js` removes notes, unsent offers, the reviewer and the analysis from everything an organizer reads. The session account owns a proposal; the contact in the form is only whom Grab writes to. Demo sign-in is simulated.
 
-### Submission lifecycle
-Submissions move through states: `review` → `waiting` → `decision` → `closed` (success/declined). State transitions are managed in `App.jsx` via `handleUpdateLifecycle`.
+### One history per proposal
+A case is a record with a list of entries (`sent`, `asked`, `replied`, `analysis`, `approval`, `offer`, `changes`, `accepted`, `declined`, `message`, `note`, `assign`, `task`). `commitCaseEvent` is the only way to add one. `ALLOWED` says who may do what at which stage, and a `commandId` makes a double click or a retry count once. `deriveCase` works out the stage, the offers, the score state and the tasks from the entries. Never store these separately.
 
-### EventForm (organizer)
-Two-step form:
-1. Upload proposal document (PDF/DOC/DOCX/PPTX) + Contact information (name, phone, email)
-2. Review & Submit — ticket-style preview of uploaded document and contact details
+### Analysis
+The demo plays back recorded results (`src/features/analysis/fixtures.json`). An analysis can be pending, missing (no score), scored (0 included) or stale (new answers or a new PDF arrived after it).
 
-### AI scoring (admin)
-Each submission gets an AI score (0–100) based on four criteria defined in `src/data/scoring.js`:
-- Audience fit (max 30)
-- Mobility demand (max 25)
-- Measurable value (max 20)
-- Brand visibility (max 25)
+### Offers
+`prepareOffer` in `src/features/offers/model.js` decides whether an offer goes out or waits for approval. The terms that were checked are the terms that are sent. Older versions stay readable.
 
-New submissions get a random score from 50 to 89 (`addEventSubmission` in `App.jsx`). It does not use the backend's AI evaluation yet.
-
-### Partnership offers (admin)
-Partnership levels (Premium/Standard/Basic) are not shown in the UI. The score only sets an internal cash limit (`levelForScore().cashCap` in `src/data/partnershipSchemes.js`: $5,000 at score ≥ 75, $3,000 at ≥ 55, none below).
-- **Overview tab**: plain application summary (event details, contact, budget, audience, offer/ask) + documents. No analysis.
-- **AI Analysis tab** (read-only): recommendation (partner / negotiate / decline) with cost and reach numbers, the AI's recommended deal, negotiation plan, conditions, risks, score breakdown. All "AI" output is rule-based (`buildRecommendation` in `AdminReview.jsx`).
-- **Decision bar**: pinned to the bottom of the review; the AI's recommended action is the primary button.
-- **AI Draft Offer**: rich-text letter (TipTap) on the left; on the right the editable package (sponsorship type, editable cash amount, promo scheme toggles, starting from the AI deal; the letter is rewritten automatically on package changes until the admin edits it by hand), items needing approval, terms and a note; send bar pinned to the bottom. The chosen sponsorship type is saved on the submission when the offer is sent.
-
-### Discussion thread
-Every AI suggestion (decision bar, recommendation, sponsorship type, cash amount, each scheme) is wrapped in `AiWhy`: tapping it opens a popover with the reasons (`buildRecommendation().why` or the scheme's `reason`). Discussion tabs show real unread counts per viewer (`unreadCount` / `markSeen` in `src/data/discussion.js`, stored as `event.seen`); offers and offer accept/decline (`kind: 'offer-response'`) are logged in the thread. Both sides can chat freely (`MessageComposer` in `DiscussionThread.jsx`, `kind: 'message'`; does not change the stage). The admin's structured question list is still available and moves the application to `waiting`.
-Chat-style thread between organizer and admin, stored per submission. Supports clarification questions, replies with file attachments, offer messages, and negotiation.
-
-### Demo / split-screen mode
-Toggle from the navbar — shows organizer and admin panels side by side so you can demo the full flow in one screen. Cross-panel notifications (toast + bell) show real-time interaction.
-
-### Notification system
-- **Toast**: appears on the sender's side confirming an action
-- **Bell**: appears on the receiver's side as a notification to act on
+### Demo tools
+The start page `/` signs in as a sample person, leads through one proposal and resets the data.
 
 ## Conventions
 
 Frontend:
 
-- All components are function components with hooks
-- No TypeScript — plain `.jsx` files
-- Styling is Tailwind utility classes inline, no CSS modules or styled-components
-- Use shadcn/ui for new standard UI (buttons, inputs, dialogs, dropdowns, tabs); see "UI components (shadcn/ui)"
-- Icons are inline SVGs. `lucide-react` is allowed inside shadcn/ui components and next to them
-- No comments unless explaining a non-obvious "why"
-- `useCallback` is used for event handlers passed as props
-- Form state uses a single `useState` object updated via a generic `update(field, value)` helper
-- The `Ticket` component system (`Ticket`, `TicketHeader`, `TicketSection`, `TicketField`, `TicketTear`) is the standard card pattern — use it for any summary/review UI
+- Function components with hooks, plain `.jsx` files, no TypeScript
+- Each feature has one CSS file. Use the tokens, not new hex values
+- Icons through `Icon`; add new ones in `src/shared/ui/Icon.jsx`
+- No comments unless they explain a "why" that the code does not show
+- Links for pages, buttons for actions
+- Errors of an action appear next to it (`ActionError`), and what the person entered stays
+- Files that export components export nothing else (the linter checks this)
 
 ## What is NOT built yet
 
-- The backend only evaluates proposals; it does not store submissions, offers or discussions. The frontend does not call it and keeps all data in React state
-- No authentication or user accounts, in the frontend or the API
-- No real file upload — files are captured client-side only (name + size)
-- No PDF parsing in the frontend — the form collects only the document file reference and contact info
-- No persistence in the frontend — refreshing the page resets everything
-- No routing library — view state is a string
+- Post-acceptance tasks exist in the demo only
+- Live, the discussion (messages, questions, answers, internal notes) has no file attachments yet. Open pages update by themselves through Supabase Realtime when `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` (`backend/.env`) and `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (`frontend/.env.development.local`) are set. The channel is public and only says that something changed
+- No AI and no PDF parsing in the frontend. Only `POST /api/v1/proposal-evaluations` reads and scores real documents. The `evaluation/` worker has the interfaces and a queue, with no service connected (`backend/README.md`)
+- No mail provider and no email verification: invitation and password links are written to `backend/.outbox` in development
+- No approval by leadership. Cash offers are refused in live mode; the demo simulates the approval
+- Nothing is deployed

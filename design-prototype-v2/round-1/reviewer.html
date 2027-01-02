@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overview | Grab Partnership</title>
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="styles.css">
+<script src="app.js" defer></script>
+</head>
+<body class="reviewer">
+<a class="skip" href="#main">Skip to content</a>
+<!-- icons -->
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></symbol>
+  <symbol id="i-banknote" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2" /><circle cx="12" cy="12" r="2" /><path d="M6 12h.01M18 12h.01" /></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0" /><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" /><circle cx="7" cy="17" r="2" /><path d="M9 17h6" /><circle cx="17" cy="17" r="2" /></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
+  <symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="m16 9-5.5 5.5L8 12" /></symbol>
+  <symbol id="i-circle-user-round" viewBox="0 0 24 24"><path d="M17.925 20.056a6 6 0 0 0-11.851.001" /><circle cx="12" cy="11" r="4" /><circle cx="12" cy="12" r="10" /></symbol>
+  <symbol id="i-clock-alert" viewBox="0 0 24 24"><path d="M12 6v6l4 2" /><path d="M20 12v5" /><path d="M20 21h.01" /><path d="M21.25 8.2A10 10 0 1 0 16 21.16" /></symbol>
+  <symbol id="i-files" viewBox="0 0 24 24"><path d="M15 2h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8" /><path d="M16.706 2.706A2.4 2.4 0 0 0 15 2v5a1 1 0 0 0 1 1h5a2.4 2.4 0 0 0-.706-1.706z" /><path d="M5 7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 1.732-1" /></symbol>
+  <symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M5 22h14" /><path d="M5 2h14" /><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22" /><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" /></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12" /><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11" /></symbol>
+  <symbol id="i-layout-dashboard" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1" /><rect width="7" height="5" x="14" y="3" rx="1" /><rect width="7" height="9" x="14" y="12" rx="1" /><rect width="7" height="5" x="3" y="16" rx="1" /></symbol>
+  <symbol id="i-life-buoy" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="m4.93 4.93 4.24 4.24" /><path d="m14.83 9.17 4.24-4.24" /><path d="m14.83 14.83 4.24 4.24" /><path d="m9.17 14.83-4.24 4.24" /><circle cx="12" cy="12" r="4" /></symbol>
+  <symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16" /><path d="M4 12h16" /><path d="M4 19h16" /></symbol>
+  <symbol id="i-message-circle-reply" viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" /><path d="M8 12h6a2 2 0 0 1 2 2v1" /><path d="m11 15-3-3 3-3" /></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z" /><path d="M20.7 3.3 9.34 14.66" /></symbol>
+  <symbol id="i-smartphone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2" ry="2" /><path d="M12 18h.01" /></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><path d="M16 3.128a4 4 0 0 1 0 7.744" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><circle cx="9" cy="7" r="4" /></symbol>
+  <symbol id="i-utensils" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" /><path d="M7 2v20" /><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7" /></symbol>
+</svg>
+<!-- /icons -->
+
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <a class="logo" href="reviewer.html"><img src="assets/logo.svg" alt="Grab Partnership, overview" width="176" height="26"></a>
+    <nav aria-label="Main">
+      <p class="nav-title" id="nav-menu">Menu</p>
+      <ul aria-labelledby="nav-menu">
+        <li><a class="nav-item" href="reviewer.html" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-layout-dashboard"/></svg><span>Overview</span></a></li>
+        <li><a class="nav-item" href="#proposals" data-soon="Proposals"><svg class="icon" aria-hidden="true"><use href="#i-files"/></svg><span>Proposals</span><b class="nav-count">12<span class="sr"> to review</span></b></a></li>
+        <li><a class="nav-item" href="#people" data-soon="People"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg><span>People</span></a></li>
+      </ul>
+      <p class="nav-title" id="nav-general">General</p>
+      <ul aria-labelledby="nav-general">
+        <li><a class="nav-item" href="#account" data-soon="Account"><svg class="icon" aria-hidden="true"><use href="#i-circle-user-round"/></svg><span>Account</span></a></li>
+        <li><a class="nav-item" href="#help" data-soon="Help"><svg class="icon" aria-hidden="true"><use href="#i-life-buoy"/></svg><span>Help</span></a></li>
+        <li><a class="nav-item" href="#sign-out" data-soon="Sign out"><svg class="icon" aria-hidden="true"><use href="#i-log-out"/></svg><span>Sign out</span></a></li>
+      </ul>
+    </nav>
+    <section class="guide dark" aria-labelledby="t-guide">
+      <h2 id="t-guide">Scoring guide</h2>
+      <p class="muted">Four criteria, 100 points</p>
+      <dl>
+        <div style="--v:30"><dt>Audience fit</dt><dd>30</dd></div>
+        <div style="--v:25"><dt>Mobility demand</dt><dd>25</dd></div>
+        <div style="--v:20"><dt>Measurable value</dt><dd>20</dd></div>
+        <div style="--v:25"><dt>Brand visibility</dt><dd>25</dd></div>
+      </dl>
+      <ul class="scale">
+        <li><b>80+</b> Excellent</li><li><b>60+</b> Good</li>
+        <li><b>40+</b> Fair</li><li><b>Under 40</b> Low</li>
+      </ul>
+      <a class="btn btn-white" href="#scoring-guide" data-soon="The scoring guide">Open guide</a>
+    </section>
+  </aside>
+
+  <div class="main-col">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" type="button" aria-expanded="false" aria-controls="sidebar"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg><span class="sr">Menu</span></button>
+      <a class="logo-top" href="reviewer.html"><img src="assets/logo.svg" alt="Grab Partnership, overview" width="150" height="22"></a>
+      <form class="search" role="search">
+        <label class="sr" for="q">Search proposals</label>
+        <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="q" type="search" placeholder="Search proposals" autocomplete="off">
+        <kbd aria-hidden="true">Ctrl K</kbd>
+        <div class="results" id="results" hidden></div>
+      </form>
+      <time class="today" datetime="2026-12-07">7 Dec 2026</time>
+      <button class="icon-btn" type="button" popovertarget="bell"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg><span class="badge" aria-hidden="true">3</span><span class="sr">Notifications, 3 unread</span></button>
+      <a class="person" href="#account" data-soon="Account"><span class="avatar" aria-hidden="true">DK</span><span><b>Dara K.</b><small>Reviewer</small></span></a>
+    </header>
+
+    <div class="pop" id="bell" popover>
+      <h2>Notifications</h2>
+      <a href="#proposals" data-soon="The proposal page"><b>Tech Startup Summit has waited 6 days</b><small>To review</small></a>
+      <a href="#proposals" data-soon="Proposals"><b>2 replies since yesterday</b><small>Reply received</small></a>
+      <a href="#proposals" data-soon="Proposals"><b>4 proposals received this week</b><small>To review</small></a>
+    </div>
+
+    <main id="main">
+      <div class="head">
+        <div>
+          <h1>Overview</h1>
+          <p>19 proposals need Grab to act</p>
+        </div>
+        <div class="actions">
+          <a class="btn btn-main" href="#review" data-soon="The proposal page">Review next<svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+          <a class="btn btn-line" href="#proposals" data-soon="Proposals"><svg class="icon" aria-hidden="true"><use href="#i-files"/></svg>All proposals</a>
+        </div>
+      </div>
+
+      <div class="row row-stats">
+        <section class="card stat dark">
+          <h2><a href="#proposals" data-soon="Proposals">To review</a></h2>
+          <span class="corner"><svg class="icon" aria-hidden="true"><use href="#i-inbox"/></svg></span>
+          <p class="num">12<span class="units" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></p>
+          <p class="stat-note"><b>4</b> received this week</p>
+        </section>
+        <section class="card stat">
+          <h2><a href="#proposals" data-soon="Proposals">Reply received</a></h2>
+          <span class="corner"><svg class="icon" aria-hidden="true"><use href="#i-message-circle-reply"/></svg></span>
+          <p class="num">5<span class="units" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span></p>
+          <p class="stat-note"><b>2</b> since yesterday</p>
+        </section>
+        <section class="card stat">
+          <h2><a href="#proposals" data-soon="Proposals">Waiting over 3 days</a></h2>
+          <span class="corner"><svg class="icon" aria-hidden="true"><use href="#i-clock-alert"/></svg></span>
+          <p class="num">3<span class="units" aria-hidden="true"><i class="on"></i><i class="on" style="height:83%"></i><i class="on" style="height:67%"></i></span></p>
+          <p class="stat-note">Longest <b>6 days</b></p>
+        </section>
+        <section class="card stat">
+          <h2><a href="#proposals" data-soon="Proposals">Offers sent</a></h2>
+          <span class="corner"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></span>
+          <p class="num">6<span class="units" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span></p>
+          <p class="stat-note"><b>$48,200</b> in total</p>
+        </section>
+      </div>
+
+      <div class="row row-mid">
+        <section class="card">
+          <div class="card-head"><h2>Proposals by stage</h2><a class="link" href="#proposals" data-soon="Proposals">View all<span class="sr"> proposals</span></a></div>
+          <ul class="legend">
+            <li><i class="key k-act"></i>Grab must act</li>
+            <li><i class="key k-hatch"></i>Waiting for the organizer</li>
+            <li><i class="key k-300"></i>Finished</li>
+          </ul>
+          <ul class="bars">
+            <li><a class="bar bar-main" href="#proposals" data-soon="Proposals"><span class="bar-plot"><span class="bar-fill bar-900" style="--v:12"><span class="bar-count">12<span> of 46</span></span></span></span><span class="bar-name">To review<span class="sr">, Grab must act</span></span></a></li>
+            <li><a class="bar" href="#proposals" data-soon="Proposals"><span class="bar-plot"><span class="bar-fill" style="--v:5"><span class="bar-count">5<span> of 46</span></span></span></span><span class="bar-name">Reply received<span class="sr">, Grab must act</span></span></a></li>
+            <li><a class="bar" href="#proposals" data-soon="Proposals"><span class="bar-plot"><span class="bar-fill" style="--v:2"><span class="bar-count">2<span> of 46</span></span></span></span><span class="bar-name">Changes requested<span class="sr">, Grab must act</span></span></a></li>
+            <li class="gap" aria-hidden="true"></li>
+            <li><a class="bar" href="#proposals" data-soon="Proposals"><span class="bar-plot"><span class="bar-fill bar-hatch" style="--v:8"><span class="bar-count">8<span> of 46</span></span></span></span><span class="bar-name">Waiting for organizer</span></a></li>
+            <li><a class="bar" href="#proposals" data-soon="Proposals"><span class="bar-plot"><span class="bar-fill bar-hatch" style="--v:6"><span class="bar-count">6<span> of 46</span></span></span></span><span class="bar-name">Offer sent<span class="sr">, waiting for the organizer</span></span></a></li>
+            <li class="gap" aria-hidden="true"></li>
+            <li><a class="bar" href="#proposals" data-soon="Proposals"><span class="bar-plot"><span class="bar-fill bar-300" style="--v:9"><span class="bar-count">9<span> of 46</span></span></span></span><span class="bar-name">Accepted<span class="sr">, finished</span></span></a></li>
+            <li><a class="bar" href="#proposals" data-soon="Proposals"><span class="bar-plot"><span class="bar-fill bar-300" style="--v:4"><span class="bar-count">4<span> of 46</span></span></span></span><span class="bar-name">Declined<span class="sr">, finished</span></span></a></li>
+          </ul>
+          <p class="foot-line"><svg class="icon" aria-hidden="true"><use href="#i-circle-check"/></svg><span><b>9 of 13</b> decided proposals were accepted</span></p>
+        </section>
+
+        <section class="card ticket dark next">
+          <div class="card-head"><h2>Next to review</h2><a class="link" href="#proposals" data-soon="Proposals">View all<span class="sr"> proposals to review</span></a></div>
+          <p class="big-name" data-p="Tech Startup Summit" data-s="To review">Tech Startup Summit</p>
+          <dl class="facts">
+            <div><dt>Waiting</dt><dd>6 days</dd></div>
+            <div><dt>Attendees</dt><dd>500</dd></div>
+            <div class="score"><dt>AI score</dt><dd><span class="meter" aria-hidden="true"><i style="width:65%"></i></span>65 Good</dd></div>
+          </dl>
+          <a class="btn btn-white btn-wide" href="#review" data-soon="The proposal page">Start review<svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+          <div class="tear" aria-hidden="true"><i></i></div>
+          <ul class="lines">
+            <li><a href="#proposal" data-soon="The proposal page" data-p="Campus Career Fair" data-s="To review">Campus Career Fair<span>5 days</span><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li>
+            <li><a href="#proposal" data-soon="The proposal page" data-p="Street Food Evening" data-s="To review">Street Food Evening<span>4 days</span><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li>
+          </ul>
+        </section>
+
+        <section class="card">
+          <div class="card-head"><h2>Upcoming events</h2><a class="link" href="#proposals" data-soon="Proposals">View all<span class="sr"> upcoming events</span></a></div>
+          <ul class="events">
+            <li><a class="event" href="#proposal" data-soon="The proposal page" data-p="Campus Food Day" data-s="Offer sent"><span class="date"><b>8</b><span>Jan 2027</span></span><span class="event-text"><b>Campus Food Day</b><span class="tag tag-offer"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>Offer sent</span></span></a></li>
+            <li><a class="event" href="#proposal" data-soon="The proposal page" data-p="National Youth Festival" data-s="To review"><span class="date"><b>15</b><span>Jan 2027</span></span><span class="event-text"><b>National Youth Festival</b><span class="tag tag-turn"><svg class="icon" aria-hidden="true"><use href="#i-inbox"/></svg>To review</span></span></a></li>
+            <li><a class="event" href="#proposal" data-soon="The proposal page" data-p="Regional Food Expo" data-s="Waiting for organizer"><span class="date"><b>23</b><span>Jan 2027</span></span><span class="event-text"><b>Regional Food Expo</b><span class="tag"><svg class="icon" aria-hidden="true"><use href="#i-hourglass"/></svg>Waiting for organizer</span></span></a></li>
+            <li><a class="event" href="#proposal" data-soon="The proposal page" data-p="Riverside Music Weekend" data-s="To review"><span class="date"><b>20</b><span>Feb 2027</span></span><span class="event-text"><b>Riverside Music Weekend</b><span class="tag tag-turn"><svg class="icon" aria-hidden="true"><use href="#i-inbox"/></svg>To review</span></span></a></li>
+          </ul>
+        </section>
+      </div>
+
+      <div class="row row-low">
+        <section class="card">
+          <div class="card-head"><h2>Team workload</h2><a class="link" href="#people" data-soon="People">View all<span class="sr"> people</span></a></div>
+          <ul class="team">
+            <li class="mate">
+              <span class="avatar" aria-hidden="true">DK</span>
+              <div class="mate-line"><b>Dara K. (you)</b><span class="tag tag-turn"><svg class="icon" aria-hidden="true"><use href="#i-clock-alert"/></svg>2 over 3 days</span></div>
+              <span class="mate-num">5 <small>to review</small></span>
+              <div class="load" aria-hidden="true"><i class="late"></i><i class="late"></i><i></i><i></i><i></i></div>
+            </li>
+            <li class="mate">
+              <span class="avatar avatar-mid" aria-hidden="true">MS</span>
+              <div class="mate-line"><b>Maly S.</b><span class="tag tag-turn"><svg class="icon" aria-hidden="true"><use href="#i-clock-alert"/></svg>1 over 3 days</span></div>
+              <span class="mate-num">4 <small>to review</small></span>
+              <div class="load" aria-hidden="true"><i class="late"></i><i></i><i></i><i></i></div>
+            </li>
+            <li class="mate">
+              <span class="avatar avatar-light" aria-hidden="true">RP</span>
+              <div class="mate-line"><b>Rithy P.</b><span class="tag tag-ok"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>None over 3 days</span></div>
+              <span class="mate-num">3 <small>to review</small></span>
+              <div class="load" aria-hidden="true"><i></i><i></i><i></i></div>
+            </li>
+          </ul>
+          <ul class="legend">
+            <li><i class="key k-900"></i>Waiting over 3 days</li>
+            <li><i class="key k-300"></i>3 days or less</li>
+          </ul>
+        </section>
+
+        <section class="card">
+          <div class="card-head"><h2>Score quality</h2><span class="muted">33 open proposals</span></div>
+          <div class="gauge">
+            <svg viewBox="0 0 276 154" fill="none" stroke-linecap="round" aria-hidden="true">
+              <path class="g4" pathLength="33" d="M18 138a120 120 0 0 1 240 0"/>
+              <path class="g-cut" pathLength="33" d="M18 138a120 120 0 0 1 240 0" stroke-dasharray="28.6 99"/>
+              <path class="g3" pathLength="33" d="M18 138a120 120 0 0 1 240 0" stroke-dasharray="28.6 99"/>
+              <path class="g-cut" pathLength="33" d="M18 138a120 120 0 0 1 240 0" stroke-dasharray="21.6 99"/>
+              <path class="g2" pathLength="33" d="M18 138a120 120 0 0 1 240 0" stroke-dasharray="21.6 99"/>
+              <path class="g-cut" pathLength="33" d="M18 138a120 120 0 0 1 240 0" stroke-dasharray="7.6 99"/>
+              <path class="g1" pathLength="33" d="M18 138a120 120 0 0 1 240 0" stroke-dasharray="7.6 99"/>
+            </svg>
+            <div class="gauge-text"><p class="num">71</p><p>Average, Good</p></div>
+          </div>
+          <ul class="keys">
+            <li><i class="key k-900"></i>Excellent<b>9</b></li>
+            <li><i class="key k-600"></i>Good<b>14</b></li>
+            <li><i class="key k-400"></i>Fair<b>7</b></li>
+            <li><i class="key k-300"></i>Low<b>3</b></li>
+          </ul>
+        </section>
+
+        <section class="card support">
+          <div class="card-head"><h2>Support offered</h2><a class="link" href="#offers" data-soon="Proposals">View all<span class="sr"> offers</span></a></div>
+          <p class="num">$48,200</p>
+          <p class="muted">6 open offers</p>
+          <div class="split" aria-hidden="true">
+            <span class="s-900" style="--v:18000"><svg class="icon"><use href="#i-banknote"/></svg>37%</span>
+            <span class="s-600" style="--v:14500"><svg class="icon"><use href="#i-car"/></svg>30%</span>
+            <span class="s-400" style="--v:7700"><svg class="icon"><use href="#i-utensils"/></svg>16%</span>
+            <span class="s-300" style="--v:8000"><svg class="icon"><use href="#i-smartphone"/></svg>17%</span>
+          </div>
+          <ul class="keys">
+            <li><i class="key k-900"></i>Cash<b>$18,000</b></li>
+            <li><i class="key k-600"></i>GrabRide<b>$14,500</b></li>
+            <li><i class="key k-400"></i>GrabFood<b>$7,700</b></li>
+            <li><i class="key k-300"></i>In-App Visibility<b>$8,000</b></li>
+          </ul>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+<div class="toast" role="status"></div>
+</body>
+</html>

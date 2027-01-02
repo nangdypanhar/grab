@@ -2,13 +2,9 @@
 
 This document explains what a Grab partnership offer can include **within the standard schemes**, and which organizer requests are treated as **special cases** that fall outside them and need separate approval.
 
-The AI Draft Proposal (admin → *Provide Offer* → *AI Draft Proposal*) applies these rules automatically:
-
-- Requests that match a standard scheme become toggleable **Promo Scheme** cards.
-- Requests outside the schemes are listed in the **Outside Standard Schemes** card, each with an AI suggestion on how to handle it.
-- When nothing is outside the schemes, the proposal shows **"All requests fit within standard schemes"**.
-
-> The rules live in code at [`frontend/src/data/partnershipSchemes.js`](../frontend/src/data/partnershipSchemes.js). Scheme sizing (discounts, caps, redemptions) lives in `generatePromoSchemes` in [`frontend/src/components/admin/AdminReview.jsx`](../frontend/src/components/admin/AdminReview.jsx). If you change a rule, update this document too.
+> What the app does with these rules: the cash limits, the approval above them and the approval for budgets of $50,000 are in [`frontend/src/features/offers/model.js`](../frontend/src/features/offers/model.js) (`CASH_TIERS`, `approvalReasons`). The names Premium, Standard and Basic are not shown in the app. The names next to a score (Excellent, Good, Fair, Low) belong to other limits and say nothing about cash.
+>
+> Sorting requests into schemes and special cases (sections 2 to 4) is a rule for people. The current app does not do it: the suggested offers in the demo are recorded, and reviewers see an answer to each request under *AI analysis*, *Suggested offer*. If you change a rule, update this document too.
 
 ---
 

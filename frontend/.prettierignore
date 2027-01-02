@@ -1,0 +1,6 @@
+dist
+package-lock.json
+public
+test-results
+playwright-report
+src/features/*/fixtures.json

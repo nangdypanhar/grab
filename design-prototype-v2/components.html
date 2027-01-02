@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design system | Grab Partnership</title>
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="styles.css">
+<style>
+/* Copies of the hover, focus and pressed rules in styles.css, so that these states can stand still on this page */
+.is-focus { outline: 2px solid var(--focus); outline-offset: 2px; }
+.dark .is-focus, .dark.is-focus { outline-color: #ffffff; }
+.icon-btn.is-hover { background: var(--primary-soft); border-color: var(--green-300); }
+.person.is-hover { background: var(--page); }
+.btn-main.is-hover { background: linear-gradient(135deg, #004a25, var(--primary-hover)); }
+.btn-main.is-active { background: var(--primary-active); }
+.btn-line.is-hover { border-color: var(--primary); color: var(--primary); }
+.btn-white.is-hover { background: var(--primary-soft); color: var(--primary-active); }
+.btn-ghost.is-hover { border-color: #fff; background: rgba(255, 255, 255, .1); }
+.btn-quiet.is-hover { text-decoration: underline; text-underline-offset: 4px; }
+.btn-danger.is-hover { background: var(--danger-hover); }
+.flow > li:has(.flow-step.is-hover)::before { filter: brightness(.94); }
+.flow-step.is-focus { outline: none; }
+.flow-step.is-focus::after { content: ""; position: absolute; inset: 8px 8px 8px calc(var(--in) + 6px); border-radius: 10px; outline: 2px solid; }
+.flow ul a.is-hover { background: var(--primary-soft); color: var(--primary-active); }
+.flow ul a.is-focus { outline-offset: -2px; }
+.lines a.is-hover { background: var(--primary-soft); }
+.back.is-hover { color: var(--primary); }
+.tabs a.is-hover { background: var(--page); color: var(--text); }
+.quiet > .is-hover { color: var(--primary); text-decoration: underline; text-underline-offset: 4px; }
+.pages.is-focus { outline-offset: -2px; }
+.src.is-hover span { background: var(--primary-soft); color: var(--primary); }
+.fold summary.is-hover b { color: var(--primary); }
+.quote.is-hover { background: var(--page); }
+.event.is-hover .event-text b { color: var(--primary); }
+.pop a.is-hover, .results a.is-hover { background: var(--page); }
+@container side (max-width: 100px) {
+.nav-item.is-hover > span, .nav-item.is-focus > span { opacity: 1; }
+.nav-item.is-hover > span { pointer-events: auto; }
+}
+.link.is-hover { color: var(--primary-active); }
+.pick-one select.is-hover { border-color: var(--primary); }
+.pick:has(.is-focus), .upload:has(.is-focus) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.upload.is-hover { border-color: var(--primary); background: var(--primary-soft); }
+.chip.is-hover { border-color: var(--green-300); background: var(--primary-soft); }
+.stages a.is-hover { color: var(--primary); text-decoration-color: currentColor; }
+.filters a.is-hover { border-color: var(--primary); color: var(--text); }
+.table a.event.is-focus { outline: none; }
+.table a.event.is-focus::after { outline: 2px solid var(--focus); outline-offset: -2px; }
+.table tbody tr:has(a.is-hover) { background: var(--page); }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<!-- icons -->
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0" /><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
+  <symbol id="i-circle-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><line x1="12" x2="12" y1="8" y2="12" /><line x1="12" x2="12.01" y1="16" y2="16" /></symbol>
+  <symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="m16 9-5.5 5.5L8 12" /></symbol>
+  <symbol id="i-circle-minus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M8 12h8" /></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /><circle cx="12" cy="12" r="3" /></symbol>
+  <symbol id="i-file-pen" viewBox="0 0 24 24"><path d="M12.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v9.34" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10.378 12.622a1 1 0 0 1 3 3.003L8.36 20.637a2 2 0 0 1-.854.506l-2.867.837a.5.5 0 0 1-.62-.62l.836-2.869a2 2 0 0 1 .506-.853z" /></symbol>
+  <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" /></symbol>
+  <symbol id="i-files" viewBox="0 0 24 24"><path d="M15 2h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8" /><path d="M16.706 2.706A2.4 2.4 0 0 0 15 2v5a1 1 0 0 0 1 1h5a2.4 2.4 0 0 0-.706-1.706z" /><path d="M5 7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 1.732-1" /></symbol>
+  <symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M5 22h14" /><path d="M5 2h14" /><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22" /><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" /></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12" /><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11" /></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16" /><path d="M4 12h16" /><path d="M4 19h16" /></symbol>
+  <symbol id="i-message-circle-question-mark" viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" /><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5" /><path d="M12 17h.01" /></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 19v3" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><rect x="9" y="2" width="6" height="13" rx="3" /></symbol>
+  <symbol id="i-pencil-line" viewBox="0 0 24 24"><path d="M13 21h8" /><path d="m15 5 4 4" /><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></symbol>
+  <symbol id="i-reply" viewBox="0 0 24 24"><path d="M20 18v-2a4 4 0 0 0-4-4H4" /><path d="m9 17-5-5 5-5" /></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></symbol>
+  <symbol id="i-store" viewBox="0 0 24 24"><path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5" /><path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244" /><path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05" /></symbol>
+  <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" /><path d="M13 5v2" /><path d="M13 17v2" /><path d="M13 11v2" /></symbol>
+  <symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+</svg>
+<!-- /icons -->
+<div class="app kit">
+  <aside class="sidebar">
+    <a class="logo" href="index.html"><img src="assets/logo.svg" alt="Grab Partnership, start" width="176" height="26"></a>
+    <nav aria-label="Components">
+      <ul>
+        <li><a class="nav-item" href="#colors">Colors</a></li>
+        <li><a class="nav-item" href="#type">Type</a></li>
+        <li><a class="nav-item" href="#buttons">Buttons</a></li>
+        <li><a class="nav-item" href="#navigation">Navigation</a></li>
+        <li><a class="nav-item" href="#status">Status</a></li>
+        <li><a class="nav-item" href="#cards">Cards</a></li>
+        <li><a class="nav-item" href="#charts">Charts</a></li>
+        <li><a class="nav-item" href="#lists">Lists</a></li>
+        <li><a class="nav-item" href="#evidence">AI evidence</a></li>
+        <li><a class="nav-item" href="#fields">Fields</a></li>
+        <li><a class="nav-item" href="#messages">Messages</a></li>
+      </ul>
+    </nav>
+  </aside>
+  <div class="main-col">
+    <main id="main">
+      <div class="head"><div><h1>Design system</h1><p>Every component with its states</p></div></div>
+
+      <section class="part" id="colors" aria-labelledby="t-colors">
+        <h2 class="big-name" id="t-colors">Colors</h2>
+        <div class="work">
+          <section class="card full"><h3>Greens</h3><ul class="swatches"><li><span style="background:#003b20;"></span><b>green-900</b><small>#003B20</small></li><li><span style="background:#005229;"></span><b>primary-active</b><small>#005229</small></li><li><span style="background:#007a3d;"></span><b>primary</b><small>#007A3D</small></li><li><span style="background:#4db380;"></span><b>green-400</b><small>#4DB380</small></li><li><span style="background:#7fcca2;"></span><b>green-350</b><small>#7FCCA2</small></li><li><span style="background:#a6e0be;"></span><b>green-300</b><small>#A6E0BE</small></li><li><span style="background:#d9f0e3;"></span><b>on-dark-soft</b><small>#D9F0E3</small></li><li><span style="background:#e5f5ec;"></span><b>primary-soft</b><small>#E5F5EC</small></li></ul></section>
+          <section class="card full"><h3>Text, lines and surfaces</h3><ul class="swatches"><li><span style="background:#17211c;"></span><b>text</b><small>#17211C</small></li><li><span style="background:#4a5750;"></span><b>secondary</b><small>#4A5750</small></li><li><span style="background:#5f6c65;"></span><b>muted</b><small>#5F6C65</small></li><li><span style="background:#7c8a83;"></span><b>border-strong</b><small>#7C8A83</small></li><li><span style="background:#0b5cc4;"></span><b>focus</b><small>#0B5CC4</small></li><li><span style="background:#dce3df;"></span><b>border</b><small>#DCE3DF</small></li><li><span style="background:#eef2f0;"></span><b>sunken</b><small>#EEF2F0</small></li><li><span style="background:#f6f8f7;"></span><b>page</b><small>#F6F8F7</small></li></ul></section>
+          <section class="card slim"><h3>Patterns</h3><ul class="swatches"><li><span style="background:var(--gradient-dark);"></span><b>Dark panel</b><small></small></li><li><span style="background:var(--gradient-button);"></span><b>Main button</b><small></small></li><li><span style="background:var(--hatch);border:1px solid var(--border-strong)"></span><b>Waiting</b><small></small></li></ul></section>
+          <section class="card wide"><h3>Meaning</h3><ul class="swatches words"><li><span style="background:var(--warning-bg);color:var(--warning-text)">Your turn</span></li><li><span style="background:var(--info-bg);color:var(--info-text)">In progress</span></li><li><span style="background:var(--offer-bg);color:var(--offer-text)">Offer sent</span></li><li><span style="background:var(--success-bg);color:var(--success-text)">Done</span></li><li><span style="background:var(--neutral-bg);color:var(--neutral-text)">Waiting</span></li><li><span style="background:var(--danger);color:#fff">Error</span></li></ul></section>
+        </div>
+      </section>
+
+      <section class="part" id="type" aria-labelledby="t-type">
+        <h2 class="big-name" id="t-type">Type</h2>
+        <div class="work">
+          <section class="card full"><h3>Inter</h3><ul class="type">
+<li><span class="num">$11,700</span><span><b>Numbers</b><span class="muted">44 / 52, 500. Phones 36 / 44</span></span></li>
+<li><span class="h1">National Youth Festival</span><span><b>Page title</b><span class="muted">32 / 40, 600. Phones 28 / 36</span></span></li>
+<li><span class="big-name">Accepted on 26 Dec 2026</span><span><b>Heading</b><span class="muted">20 / 28, 600</span></span></li>
+<li><span class="t16">What happens next</span><span><b>Card title and reading text</b><span class="muted">16 / 24, 600 or 400</span></span></li>
+<li><span class="">Paid after the event, when your part is done</span><span><b>Text</b><span class="muted">14 / 20, 400 or 500</span></span></li>
+<li><span class="t12">SE Asia Events Co.</span><span><b>Smallest text</b><span class="muted">12 / 16, 500</span></span></li>
+</ul></section>
+        </div>
+      </section>
+
+      <section class="part" id="buttons" aria-labelledby="t-buttons">
+        <h2 class="big-name" id="t-buttons">Buttons</h2>
+        <div class="work">
+          <section class="card wide"><h3>On white</h3><div class="row"><p class="muted">Main</p><div class="specs"><button class="btn btn-main" type="button">Default</button><div inert><span class="btn btn-main is-hover">Hover</span></div><div inert><span class="btn btn-main is-focus">Focus</span></div><div inert><span class="btn btn-main is-active">Pressed</span></div></div></div><div class="row"><p class="muted">Outline</p><div class="specs"><button class="btn btn-line" type="button">Default</button><div inert><span class="btn btn-line is-hover">Hover</span></div><div inert><span class="btn btn-line is-focus">Focus</span></div></div></div><div class="row"><p class="muted">Quiet</p><div class="specs"><button class="btn btn-quiet" type="button">Default</button><div inert><span class="btn btn-quiet is-hover">Hover</span></div><div inert><span class="btn btn-quiet is-focus">Focus</span></div></div></div><div class="row"><p class="muted">Danger</p><div class="specs"><button class="btn btn-danger" type="button">Default</button><div inert><span class="btn btn-danger is-hover">Hover</span></div><div inert><span class="btn btn-danger is-focus">Focus</span></div></div></div><div class="row"><p class="muted">With an icon</p><div class="specs"><button class="btn btn-main" type="button"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>New proposal</button><button class="btn btn-line" type="button"><svg class="icon" aria-hidden="true"><use href="#i-files"/></svg>All proposals</button></div></div></section>
+          <section class="card slim dark"><h3>On dark green</h3><div class="row"><p class="muted">White</p><div class="specs"><button class="btn btn-white" type="button">Default</button><div inert><span class="btn btn-white is-hover">Hover</span></div><div inert><span class="btn btn-white is-focus">Focus</span></div></div></div><div class="row"><p class="muted">Outline</p><div class="specs"><button class="btn btn-ghost" type="button">Default</button><div inert><span class="btn btn-ghost is-hover">Hover</span></div><div inert><span class="btn btn-ghost is-focus">Focus</span></div></div></div><div class="row"><p class="muted">Quiet</p><div class="specs"><button class="btn btn-quiet" type="button">Default</button><div inert><span class="btn btn-quiet is-hover">Hover</span></div><div inert><span class="btn btn-quiet is-focus">Focus</span></div></div></div></section>
+          <section class="card full"><h3>Round buttons</h3><div class="specs"><figure inert><span class="icon-btn"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg></span><figcaption>Default</figcaption></figure><figure inert><span class="icon-btn is-hover"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg></span><figcaption>Hover</figcaption></figure><figure inert><span class="icon-btn is-focus"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg></span><figcaption>Focus</figcaption></figure><figure inert><span class="icon-btn"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg><b class="badge">2</b></span><figcaption>With a count</figcaption></figure><figure inert><span class="icon-btn"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></span><figcaption>Phone menu</figcaption></figure><figure inert><span class="icon-btn"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></span><figcaption>Close</figcaption></figure></div></section>
+        </div>
+      </section>
+
+      <section class="part" id="navigation" aria-labelledby="t-navigation">
+        <h2 class="big-name" id="t-navigation">Navigation</h2>
+        <div class="work">
+          <section class="card slim"><h3>Sidebar</h3><div class="specs"><div class="side" inert><p class="nav-title">Menu</p><a class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-files"/></svg><span>Default</span></a><a class="nav-item is-hover"><svg class="icon" aria-hidden="true"><use href="#i-files"/></svg><span>Hover</span></a><a class="nav-item is-focus"><svg class="icon" aria-hidden="true"><use href="#i-files"/></svg><span>Focus</span></a><a class="nav-item" aria-current="true"><svg class="icon" aria-hidden="true"><use href="#i-files"/></svg><span>Current</span></a><a class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-files"/></svg><span>Count</span><b class="nav-count">12</b></a></div><div class="side icons" inert><p class="nav-title">Menu</p><a class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-files"/></svg><span>Default</span></a><a class="nav-item is-hover"><svg class="icon" aria-hidden="true"><use href="#i-files"/></svg><span>Hover</span></a><a class="nav-item is-focus"><svg class="icon" aria-hidden="true"><use href="#i-files"/></svg><span>Focus</span></a><a class="nav-item" aria-current="true"><svg class="icon" aria-hidden="true"><use href="#i-files"/></svg><span>Current</span><b class="nav-count">12</b></a></div></div></section>
+          <section class="card wide"><h3>Tabs, switch and account</h3><div class="row"><p class="muted">Tabs</p><div class="specs"><div inert><div class="tabs"><a>Default</a><a class="is-hover">Hover</a><a class="is-focus">Focus</a><a aria-current="page">Current</a></div></div></div></div><div class="row"><p class="muted">Switch</p><div class="specs"><div inert><div class="switch"><button aria-pressed="true">Current</button><button aria-pressed="false">Default</button></div></div></div></div><div class="row"><p class="muted">Back</p><div class="specs"><div inert><span class="back"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg>Default</span></div><div inert><span class="back is-hover"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg>Hover</span></div></div></div><div class="row"><p class="muted">Account</p><div class="specs"><div inert><span class="person"><span class="avatar">SV</span><span><b>Sari Vong</b><small>SE Asia Events Co.</small></span></span></div><div inert><span class="person is-hover"><span class="avatar">DK</span><span><b>Hover</b><small>Reviewer</small></span></span></div></div></div></section>
+          <section class="card full"><h3>Search</h3><div class="searches"><figure inert><figcaption>Default</figcaption><div class="search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input type="search" class="" aria-label="Default" placeholder="Search proposals"><kbd>Ctrl K</kbd></div></figure><figure inert><figcaption>Focus</figcaption><div class="search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input type="search" class="is-focus" aria-label="Focus" placeholder="Search proposals"><kbd>Ctrl K</kbd></div></figure><figure inert><figcaption>Results</figcaption><div class="search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input type="search" class="is-focus" aria-label="Results" value="fest"><kbd>Ctrl K</kbd><div class="results"><a class="is-hover"><b>National Youth Festival</b><small>Offer received</small></a><a><b>Night Market Festival</b><small>Declined</small></a></div></div></figure><figure inert><figcaption>Nothing found</figcaption><div class="search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input type="search" class="is-focus" aria-label="Nothing found" value="zzz"><kbd>Ctrl K</kbd><div class="results"><p>No proposals match. Try the event name</p></div></div></figure></div></section>
+        </div>
+      </section>
+
+      <section class="part" id="status" aria-labelledby="t-status">
+        <h2 class="big-name" id="t-status">Status</h2>
+        <div class="work">
+          <section class="card slim"><h3>For organizers</h3><div class="specs"><span class="tag tag-turn"><svg class="icon" aria-hidden="true"><use href="#i-ticket"/></svg>Offer received</span><span class="tag tag-turn"><svg class="icon" aria-hidden="true"><use href="#i-message-circle-question-mark"/></svg>Needs your reply</span><span class="tag tag-info"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg>In review</span><span class="tag tag-info"><svg class="icon" aria-hidden="true"><use href="#i-pencil-line"/></svg>Changes requested</span><span class="tag tag-ok"><svg class="icon" aria-hidden="true"><use href="#i-circle-check"/></svg>Accepted</span><span class="tag"><svg class="icon" aria-hidden="true"><use href="#i-circle-minus"/></svg>Declined</span><span class="tag"><svg class="icon" aria-hidden="true"><use href="#i-file-pen"/></svg>Draft</span></div></section>
+          <section class="card wide"><h3>For reviewers</h3><div class="specs"><span class="tag tag-turn"><svg class="icon" aria-hidden="true"><use href="#i-inbox"/></svg>To review</span><span class="tag tag-turn"><svg class="icon" aria-hidden="true"><use href="#i-reply"/></svg>Reply received</span><span class="tag tag-turn"><svg class="icon" aria-hidden="true"><use href="#i-pencil-line"/></svg>Changes requested</span><span class="tag tag-offer"><svg class="icon" aria-hidden="true"><use href="#i-ticket"/></svg>Offer sent</span><span class="tag tag-ok"><svg class="icon" aria-hidden="true"><use href="#i-circle-check"/></svg>Accepted</span><span class="tag"><svg class="icon" aria-hidden="true"><use href="#i-hourglass"/></svg>Waiting for organizer</span><span class="tag"><svg class="icon" aria-hidden="true"><use href="#i-hourglass"/></svg>Waiting for approval</span><span class="tag"><svg class="icon" aria-hidden="true"><use href="#i-circle-minus"/></svg>Declined</span></div><p class="muted">Amber always means your turn. Gray means waiting or closed</p></section>
+        </div>
+      </section>
+
+      <section class="part" id="cards" aria-labelledby="t-cards">
+        <h2 class="big-name" id="t-cards">Cards</h2>
+        <div class="work">
+          <div class="stats stat-examples full">
+            <section class="card stat stat-priority">
+              <h3 class="stat-label"><svg class="icon" aria-hidden="true"><use href="#i-inbox"/></svg>To review</h3>
+              <p class="num">12</p>
+              <div class="stat-footer">
+                <span class="track" aria-hidden="true"><span style="--v:3;--max:12"></span></span>
+                <p class="stat-note"><b>3</b> waiting over 3 days</p>
+              </div>
+            </section>
+            <section class="card stat">
+              <h3 class="stat-label"><svg class="icon" aria-hidden="true"><use href="#i-files"/></svg>Total proposals</h3>
+              <p class="num">46</p>
+              <div class="stat-footer">
+                <span class="track" aria-hidden="true"><span style="--v:4;--max:46"></span></span>
+                <p class="stat-note"><b>4</b> received this week</p>
+              </div>
+            </section>
+          </div>
+          <section class="card slim ticket"><h3>Ticket, the next step</h3><p class="big-name">Tech Startup Summit</p><dl class="facts"><div><dt>Waiting</dt><dd>6 days</dd></div><div><dt>AI score</dt><dd>65 Good</dd></div><div><dt>Attendees</dt><dd>500</dd></div></dl><span class="btn btn-main" inert>Start review<svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></span><div class="tear" aria-hidden="true"></div><ul class="lines" inert><li><a>Default<span>5 days</span><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li><li><a class="is-hover">Hover<span>4 days</span><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li><li><a class="is-focus">Focus<span>4 days</span><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li></ul></section>
+          <section class="card wide ticket todo"><div class="stub dark"><span class="corner"><svg class="icon" aria-hidden="true"><use href="#i-inbox"/></svg></span><h3>Several steps</h3><p class="num">2</p></div><div class="tear" aria-hidden="true"></div><ul inert><li><p><b>National Youth Festival</b><span class="muted">Offer received</span></p><span class="btn btn-main">Review offer<svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></span></li><li><p><b>Riverside Music Weekend</b><span class="muted">Needs your reply</span></p><span class="btn btn-line">Answer questions<svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></span></li></ul></section>
+          <section class="card full ticket ticket-wide"><div class="facts-side"><h3>Wide ticket, the stub holds the answer</h3><p class="num">$11,700</p><p class="muted">Estimated value</p><div class="split" aria-hidden="true"><span class="d1" style="--v:5000"></span><span class="d2" style="--v:3000"></span><span class="d3" style="--v:1200"></span><span class="d4" style="--v:2500"></span></div><ul class="parts"><li><i class="key d1"></i><h4>Cash</h4><p class="big-name">$5,000</p></li><li><i class="key d2"></i><h4>GrabRide</h4><p class="big-name">$3,000</p></li><li><i class="key d3"></i><h4>GrabFood</h4><p class="big-name">$1,200</p></li><li><i class="key d4"></i><h4>In-App Visibility</h4><p class="big-name">$2,500</p></li></ul><div class="quiet" inert><button><svg class="icon" aria-hidden="true"><use href="#i-file-text"/></svg>Default</button><button class="is-hover"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Hover</button></div></div><div class="tear" aria-hidden="true"></div><div class="stub dark"><div inert><p class="t16">Your answer</p><span class="btn btn-white">Accept offer</span><span class="btn btn-ghost">Ask for changes</span><span class="btn btn-quiet">Decline</span></div></div></section>
+          <section class="card full ticket ticket-wide"><div class="facts-side"><h3>Stub after the answer</h3><p class="num">$11,700</p><p class="muted">Estimated value</p></div><div class="tear" aria-hidden="true"></div><div class="stub dark"><div><span class="corner"><svg class="icon" aria-hidden="true"><use href="#i-circle-check"/></svg></span><p class="big-name">Accepted on 26 Dec 2026</p><p class="muted">Grab sends the partnership agreement within 3&nbsp;working&nbsp;days</p></div></div></section>
+          <section class="card full"><h3>Decision bar, one main button</h3><p class="muted">It stays at the foot of the screen. Phones show the main button and More</p><div class="decide" inert><button class="btn btn-line more">More</button><div popover><button class="btn btn-quiet">Decline</button><button class="btn btn-line">Ask a question</button></div><button class="btn btn-main">Draft offer</button></div></section>
+        </div>
+      </section>
+
+      <section class="part" id="charts" aria-labelledby="t-charts">
+        <h2 class="big-name" id="t-charts">Charts</h2>
+        <div class="work">
+          <section class="card full"><h3>Steps of a proposal</h3><ol class="flow" inert><li><a class="flow-step"><span>Default</span><b class="num">12</b></a></li><li><a class="flow-step is-hover"><span>Hover</span><b class="num">13</b></a><ul><li><a>Default<b>5</b><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li><li><a class="is-hover">Hover<b>8</b><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li></ul></li><li><a class="flow-step is-focus"><span>Focus</span><b class="num">8</b></a><ul><li><a>Default<b>2</b><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li><li><a class="is-focus">Focus<b>6</b><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li></ul></li><li><a class="flow-step"><span>Last step</span><b class="num">13</b></a><ul><li><a>Default<b>9</b><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li><li><a>Default<b>4</b><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li></ul></li></ol></section>
+          <section class="card slim dark"><h3>AI score</h3><div class="twins"><div><div class="gauge" data-score-band="Excellent"><svg viewBox="0 0 276 154" fill="none" stroke-linecap="round" aria-hidden="true"><path class="g-track" pathLength="100" d="M18 138a120 120 0 0 1 240 0"/><path class="g-fill" pathLength="100" d="M18 138a120 120 0 0 1 240 0" stroke-dasharray="89 200"/></svg><p class="gauge-text"><b class="num">89</b>Excellent</p></div></div><div><div class="gauge"><svg viewBox="0 0 276 154" fill="none" stroke-linecap="round" aria-hidden="true"><pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><path d="M0 5h10"/></pattern><path class="g-track" d="M18 138a120 120 0 0 1 240 0"/><path class="g-none" d="M18 138a120 120 0 0 1 240 0"/></svg><p class="gauge-text"><b class="big-name">No score</b></p></div></div></div></section>
+          <section class="card wide"><h3>Score bars</h3><div class="folds"><div><b>Excellent, 80 to 100</b><span class="track" data-score-band="Excellent" aria-hidden="true"><span style="--v:89;--max:100"></span></span></div><div><b>Good, 60 to 79</b><span class="track" data-score-band="Good" aria-hidden="true"><span style="--v:71;--max:100"></span></span></div><div><b>Fair, 40 to 59</b><span class="track" data-score-band="Fair" aria-hidden="true"><span style="--v:52;--max:100"></span></span></div><div><b>Low, 0 to 39</b><span class="track" data-score-band="Low" aria-hidden="true"><span style="--v:24;--max:100"></span></span></div></div></section>
+        </div>
+      </section>
+
+      <section class="part" id="lists" aria-labelledby="t-lists">
+        <h2 class="big-name" id="t-lists">Lists</h2>
+        <div class="work">
+          <section class="card full"><h3>Events and proposals</h3><ul class="events list" inert><li><span class="event"><time class="date" datetime="2027-01-15"><b>15</b> <span>Jan 2027</span></time><span class="event-text"><b>Default</b><span class="muted">Last update 24 Dec 2026</span></span><span class="tag tag-turn"><svg class="icon" aria-hidden="true"><use href="#i-ticket"/></svg>Offer received</span></span></li><li><span class="event is-hover"><time class="date" datetime="2027-02-20"><b>20</b> <span>Feb 2027</span></time><span class="event-text"><b>Hover</b><span class="muted">Last update 23 Dec 2026</span></span><span class="tag tag-turn"><svg class="icon" aria-hidden="true"><use href="#i-message-circle-question-mark"/></svg>Needs your reply</span></span></li><li><span class="event is-focus"><time class="date" datetime="2027-01-10"><b>10</b> <span>Jan 2027</span></time><span class="event-text"><b>Focus</b><span class="muted">Last update 17 Dec 2026</span></span><span class="tag tag-ok"><svg class="icon" aria-hidden="true"><use href="#i-circle-check"/></svg>Accepted</span></span></li><li><span class="event"><time class="date" datetime="2027-01-24"><b>24</b> <span>Jan 2027</span></time><span class="event-text"><b>No status</b><span class="muted">In 29 days</span></span></span></li></ul></section>
+          <section class="card slim"><h3>Steps</h3><ol class="steps"><li class="done"><b>Done</b><span class="muted">26 Dec 2026</span></li><li><b>Waiting for the other side</b><span class="muted">Within 3 working days</span></li><li class="mine"><b>Your step</b><span class="muted">For logo and branding approval</span></li></ol></section>
+          <section class="card wide"><h3>What you must do</h3><ul class="duties"><li><span class="round"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg></span>Put the Grab logo on all event materials</li><li><span class="round"><svg class="icon" aria-hidden="true"><use href="#i-store"/></svg></span>Give Grab a booth at the venue</li><li><span class="round"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></span>Have the MC mention and thank Grab during the event</li></ul></section>
+          <section class="card slim"><h3>Amounts</h3><dl class="sums"><div><dt>Cash</dt><dd>$5,000</dd></div><div><dt>GrabRide, 1,500 rides</dt><dd>$3,000</dd></div><div><dt>GrabFood, 800 orders</dt><dd>$1,200</dd></div></dl></section>
+          <section class="card wide"><h3>Points</h3><ul class="bullets"><li>Booth size and position</li><li>Post schedule and earlier results</li><li>A short report after the event</li></ul></section>
+        </div>
+      </section>
+
+      <section class="part" id="evidence" aria-labelledby="t-evidence">
+        <h2 class="big-name" id="t-evidence">AI evidence</h2>
+        <div class="work">
+          <section class="card full ticket ticket-wide"><div class="facts-side"><h3>Recommendation, a claim with its quote</h3><p class="lead">Partner, but counter the cash at $5,000</p><ul class="reasons" inert><li><b>Default</b><button class="src">“$10,000 cash” <span>Page 4</span></button></li><li><b>Hover</b><button class="src is-hover">“$10,000 cash” <span>Page 4</span></button></li><li><b>Focus</b><button class="src is-focus">“$10,000 cash” <span>Page 4</span></button></li><li><b>Selected</b><button class="src" aria-pressed="true">“$10,000 cash” <span>Page 4</span></button></li></ul><p class="muted">AI suggestion, you decide. Analyzed on 5 Dec 2026 from PDF version 1</p></div><div class="tear" aria-hidden="true"></div><div class="stub dark"><div><h4>AI score</h4><div class="gauge" data-score-band="Excellent"><svg viewBox="0 0 276 154" fill="none" stroke-linecap="round" aria-hidden="true"><path class="g-track" pathLength="100" d="M18 138a120 120 0 0 1 240 0"/><path class="g-fill" pathLength="100" d="M18 138a120 120 0 0 1 240 0" stroke-dasharray="89 200"/></svg><p class="gauge-text"><b class="num">89</b>Excellent</p></div></div></div></section>
+          <section class="card slim"><h3>Risks</h3><ul class="risks" inert><li><svg class="icon" aria-hidden="true"><use href="#i-triangle-alert"/></svg><div><b>Default</b><button class="src">“50K social reach” <span>Page 3</span></button></div></li><li><svg class="icon" aria-hidden="true"><use href="#i-triangle-alert"/></svg><div><b>Hover</b><button class="src is-hover">“50K social reach” <span>Page 3</span></button></div></li><li><svg class="icon" aria-hidden="true"><use href="#i-triangle-alert"/></svg><div><b>Selected</b><button class="src" aria-pressed="true">“50K social reach” <span>Page 3</span></button></div></li></ul></section>
+          <section class="card wide doc"><div class="card-head"><div><h3>PDF beside the analysis</h3><p class="muted">Version 1, 5 Dec 2026. Page 2 of 4</p></div></div><div class="pages"><div class="page"><p>A large-scale youth festival for <mark>university students across Cambodia</mark>. We expect <mark class="on">2,000 university students aged 18 to 25</mark>.</p><p class="muted">Pale green marks a quote, the underline marks the selected one</p></div></div></section>
+          <section class="card slim"><h3>Quotes</h3><div class="quotes" inert><span class="quote">Default<small>Page 2</small></span><span class="quote is-hover">Hover<small>Page 2</small></span><span class="quote is-focus">Focus<small>Page 2</small></span><span class="quote" aria-pressed="true">Selected<small>Page 2</small></span></div></section>
+          <section class="card wide scorecard">
+            <h3>Score by criterion</h3>
+            <div class="criteria" inert>
+              <button type="button" class="criterion-option" aria-pressed="false" data-score-band="Good">
+                <span class="criterion-name">Audience fit</span>
+                <span class="criterion-points"><b>20</b> <span>of 30</span></span>
+                <span class="track" aria-hidden="true"><span style="--v:20;--max:30"></span></span>
+              </button>
+              <button type="button" class="criterion-option" aria-pressed="false" data-score-band="Fair">
+                <span class="criterion-name">Mobility demand</span>
+                <span class="criterion-points"><b>14</b> <span>of 25</span></span>
+                <span class="track" aria-hidden="true"><span style="--v:14;--max:25"></span></span>
+              </button>
+              <button type="button" class="criterion-option" aria-pressed="false" data-score-band="Good">
+                <span class="criterion-name">Measurable value</span>
+                <span class="criterion-points"><b>14</b> <span>of 20</span></span>
+                <span class="track" aria-hidden="true"><span style="--v:14;--max:20"></span></span>
+              </button>
+              <button type="button" class="criterion-option" aria-pressed="true" data-score-band="Good">
+                <span class="criterion-name">Brand visibility</span>
+                <span class="criterion-points"><b>17</b> <span>of 25</span></span>
+                <span class="track" aria-hidden="true"><span style="--v:17;--max:25"></span></span>
+              </button>
+            </div>
+            <section class="criterion-body">
+              <h4>Brand visibility</h4>
+              <p>Guests see Grab in several places</p>
+              <ul class="criterion-evidence" aria-label="PDF evidence" inert>
+                <li><button type="button" class="quote"><span>Your logo on the main stage</span><small>Page 3</small></button></li>
+                <li><button type="button" class="quote"><span>A demo booth next to the entrance</span><small>Page 3</small></button></li>
+              </ul>
+              <dl class="criterion-notes"><div class="criterion-gap"><dt>Missing evidence</dt><dd>Logo size, booth size and position</dd></div></dl>
+            </section>
+          </section>
+        </div>
+      </section>
+
+      <section class="part" id="fields" aria-labelledby="t-fields">
+        <h2 class="big-name" id="t-fields">Fields</h2>
+        <div class="work">
+          <section class="card full"><h3>Text field</h3><div class="fields"><div class="field"><label for="f-empty">Empty</label><textarea id="f-empty" rows="2" class=""></textarea></div><div class="field"><label for="f-filled">Filled</label><textarea id="f-filled" rows="2" class="">Can you share the expected number of guests per day?</textarea></div><div class="field" inert><label for="f-focus">Focus</label><textarea id="f-focus" rows="2" class="is-focus">Can you share</textarea></div><div class="field"><label for="f-error">Error</label><textarea id="f-error" rows="2" class="" aria-invalid="true" aria-describedby="f-err"></textarea><p class="error" id="f-err"><svg class="icon" aria-hidden="true"><use href="#i-circle-alert"/></svg>Write what should change</p></div></div></section>
+          <section class="card slim"><h3>Checkbox</h3><div class="specs"><div inert><label class="check"><input type="checkbox">Default</label></div><div inert><label class="check"><input type="checkbox" checked>Checked</label></div><div inert><label class="check"><input type="checkbox" class="is-focus" checked>Focus</label></div></div></section>
+          <section class="card wide"><h3>Sent question, read only</h3><fieldset disabled><legend class="sr">Sent question</legend><div class="ask"><div><label for="f-sent">Guests per day</label><p class="muted">Needed for mobility demand</p></div><div class="field"><textarea id="f-sent" rows="2">Can you share the expected number of guests per day?</textarea></div></div></fieldset></section>
+        </div>
+      </section>
+
+      <section class="part" id="messages" aria-labelledby="t-messages">
+        <h2 class="big-name" id="t-messages">Messages</h2>
+        <div class="work">
+          <section class="card wide scrim"><h3>Confirm before a final step</h3><div class="dialog" inert><p class="big-name">Accept this offer?</p><p class="num">$11,700</p><p class="muted">Estimated value, $5,000 of it in cash, paid after the event</p><h3>What you must do</h3><ul class="bullets"><li>Put the Grab logo on all event materials and backdrops</li><li>Give Grab a booth or promotional area at the venue</li></ul><div class="actions"><span class="btn btn-line">Go back</span><span class="btn btn-main">Accept offer</span></div></div></section>
+          <section class="card slim"><h3>Notifications</h3><div class="pop" inert><p class="t16">Notifications</p><a><b>Default</b><small>National Youth Festival, 24 Dec 2026</small></a><a class="is-hover"><b>Hover</b><small>Riverside Music Weekend, 23 Dec 2026</small></a></div><p class="muted">Short message, always extra to a lasting one</p><div class="toast">Changes saved</div></section>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+</body>
+</html>
